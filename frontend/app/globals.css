@@ -1,0 +1,55 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply antialiased;
+  }
+
+  /* Custom scrollbar */
+  ::-webkit-scrollbar       { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { @apply bg-stone-100; }
+  ::-webkit-scrollbar-thumb { @apply bg-stone-300 rounded-full; }
+  ::-webkit-scrollbar-thumb:hover { @apply bg-stone-400; }
+
+  /* Date input fix on dark backgrounds */
+  input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(0.6);
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  /* Gold focus ring */
+  .focus-gold {
+    @apply outline-none ring-2 ring-amber-400/30 border-amber-400;
+  }
+
+  /* Premium card */
+  .card-premium {
+    @apply bg-white border border-stone-200 rounded-2xl shadow-card hover:shadow-card-hover transition-all duration-300;
+  }
+
+  /* Section header */
+  .section-title {
+    @apply font-serif text-3xl font-normal text-stone-900;
+  }
+
+  /* Admin table */
+  .admin-table th {
+    @apply text-[11px] font-semibold uppercase tracking-wide text-stone-500 px-5 py-3 text-left bg-stone-50;
+  }
+  .admin-table td {
+    @apply px-5 py-3.5 text-sm border-b border-stone-100;
+  }
+  .admin-table tr:hover td {
+    @apply bg-stone-50;
+  }
+}

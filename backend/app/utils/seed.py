@@ -1,0 +1,218 @@
+"""
+TaraHarAutsav - Database Seeder
+Run:  python -m app.utils.seed
+Seeds: 1 admin user, 6 hotels, 12 rooms, 5 events, 6 products
+"""
+import asyncio
+import os
+import sys
+import io
+from datetime import datetime, timedelta, timezone
+from app.database.connection import connect_db
+from app.models.user import User, UserRole
+from app.models.hotel import Hotel, Room
+from app.models.event import Event
+from app.models.ecommerce import Product
+
+from app.auth.jwt import hash_password
+from app.utils.helpers import slugify
+
+# Force UTF-8 output on Windows
+if sys.stdout.encoding != 'utf-8':
+    sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8', errors='replace')
+
+
+# -- Admin user ----------------------------------------------------------------
+ADMIN = {
+    "email":            os.getenv("ADMIN_EMAIL", "admin@taraharautsav.com"),
+    "hashed_password":  hash_password(os.getenv("ADMIN_SEED_PASSWORD", "Admin@1234")),
+    "first_name":       "Platform",
+    "last_name":        "Admin",
+    "role":             UserRole.admin,
+    "is_active":        True,
+    "is_verified":      True,
+}
+
+# -- Hotels --------------------------------------------------------------------
+HOTELS = [
+    dict(name="The Meridian",      type="Luxury",   city="Thamel, Kathmandu",  star=5, price=280),
+    dict(name="Garden Pavilion",   type="Boutique", city="Pokhara, Nepal",      star=4, price=175),
+    dict(name="Summit Lodge",      type="Resort",   city="Nagarkot, Nepal",     star=4, price=220),
+    dict(name="Lakeside Villa",    type="Villa",    city="Phewa, Pokhara",       star=5, price=340),
+    dict(name="Heritage House",    type="Boutique", city="Patan, Lalitpur",     star=4, price=195),
+    dict(name="Cloud Nine Resort", type="Resort",   city="Bandipur, Nepal",     star=4, price=260),
+]
+
+ROOM_TYPES = [
+    dict(type="Standard", multiplier=1.0,  max_guests=2, bed="Queen"),
+    dict(type="Deluxe",   multiplier=1.5,  max_guests=2, bed="King"),
+    dict(type="Suite",    multiplier=2.2,  max_guests=4, bed="King"),
+]
+
+# -- Events --------------------------------------------------------------------
+EVENTS = [
+    dict(
+        title="Jazz Under the Stars", category="Music",
+        venue="Thamel Garden, Kathmandu",
+        days_from_now=14, price=45, qty=120,
+        description="An enchanting evening of jazz beneath the Himalayan sky.",
+    ),
+    dict(
+        title="Contemporary Art Exhibition", category="Art",
+        venue="Siddhartha Art Gallery",
+        days_from_now=18, price=25, qty=80,
+        description="Showcasing Nepal's finest contemporary artists.",
+    ),
+    dict(
+        title="Himalayan Food Festival", category="Food",
+        venue="Durbar Square, Bhaktapur",
+        days_from_now=22, price=35, qty=200,
+        description="A celebration of Himalayan culinary traditions.",
+    ),
+    dict(
+        title="Sunrise Yoga Retreat", category="Wellness",
+        venue="Nagarkot Hilltop",
+        days_from_now=30, price=60, qty=30,
+        description="Greet the sun with guided yoga atop Nagarkot.",
+    ),
+    dict(
+        title="Nepali Classical Concert", category="Music",
+        venue="Nepal Academy, Kamaladi",
+        days_from_now=35, price=30, qty=150,
+        description="A night of classical Nepali ragas and compositions.",
+    ),
+]
+
+# -- Products ------------------------------------------------------------------
+PRODUCTS = [
+    dict(name="Yak Wool Blanket",        category="Lifestyle", price=120, stock=45, compare=160),
+    dict(name="Himalayan Cedar Oil",     category="Wellness",  price=48,  stock=80, compare=None),
+    dict(name="Handwoven Thangka",       category="Decor",     price=280, stock=12, compare=350),
+    dict(name="Trek Leather Satchel",    category="Travel",    price=195, stock=28, compare=240),
+    dict(name="Singing Bowl Set",        category="Wellness",  price=85,  stock=60, compare=None),
+    dict(name="Indigo Block Cushion",    category="Decor",     price=65,  stock=35, compare=85),
+]
+
+
+# -- Seed functions ------------------------------------------------------------
+
+async def seed_admin():
+    existing = await User.find_one(User.email == ADMIN["email"])
+    if existing:
+        print(f"  [skip] Admin already exists: {ADMIN['email']}")
+        return
+    await User(**ADMIN).insert()
+    print(f"  [ok] Admin created: {ADMIN['email']} / Admin@1234")
+
+
+async def seed_hotels():
+    for h in HOTELS:
+        slug = slugify(h["name"])
+        if await Hotel.find_one(Hotel.slug == slug):
+            print(f"  [skip] Hotel exists: {h['name']}")
+            continue
+        hotel = Hotel(
+            name=h["name"], slug=slug,
+            description=f"A premier {h['type'].lower()} property in {h['city']}.",
+            address=dict(street="Main Road", city=h["city"].split(",")[0], state="Bagmati",
+                         country="Nepal", zip_code="44600"),
+            type=h["type"],
+            amenities=["Free WiFi", "Breakfast", "Parking", "24hr Reception"],
+            images=[],
+            star_rating=h["star"],
+            check_in_time="14:00",
+            check_out_time="11:00",
+            is_active=True,
+            is_featured=h["star"] == 5,
+        )
+        await hotel.insert()
+        print(f"  [ok] Hotel: {hotel.name}")
+
+        # Seed rooms for this hotel
+        for i, rt in enumerate(ROOM_TYPES, start=1):
+            room = Room(
+                hotel_id=str(hotel.id),
+                name=f"{rt['type']} Room",
+                room_number=f"{i}0{i}",
+                type=rt["type"],
+                description=f"Comfortable {rt['type'].lower()} room with mountain views.",
+                amenities=["AC", "Mini-bar", "Safe", "Hairdryer"],
+                max_guests=rt["max_guests"],
+                base_price=round(h["price"] * rt["multiplier"]),
+                bed_type=rt["bed"],
+                floor=i,
+                is_available=True,
+            )
+            await room.insert()
+        print(f"    [ok] {len(ROOM_TYPES)} rooms seeded")
+
+
+async def seed_events():
+    for e in EVENTS:
+        slug = slugify(e["title"])
+        if await Event.find_one(Event.slug == slug):
+            print(f"  [skip] Event exists: {e['title']}")
+            continue
+        start = datetime.now(timezone.utc) + timedelta(days=e["days_from_now"])
+        event = Event(
+            title=e["title"], slug=slug,
+            description=e["description"],
+            category=e["category"],
+            venue=e["venue"],
+            address=dict(street="Main Road", city="Kathmandu", state="Bagmati", country="Nepal", zip_code="44600"),
+            start_datetime=start,
+            end_datetime=start + timedelta(hours=3),
+            ticket_categories=[
+                dict(name="General",  price=e["price"],     total_quantity=e["qty"],     available_quantity=e["qty"]),
+                dict(name="VIP",      price=e["price"] * 2, total_quantity=e["qty"]//5,  available_quantity=e["qty"]//5),
+            ],
+            is_active=True,
+            is_featured=e["days_from_now"] <= 20,
+        )
+        await event.insert()
+        print(f"  [ok] Event: {event.title}")
+
+
+async def seed_products():
+    for p in PRODUCTS:
+        slug = slugify(p["name"])
+        if await Product.find_one(Product.slug == slug):
+            print(f"  [skip] Product exists: {p['name']}")
+            continue
+        product = Product(
+            name=p["name"], slug=slug,
+            description=f"Premium {p['name'].lower()} crafted by Nepali artisans.",
+            category=p["category"],
+            price=p["price"],
+            compare_price=p.get("compare"),
+            stock=p["stock"],
+            images=[],
+            tags=[p["category"].lower(), "nepal", "handmade"],
+            is_active=True,
+            is_featured=p["price"] > 100,
+        )
+        await product.insert()
+        print(f"  [ok] Product: {product.name}")
+
+
+async def main():
+    print("\n[SEED] TaraHarAutsav -- Seeding database...\n")
+    await connect_db()
+
+    print("[*] Admin user")
+    await seed_admin()
+
+    print("\n[*] Hotels & rooms")
+    await seed_hotels()
+
+    print("\n[*] Events")
+    await seed_events()
+
+    print("\n[*] Products")
+    await seed_products()
+
+    print("\n[DONE] Seeding complete!\n")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
