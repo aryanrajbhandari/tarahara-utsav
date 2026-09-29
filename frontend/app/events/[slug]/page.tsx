@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { eventsApi, ticketsApi } from '@/lib/api';
 import { useAuthStore } from '@/lib/stores';
 import type { Event, TicketCategory } from '@/types';
+import { QRCodeSVG } from 'qrcode.react';
 
 function Countdown({ target }: { target: string }) {
   const [left, setLeft] = useState({ d: 0, h: 0, m: 0, s: 0 });
@@ -28,11 +29,23 @@ function Countdown({ target }: { target: string }) {
   }, [target]);
 
   return (
-    <div className="flex gap-3 text-center">
-      {[['d', left.d], ['h', left.h], ['m', left.m], ['s', left.s]].map(([label, val]) => (
-        <div key={label as string} className="bg-stone-900 text-amber-400 rounded-xl px-3 py-2 min-w-[52px]">
-          <p className="font-serif text-2xl font-light leading-none">{String(val).padStart(2, '0')}</p>
-          <p className="text-[10px] uppercase tracking-wide opacity-60 mt-0.5">{label}</p>
+    <div className="flex gap-2 sm:gap-3 text-center">
+      {[
+        ['Days', left.d],
+        ['Hours', left.h],
+        ['Minutes', left.m],
+        ['Seconds', left.s],
+      ].map(([label, val]) => (
+        <div
+          key={label as string}
+          className="bg-[#0E0F12] border border-white/10 text-white rounded-[2px] px-3 py-2.5 min-w-[58px]"
+        >
+          <p className="font-serif text-2xl sm:text-3xl font-light text-[#C5A059] leading-none">
+            {String(val).padStart(2, '0')}
+          </p>
+          <p className="text-[9px] uppercase tracking-[0.16em] text-white/50 mt-1 font-light">
+            {label}
+          </p>
         </div>
       ))}
     </div>
@@ -41,32 +54,41 @@ function Countdown({ target }: { target: string }) {
 
 export default function EventDetailPage() {
   const { slug } = useParams<{ slug: string }>();
-  const router   = useRouter();
+  const router = useRouter();
   const { isAuthenticated } = useAuthStore();
 
-  const [event,     setEvent]    = useState<Event | null>(null);
-  const [loading,   setLoading]  = useState(true);
-  const [selCat,    setSelCat]   = useState<TicketCategory | null>(null);
-  const [qty,       setQty]      = useState(1);
-  const [name,      setName]     = useState('');
-  const [email,     setEmail]    = useState('');
-  const [buying,    setBuying]   = useState(false);
-  const [ticket,    setTicket]   = useState<any>(null);
+  const [event, setEvent] = useState<Event | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [selCat, setSelCat] = useState<TicketCategory | null>(null);
+  const [qty, setQty] = useState(1);
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [buying, setBuying] = useState(false);
+  const [ticket, setTicket] = useState<any>(null);
 
   useEffect(() => {
-    eventsApi.get(slug)
-      .then((r) => { setEvent(r.data); })
-      .catch(() => toast.error('Event not found'))
+    eventsApi
+      .get(slug)
+      .then((r) => {
+        setEvent(r.data);
+        if (r.data.ticket_categories?.length > 0) {
+          setSelCat(r.data.ticket_categories[0]);
+        }
+      })
+      .catch(() => toast.error('Event programme not found'))
       .finally(() => setLoading(false));
   }, [slug]);
 
   async function handleBuy() {
-    if (!isAuthenticated) { router.push('/login'); return; }
-    if (!selCat) return toast.error('Select a ticket type');
-    if (!name.trim() || !email.trim()) return toast.error('Fill in attendee name and email');
-    
+    if (!isAuthenticated) {
+      router.push('/login');
+      return;
+    }
+    if (!selCat) return toast.error('Please select an admission category');
+    if (!name.trim() || !email.trim()) return toast.error('Please provide attendee name and email address');
+
     const eventId = event?.id || (event as any)?._id;
-    if (!eventId) return toast.error('Event details not loaded yet. Please refresh.');
+    if (!eventId) return toast.error('Event details not loaded. Please refresh.');
 
     setBuying(true);
     try {
@@ -81,175 +103,278 @@ export default function EventDetailPage() {
       const ticketId = ticketData.id || ticketData._id;
 
       if (ticketData.total_price > 0) {
-        toast.success('Ticket reserved! Proceeding to payment…');
+        toast.success('Pass reserved. Transferring to checkout…');
         router.push(`/checkout?booking_id=${ticketId}&amount=${ticketData.total_price}&type=ticket`);
       } else {
         setTicket(ticketData);
-        toast.success('🎟 Ticket booked! QR code ready below');
+        toast.success('Digital pass issued! QR code ready below.');
       }
     } catch (e: any) {
       const detail = e?.response?.data?.detail;
       const msg = typeof detail === 'string' ? detail : (Array.isArray(detail) ? detail[0]?.msg : 'Purchase failed');
       toast.error(typeof msg === 'string' ? msg : 'Purchase failed');
-    } finally { setBuying(false); }
+    } finally {
+      setBuying(false);
+    }
   }
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center"><div className="animate-pulse text-4xl">🎟</div></div>;
-  if (!event)  return <div className="text-center py-20">Event not found</div>;
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#FAF8F5]">
+        <div className="animate-pulse text-stone-400 font-serif text-2xl">
+          Opening Event Programme…
+        </div>
+      </div>
+    );
+  }
 
-  const dt       = new Date(event.start_datetime);
-  const minPrice = event.ticket_categories && event.ticket_categories.length > 0 
-    ? Math.min(...event.ticket_categories.map((c) => c.price))
-    : 0;
+  if (!event) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-[#FAF8F5] text-center px-6">
+        <h1 className="font-serif text-3xl font-light mb-4">Event Programme Not Found</h1>
+        <Link href="/events" className="btn-resort-outline">
+          Return to Events
+        </Link>
+      </div>
+    );
+  }
+
+  const dt = new Date(event.start_datetime);
   const isUpcoming = new Date(event.start_datetime) > new Date();
 
   return (
-    <div className="pt-[60px]">
-      {/* Cover */}
-      <div className="bg-stone-900 h-80 relative overflow-hidden">
-        {event.cover_image
-          ? <img src={event.cover_image} alt={event.title} className="w-full h-full object-cover opacity-60" />
-          : <div className="h-full flex items-center justify-center text-8xl">🎟</div>
-        }
-        <div className="absolute inset-0 bg-gradient-to-t from-stone-900/80 to-transparent" />
-        <div className="absolute bottom-8 left-8 right-8">
-          <span className="bg-amber-400/20 text-amber-400 border border-amber-400/30 text-xs font-semibold px-3 py-1 rounded-full mb-3 inline-block">{event.category}</span>
-          <h1 className="font-serif text-4xl font-light text-white">{event.title}</h1>
+    <div className="pt-24 min-h-screen bg-[#FAF8F5]">
+      {/* ── Cinematic Media Cover ───────────────────────────────────────── */}
+      <div className="bg-[#0E0F12] relative">
+        <div className="max-w-7xl mx-auto px-6 sm:px-8 pt-8 pb-6">
+          <div className="relative aspect-[16/8] sm:aspect-[16/7] w-full overflow-hidden rounded-[2px] bg-stone-900 border border-white/10">
+            {event.cover_image ? (
+              <img
+                src={event.cover_image}
+                alt={event.title}
+                className="w-full h-full object-cover opacity-80"
+              />
+            ) : (
+              <div className="h-full flex items-center justify-center text-7xl text-white/30">
+                🎟
+              </div>
+            )}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-black/30 pointer-events-none" />
+
+            <div className="absolute top-6 left-6 z-20">
+              <span className="bg-[#8A1F2D] text-white text-[9px] uppercase tracking-[0.2em] font-semibold px-3 py-1 rounded-[1px]">
+                {event.category}
+              </span>
+            </div>
+
+            <div className="absolute bottom-6 left-6 right-6 z-20 max-w-3xl text-white">
+              <h1 className="font-serif text-3xl sm:text-5xl font-light text-white leading-tight mb-2">
+                {event.title}
+              </h1>
+              <p className="text-white/80 text-xs sm:text-sm font-light flex flex-wrap items-center gap-4">
+                <span>📅 {dt.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</span>
+                <span>🕐 {dt.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</span>
+                <span>📍 {event.venue}</span>
+              </p>
+            </div>
+          </div>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-6 py-10 grid grid-cols-1 lg:grid-cols-3 gap-10">
-        {/* Left */}
-        <div className="lg:col-span-2 space-y-8">
-          {/* Meta */}
-          <div className="flex flex-wrap gap-6 text-sm text-stone-600">
-            <span className="flex items-center gap-2">📅 {dt.toLocaleDateString('en', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
-            <span className="flex items-center gap-2">🕐 {dt.toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' })}</span>
-            <span className="flex items-center gap-2">📍 {event.venue}</span>
-          </div>
-
-          {/* Countdown */}
+      {/* ── Detail Grid & Ticket Reservation ────────────────────────────── */}
+      <div className="max-w-7xl mx-auto px-6 sm:px-8 py-12 sm:py-16 grid grid-cols-1 lg:grid-cols-12 gap-12">
+        {/* Left 8 Cols: Overview, Countdown, Details */}
+        <div className="lg:col-span-8 space-y-10">
+          {/* Countdown timer */}
           {isUpcoming && (
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-stone-400 mb-3">Event starts in</p>
+            <div className="bg-white border border-[#E6E1D8] p-6 sm:p-8 rounded-[2px] flex flex-col sm:flex-row items-center justify-between gap-6">
+              <div>
+                <span className="editorial-pretitle">Event Countdown</span>
+                <p className="font-serif text-xl sm:text-2xl font-light text-[#181716]">
+                  Celebration Commences In
+                </p>
+              </div>
               <Countdown target={event.start_datetime} />
             </div>
           )}
 
-          {/* Description */}
-          <div>
-            <h2 className="font-semibold text-base mb-3">About this event</h2>
-            <p className="text-stone-600 leading-relaxed text-sm">{event.description}</p>
+          {/* Description Section */}
+          <div className="bg-white border border-[#E6E1D8] p-8 sm:p-10 rounded-[2px]">
+            <span className="editorial-pretitle">The Celebration Programme</span>
+            <h2 className="font-serif text-2xl sm:text-3xl font-light text-[#181716] mb-4">
+              About This Experience
+            </h2>
+            <p className="text-stone-600 text-sm sm:text-base font-light leading-relaxed whitespace-pre-line">
+              {event.description}
+            </p>
+
+            {/* Venue & Organizer Details */}
+            <div className="mt-8 pt-6 border-t border-[#F0ECE4] grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs text-stone-600 font-light">
+              <div>
+                <span className="text-[10px] uppercase tracking-[0.16em] font-semibold text-[#A07840] block mb-1">
+                  Venue &amp; Location
+                </span>
+                <p className="font-medium text-stone-900">{event.venue}</p>
+                <p className="text-stone-500 mt-0.5">Tarahara &amp; Surrounding Estates, Nepal</p>
+              </div>
+              <div>
+                <span className="text-[10px] uppercase tracking-[0.16em] font-semibold text-[#A07840] block mb-1">
+                  Organizing Host
+                </span>
+                <p className="font-medium text-stone-900">{event.organizer || 'Tarahara Utsav Arts Committee'}</p>
+                <p className="text-stone-500 mt-0.5">Official Cultural Partner</p>
+              </div>
+            </div>
           </div>
 
-          {/* Community Voting Link */}
-          {(event as any).voting_campaign && (
-            <div className="bg-amber-50 border border-amber-200/80 rounded-2xl p-5 flex items-center justify-between flex-wrap gap-4 shadow-sm">
-              <div>
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="text-lg">🏆</span>
-                  <p className="font-semibold text-stone-900 text-sm">Community Voting is Live!</p>
-                </div>
-                <p className="text-stone-500 text-xs">{(event as any).voting_campaign.title} is accepting votes for event contestants.</p>
-              </div>
-              <Link
-                href={`/voting/${(event as any).voting_campaign.slug}`}
-                className="bg-stone-900 text-amber-400 hover:bg-amber-400 hover:text-stone-900 font-semibold px-4 py-2 rounded-xl text-xs transition-colors border border-amber-400/20 shrink-0"
-              >
-                Vote for Contestants →
-              </Link>
-            </div>
-          )}
-
-          {/* Tags */}
-          {event.tags?.length > 0 && (
-            <div className="flex gap-2 flex-wrap">
-              {event.tags.map((t) => (
-                <span key={t} className="bg-stone-100 text-stone-500 text-xs px-3 py-1 rounded-full">#{t}</span>
-              ))}
-            </div>
-          )}
-
-          {/* Ticket result */}
+          {/* Issued Ticket Display (if complimentary purchased) */}
           {ticket && (
-            <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
-              className="bg-stone-900 rounded-3xl p-6 text-white text-center">
-              <p className="text-amber-400 font-semibold text-lg mb-1">🎉 Booking Confirmed!</p>
-              <p className="text-white/60 text-sm mb-4">Ticket #{ticket.ticket_number}</p>
-              {ticket.qr_code && (
-                <img src={ticket.qr_code} alt="QR Code" className="w-40 h-40 mx-auto rounded-xl bg-white p-2" />
-              )}
-              <p className="text-white/40 text-xs mt-4">Present this QR code at the event entrance</p>
+            <motion.div
+              initial={{ opacity: 0, scale: 0.98 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="bg-white border-2 border-[#C5A059] p-8 rounded-[2px] shadow-editorial"
+            >
+              <span className="text-[10px] uppercase tracking-[0.25em] font-semibold text-[#8A1F2D] block mb-1">
+                Official Admission Pass
+              </span>
+              <h3 className="font-serif text-2xl font-light text-[#181716] mb-4">
+                Your Digital Guest Pass
+              </h3>
+              <div className="flex flex-col sm:flex-row items-center gap-8 bg-[#FAF8F5] p-6 border border-[#E6E1D8]">
+                <div className="bg-white p-3 border border-stone-200">
+                  <QRCodeSVG value={ticket.ticket_number} size={140} />
+                </div>
+                <div className="space-y-1.5 text-xs text-stone-600 font-light text-center sm:text-left">
+                  <p className="font-serif text-lg font-medium text-[#181716]">{event.title}</p>
+                  <p>Pass Holder: <strong className="font-medium">{ticket.attendee_name}</strong></p>
+                  <p>Category: <span className="uppercase font-semibold text-[#8A1F2D]">{ticket.category_name}</span></p>
+                  <p className="font-mono text-[11px] text-stone-400">Pass #{ticket.ticket_number}</p>
+                  <p className="text-stone-400 pt-2 text-[10px]">Present this QR pass upon arrival at guest reception.</p>
+                </div>
+              </div>
             </motion.div>
           )}
         </div>
 
-        {/* Right: ticket widget */}
-        <div className="lg:col-span-1">
-          <div className="bg-white border border-stone-200 rounded-3xl p-6 sticky top-20 shadow-card">
-            <p className="font-serif text-xl mb-1">Get tickets</p>
-            {minPrice > 0 ? (
-              <p className="text-xs text-stone-400 mb-5">From Rs. {minPrice}</p>
-            ) : (
-              <p className="text-xs text-stone-400 mb-5">No tickets available yet</p>
-            )}
-
-            {/* Category selector */}
-            <div className="space-y-2 mb-4">
-              {event.ticket_categories.map((cat) => (
-                <div key={cat.name} onClick={() => cat.available_quantity > 0 && setSelCat(cat)}
-                  className={`border rounded-xl p-3.5 cursor-pointer transition-all ${
-                    selCat?.name === cat.name
-                      ? 'border-amber-400 bg-amber-50'
-                      : cat.available_quantity === 0
-                      ? 'border-stone-100 opacity-40 cursor-not-allowed'
-                      : 'border-stone-200 hover:border-stone-300'
-                  }`}>
-                  <div className="flex justify-between items-center">
-                    <div>
-                      <p className="font-medium text-sm">{cat.name}</p>
-                      <p className="text-xs text-stone-400">{cat.available_quantity} left</p>
-                    </div>
-                    <p className="font-semibold">Rs. {cat.price}</p>
-                  </div>
-                  {cat.description && <p className="text-xs text-stone-400 mt-1">{cat.description}</p>}
-                </div>
-              ))}
+        {/* Right 4 Cols: Admission Pass Reservation Console */}
+        <div className="lg:col-span-4">
+          <div className="bg-white border border-[#E6E1D8] p-6 sm:p-8 rounded-[2px] sticky top-28 shadow-editorial">
+            <div className="border-b border-[#F0ECE4] pb-4 mb-6">
+              <span className="text-[10px] uppercase tracking-[0.25em] font-medium text-[#A07840] block mb-1">
+                Admission Desk
+              </span>
+              <h3 className="font-serif text-2xl font-light text-[#181716]">
+                Reserve Admission
+              </h3>
             </div>
 
+            {/* Category selection */}
+            <div className="space-y-4 mb-6">
+              <label className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#726D64] block">
+                Admission Tier
+              </label>
+              <div className="space-y-2">
+                {event.ticket_categories?.map((cat) => {
+                  const isSelected = selCat?.name === cat.name;
+                  return (
+                    <div
+                      key={cat.name}
+                      onClick={() => setSelCat(cat)}
+                      className={`p-3.5 border rounded-[2px] cursor-pointer transition-all ${
+                        isSelected
+                          ? 'border-[#8A1F2D] bg-[#FAF8F5]'
+                          : 'border-[#E6E1D8] hover:border-stone-400'
+                      }`}
+                    >
+                      <div className="flex justify-between items-center">
+                        <span className="font-medium text-xs text-[#181716]">{cat.name}</span>
+                        <span className="font-serif font-semibold text-sm text-[#181716]">
+                          {cat.price > 0 ? `Rs. ${cat.price.toLocaleString()}` : 'Free'}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-stone-400 font-light mt-0.5">
+                        {cat.available_quantity} passes remaining
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Quantity */}
+              <div>
+                <label className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#726D64] block mb-1.5">
+                  Number of Passes
+                </label>
+                <select
+                  value={qty}
+                  onChange={(e) => setQty(Number(e.target.value))}
+                  className="w-full border border-[#E6E1D8] rounded-[2px] px-3.5 py-2.5 text-xs text-[#181716] outline-none focus:border-[#C5A059] bg-[#FAF8F5]/50 cursor-pointer"
+                >
+                  {[1, 2, 3, 4, 5, 6, 8, 10].map((n) => (
+                    <option key={n} value={n}>
+                      {n} {n === 1 ? 'Pass' : 'Passes'}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Attendee Info */}
+              <div>
+                <label className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#726D64] block mb-1.5">
+                  Primary Guest Name
+                </label>
+                <input
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Full name as on ID"
+                  className="w-full border border-[#E6E1D8] rounded-[2px] px-3.5 py-2.5 text-xs text-[#181716] outline-none focus:border-[#C5A059] bg-[#FAF8F5]/50"
+                />
+              </div>
+
+              <div>
+                <label className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#726D64] block mb-1.5">
+                  Guest Email
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="For digital pass delivery"
+                  className="w-full border border-[#E6E1D8] rounded-[2px] px-3.5 py-2.5 text-xs text-[#181716] outline-none focus:border-[#C5A059] bg-[#FAF8F5]/50"
+                />
+              </div>
+            </div>
+
+            {/* Total calculation */}
             {selCat && (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-3 mb-4">
-                {/* Qty */}
-                <div>
-                  <label className="text-[11px] font-semibold uppercase tracking-wide text-stone-400 block mb-1">Quantity</label>
-                  <div className="flex items-center gap-3 border border-stone-200 rounded-xl p-2.5 w-fit">
-                    <button onClick={() => setQty(q => Math.max(1, q - 1))} className="w-7 h-7 rounded-lg bg-stone-100 font-bold text-sm hover:bg-stone-200">−</button>
-                    <span className="font-semibold w-6 text-center text-sm">{qty}</span>
-                    <button onClick={() => setQty(q => Math.min(selCat.available_quantity, q + 1))} className="w-7 h-7 rounded-lg bg-stone-100 font-bold text-sm hover:bg-stone-200">+</button>
-                  </div>
+              <div className="bg-[#FAF8F5] border border-[#E6E1D8] p-4 rounded-[2px] text-xs mb-6 space-y-1.5">
+                <div className="flex justify-between text-stone-500">
+                  <span>{selCat.name} × {qty}</span>
+                  <span>Rs. {(selCat.price * qty).toLocaleString()}</span>
                 </div>
-                {/* Attendee */}
-                <div>
-                  <label className="text-[11px] font-semibold uppercase tracking-wide text-stone-400 block mb-1">Your name</label>
-                  <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name"
-                    className="w-full border border-stone-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-amber-400 transition" />
+                <div className="flex justify-between items-baseline font-semibold pt-2 border-t border-[#E6E1D8] text-[#181716]">
+                  <span className="uppercase tracking-wider text-[10px]">Total Admission</span>
+                  <span className="font-serif text-base text-[#8A1F2D]">
+                    Rs. {(selCat.price * qty).toLocaleString()}
+                  </span>
                 </div>
-                <div>
-                  <label className="text-[11px] font-semibold uppercase tracking-wide text-stone-400 block mb-1">Email</label>
-                  <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Ticket sent here"
-                    className="w-full border border-stone-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-amber-400 transition" />
-                </div>
-                {/* Summary */}
-                <div className="bg-stone-50 rounded-xl p-3.5 text-sm">
-                  <div className="flex justify-between text-stone-500"><span>Rs. {selCat.price} × {qty}</span><span>Rs. {selCat.price * qty}</span></div>
-                </div>
-              </motion.div>
+              </div>
             )}
 
-            <button onClick={handleBuy} disabled={buying || !selCat || !isUpcoming}
-              className="w-full bg-stone-900 text-amber-400 font-semibold py-3.5 rounded-xl border border-amber-400/20 hover:bg-amber-400 hover:text-stone-900 transition-all disabled:opacity-40 disabled:cursor-not-allowed">
-              {buying ? 'Processing…' : !isUpcoming ? 'Event has ended' : selCat ? `Buy for Rs. ${selCat.price * qty}` : 'Select ticket type'}
+            {/* Reserve CTA */}
+            <button
+              onClick={handleBuy}
+              disabled={buying || !selCat}
+              className="w-full btn-resort-primary py-3.5 text-xs text-center disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              {buying ? 'Securing Passes…' : 'Reserve Admission Passes →'}
             </button>
+
+            <p className="text-[10px] text-stone-400 text-center uppercase tracking-widest mt-4 font-light">
+              QR Digital pass issued instantly
+            </p>
           </div>
         </div>
       </div>

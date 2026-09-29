@@ -3,24 +3,44 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
-const LINKS = {
-  Explore: [
-    { label: 'Hotels',    href: '/hotels'  },
-    { label: 'Events',    href: '/events'  },
-    { label: 'Shop',      href: '/shop'    },
-  ],
-  Account: [
-    { label: 'My Bookings', href: '/account/bookings' },
-    { label: 'My Tickets',  href: '/account/tickets'  },
-    { label: 'My Orders',   href: '/account/orders'   },
-  ],
-  Company: [
-    { label: 'About',   href: '/about'   },
-    { label: 'Contact', href: '/contact' },
-    { label: 'Privacy', href: '/privacy' },
-    { label: 'Terms',   href: '/terms'   },
-  ],
-};
+const FOOTER_SECTIONS = [
+  {
+    title: 'Accommodations',
+    links: [
+      { label: 'All Stays & Suites', href: '/hotels' },
+      { label: 'Boutique Villas', href: '/hotels?type=Villa' },
+      { label: 'Heritage Resorts', href: '/hotels?type=Resort' },
+      { label: 'Luxury Residences', href: '/hotels?type=Luxury' },
+    ],
+  },
+  {
+    title: 'Experiences',
+    links: [
+      { label: 'Upcoming Festivals', href: '/events' },
+      { label: 'Live Concerts & Arts', href: '/events?category=Music' },
+      { label: 'Community Voting', href: '/voting' },
+      { label: 'Curated Boutique', href: '/shop' },
+    ],
+  },
+  {
+    title: 'Guest Privileges',
+    links: [
+      { label: 'My Bookings', href: '/account/bookings' },
+      { label: 'Digital Passes', href: '/account/tickets' },
+      { label: 'Order History', href: '/account/orders' },
+      { label: 'Guest Profile', href: '/account/profile' },
+    ],
+  },
+  {
+    title: 'The Resort',
+    links: [
+      { label: 'Our Story', href: '/about' },
+      { label: 'Concierge Desk', href: '/contact' },
+      { label: 'Privacy Policy', href: '/privacy' },
+      { label: 'Terms of Service', href: '/terms' },
+    ],
+  },
+];
 
 export default function Footer() {
   const pathname = usePathname();
@@ -30,35 +50,86 @@ export default function Footer() {
   }
 
   return (
-    <footer className="bg-stone-900 border-t border-white/5 pt-14 pb-8">
-      <div className="max-w-7xl mx-auto px-6">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-12">
-          {/* Brand */}
-          <div className="col-span-2 md:col-span-1">
-            <p className="font-serif text-xl text-amber-400 mb-3 tracking-wide">TaraHarAutsav</p>
-            <p className="text-white/40 text-xs leading-relaxed max-w-[200px]">
-              Premium stays, events & curated products — all in one platform.
+    <footer className="bg-[#0E0F12] text-[#E6E1D8] border-t border-white/10 pt-16 sm:pt-24 pb-12">
+      <div className="max-w-7xl mx-auto px-6 sm:px-8">
+        {/* Top Newsletter & Hospitality Statement */}
+        <div className="pb-16 mb-16 border-b border-white/10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-end">
+          <div className="lg:col-span-7 space-y-4">
+            <span className="text-[10px] sm:text-[11px] uppercase tracking-[0.25em] font-medium text-[#C5A059] block">
+              The Luxury Hospitality Standard
+            </span>
+            <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-light text-white leading-tight">
+              An unforgettable sanctuary of culture, leisure, and celebration.
+            </h2>
+            <p className="text-white/60 text-xs sm:text-sm font-light leading-relaxed max-w-xl">
+              Inspired by the world-renowned editorial standard of Resorts World Genting and Crockfords, Tarahara Utsav brings together world-class accommodation, vibrant festivals, and bespoke regional treasures.
             </p>
-            <div className="flex gap-3 mt-5">
-              {['𝕏', 'in', 'f', '📸'].map((icon, i) => (
-                <button key={i}
-                  className="w-8 h-8 rounded-full border border-white/10 text-white/40 hover:text-amber-400 hover:border-amber-400/40 text-xs flex items-center justify-center transition-colors">
-                  {icon}
-                </button>
+          </div>
+
+          <div className="lg:col-span-5 bg-white/[0.03] border border-white/10 p-6 rounded-[2px]">
+            <p className="font-serif text-lg text-white font-normal mb-1">
+              The Tarahara Gazette
+            </p>
+            <p className="text-white/50 text-xs font-light mb-4">
+              Receive curated seasonal offerings, private invitations, and priority booking notices.
+            </p>
+            <form onSubmit={(e) => e.preventDefault()} className="flex gap-2">
+              <input
+                type="email"
+                placeholder="Enter your email address"
+                className="bg-black/40 border border-white/20 focus:border-[#C5A059] text-white text-xs px-3.5 py-3 outline-none flex-1 font-light placeholder-white/30 rounded-[2px]"
+              />
+              <button
+                type="submit"
+                className="btn-resort-primary py-3 px-5 text-[10px] shrink-0"
+              >
+                Join
+              </button>
+            </form>
+          </div>
+        </div>
+
+        {/* Links Grid */}
+        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-8 sm:gap-10 pb-16">
+          {/* Brand Column */}
+          <div className="col-span-2 md:col-span-4 lg:col-span-1 space-y-4">
+            <Link href="/" className="inline-block">
+              <span className="font-serif text-2xl text-white tracking-[0.08em] block">
+                TARAHARA UTSAV
+              </span>
+              <span className="text-[9px] tracking-[0.25em] uppercase text-[#C5A059] font-medium">
+                Resort &amp; Experiences
+              </span>
+            </Link>
+            <p className="text-white/50 text-xs font-light leading-relaxed max-w-xs">
+              Nepal's premier luxury destination platform. Verified suites, QR ticketing, and artisanal regional goods.
+            </p>
+            <div className="pt-2 flex items-center gap-3">
+              {['Facebook', 'Instagram', 'X', 'LinkedIn'].map((network) => (
+                <span
+                  key={network}
+                  className="w-8 h-8 rounded-[2px] border border-white/15 text-white/50 hover:text-[#C5A059] hover:border-[#C5A059] text-xs flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  {network[0]}
+                </span>
               ))}
             </div>
           </div>
 
-          {/* Link columns */}
-          {Object.entries(LINKS).map(([section, links]) => (
-            <div key={section}>
-              <p className="text-[11px] font-semibold uppercase tracking-[2px] text-white/30 mb-4">{section}</p>
+          {/* Section columns */}
+          {FOOTER_SECTIONS.map((section) => (
+            <div key={section.title} className="space-y-4">
+              <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#C5A059] font-semibold">
+                {section.title}
+              </p>
               <ul className="space-y-2.5">
-                {links.map(l => (
-                  <li key={l.href}>
-                    <Link href={l.href}
-                      className="text-white/50 text-sm hover:text-white transition-colors">
-                      {l.label}
+                {section.links.map((link) => (
+                  <li key={link.label}>
+                    <Link
+                      href={link.href}
+                      className="text-white/60 hover:text-white text-xs sm:text-sm font-light transition-colors duration-200 block"
+                    >
+                      {link.label}
                     </Link>
                   </li>
                 ))}
@@ -67,20 +138,23 @@ export default function Footer() {
           ))}
         </div>
 
-        <div className="border-t border-white/5 pt-6 flex flex-col md:flex-row justify-between items-center gap-3">
-          <p className="text-white/25 text-xs">
-            © {new Date().getFullYear()} TaraHarAutsav. All rights reserved.
+        {/* Bottom Bar: Copyright & Legal */}
+        <div className="pt-8 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-white/40 font-light">
+          <p>
+            © {new Date().getFullYear()} Tarahara Utsav Resort &amp; Experiences. All rights reserved.
           </p>
-          <div className="flex gap-6">
-            {[
-              { label: 'Privacy Policy', href: '/privacy' },
-              { label: 'Terms of Service', href: '/terms' },
-            ].map(l => (
-              <Link key={l.href} href={l.href}
-                className="text-white/25 text-xs hover:text-white/50 transition-colors">
-                {l.label}
-              </Link>
-            ))}
+          <div className="flex items-center gap-6 text-[11px] tracking-wider uppercase">
+            <Link href="/privacy" className="hover:text-white/80 transition-colors">
+              Privacy Policy
+            </Link>
+            <span className="text-white/20">·</span>
+            <Link href="/terms" className="hover:text-white/80 transition-colors">
+              Terms of Agreement
+            </Link>
+            <span className="text-white/20">·</span>
+            <Link href="/contact" className="hover:text-white/80 transition-colors">
+              Concierge
+            </Link>
           </div>
         </div>
       </div>

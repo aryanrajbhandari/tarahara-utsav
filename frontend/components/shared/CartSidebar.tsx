@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useCartStore } from '@/lib/stores';
 
 interface Props {
-  open:    boolean;
+  open: boolean;
   onClose: () => void;
 }
 
@@ -26,114 +26,169 @@ export default function CartSidebar({ open, onClose }: Props) {
   // Lock body scroll
   useEffect(() => {
     document.body.style.overflow = open ? 'hidden' : '';
-    return () => { document.body.style.overflow = ''; };
+    return () => {
+      document.body.style.overflow = '';
+    };
   }, [open]);
 
   const shipping = subtotal() >= 2000 || subtotal() === 0 ? 0 : 150;
-  const total    = subtotal() + shipping;
+  const total = subtotal() + shipping;
 
   return (
     <AnimatePresence>
       {open && (
         <>
-          {/* Backdrop */}
+          {/* Subtle Dim Backdrop */}
           <motion.div
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/40 z-[60]"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.3 }}
+            className="fixed inset-0 bg-black/60 backdrop-blur-[2px] z-[90]"
             onClick={onClose}
           />
 
-          {/* Drawer */}
+          {/* Luxury Drawer */}
           <motion.div
             ref={ref}
-            initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }}
+            initial={{ x: '100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '100%' }}
             transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-            className="fixed top-0 right-0 bottom-0 w-full max-w-sm bg-white z-[70] flex flex-col shadow-2xl"
+            className="fixed top-0 right-0 bottom-0 w-full max-w-md bg-[#FAF8F5] z-[95] flex flex-col shadow-2xl border-l border-[#E6E1D8]"
           >
             {/* Header */}
-            <div className="flex justify-between items-center px-5 py-4 border-b border-stone-100">
+            <div className="flex justify-between items-center px-6 py-5 border-b border-[#E6E1D8] bg-white">
               <div>
-                <p className="font-serif text-xl font-light">Your cart</p>
-                <p className="text-xs text-stone-400">{itemCount()} {itemCount() === 1 ? 'item' : 'items'}</p>
+                <span className="text-[9px] uppercase tracking-[0.25em] text-[#A07840] font-semibold block">
+                  The Boutique Collection
+                </span>
+                <p className="font-serif text-xl sm:text-2xl font-light text-[#181716]">
+                  Your Shopping Bag
+                </p>
+                <p className="text-[11px] text-stone-400 font-light">
+                  {itemCount()} {itemCount() === 1 ? 'curated item' : 'curated items'}
+                </p>
               </div>
-              <button onClick={onClose}
-                className="w-8 h-8 rounded-full bg-stone-100 flex items-center justify-center text-stone-500 hover:bg-stone-200 transition-colors text-lg">
+              <button
+                onClick={onClose}
+                aria-label="Close bag"
+                className="w-8 h-8 rounded-full border border-stone-200 flex items-center justify-center text-stone-500 hover:text-stone-900 transition-colors text-sm"
+              >
                 ✕
               </button>
             </div>
 
-            {/* Items */}
-            <div className="flex-1 overflow-y-auto">
+            {/* Bag Items */}
+            <div className="flex-1 overflow-y-auto p-6 space-y-4">
               {items.length === 0 ? (
-                <div className="flex flex-col items-center justify-center h-full text-stone-400 pb-20">
-                  <p className="text-5xl mb-4">🛍️</p>
-                  <p className="font-serif text-lg">Your cart is empty</p>
-                  <button onClick={onClose}
-                    className="mt-4 text-sm text-amber-600 font-medium hover:underline">
-                    Continue shopping →
+                <div className="flex flex-col items-center justify-center h-full text-center py-20">
+                  <span className="text-4xl text-stone-300 font-serif mb-3">🛍️</span>
+                  <p className="font-serif text-2xl text-stone-600 font-light mb-1">Your bag is empty</p>
+                  <p className="text-xs text-stone-400 font-light mb-6 max-w-xs">
+                    Explore our curated collection of Himalayan teas, crafts, and resort merchandise.
+                  </p>
+                  <button
+                    onClick={onClose}
+                    className="btn-resort-outline py-2.5 px-6 text-[10px]"
+                  >
+                    Explore Boutique →
                   </button>
                 </div>
               ) : (
-                <div className="divide-y divide-stone-100">
-                  {items.map(item => (
-                    <div key={item.id} className="flex gap-3 px-5 py-4">
-                      <div className="w-14 h-14 rounded-xl bg-stone-100 flex items-center justify-center text-2xl shrink-0 overflow-hidden">
-                        {item.image
-                          ? <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
-                          : '📦'
-                        }
+                <div className="space-y-3">
+                  {items.map((item) => (
+                    <div
+                      key={item.id}
+                      className="bg-white border border-[#E6E1D8] p-4 rounded-[2px] flex gap-4 items-center"
+                    >
+                      <div className="w-16 h-16 rounded-[1px] bg-[#FAF8F5] border border-[#E6E1D8] overflow-hidden shrink-0 flex items-center justify-center">
+                        {item.image ? (
+                          <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
+                        ) : (
+                          <span className="text-xl">🛍️</span>
+                        )}
                       </div>
+
                       <div className="flex-1 min-w-0">
-                        <p className="font-medium text-sm truncate">{item.name}</p>
-                        <p className="text-xs text-stone-400">{item.category}</p>
-                        <div className="flex items-center gap-2 mt-2">
-                          <div className="flex items-center gap-1.5 border border-stone-200 rounded-lg px-1.5 py-1">
-                            <button onClick={() => updateQuantity(item.id, item.quantity - 1)}
-                              className="w-5 h-5 rounded flex items-center justify-center text-sm text-stone-500 hover:bg-stone-100">−</button>
-                            <span className="text-xs font-semibold w-4 text-center">{item.quantity}</span>
-                            <button onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                              className="w-5 h-5 rounded flex items-center justify-center text-sm text-stone-500 hover:bg-stone-100">+</button>
+                        <p className="font-serif text-sm font-medium text-[#181716] truncate">
+                          {item.name}
+                        </p>
+                        <p className="text-[10px] text-stone-400 uppercase tracking-wider">
+                          {item.category}
+                        </p>
+                        <div className="flex items-center gap-3 mt-2">
+                          <div className="flex items-center border border-[#E6E1D8] rounded-[1px] bg-[#FAF8F5]">
+                            <button
+                              onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                              className="px-2 py-0.5 text-xs text-stone-600 hover:text-black"
+                            >
+                              −
+                            </button>
+                            <span className="px-2 text-xs font-mono">{item.quantity}</span>
+                            <button
+                              onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                              className="px-2 py-0.5 text-xs text-stone-600 hover:text-black"
+                            >
+                              +
+                            </button>
                           </div>
-                          <button onClick={() => removeItem(item.id)}
-                            className="text-xs text-red-400 hover:text-red-600 ml-auto">Remove</button>
+                          <button
+                            onClick={() => removeItem(item.id)}
+                            className="text-[10px] uppercase tracking-wider text-red-500 hover:underline"
+                          >
+                            Remove
+                          </button>
                         </div>
                       </div>
-                      <p className="font-semibold text-sm shrink-0">Rs. {(item.price * item.quantity).toFixed(2)}</p>
+
+                      <div className="text-right shrink-0">
+                        <span className="font-serif font-medium text-sm text-[#181716] block">
+                          Rs. {(item.price * item.quantity).toLocaleString()}
+                        </span>
+                      </div>
                     </div>
                   ))}
                 </div>
               )}
             </div>
 
-            {/* Footer */}
+            {/* Footer Summary & Checkout */}
             {items.length > 0 && (
-              <div className="border-t border-stone-100 px-5 py-5 space-y-3 bg-white">
-                <div className="space-y-1.5 text-sm">
-                  <div className="flex justify-between text-stone-500">
+              <div className="border-t border-[#E6E1D8] p-6 bg-white space-y-4">
+                <div className="space-y-2 text-xs text-stone-600 font-light">
+                  <div className="flex justify-between">
                     <span>Subtotal</span>
-                    <span>Rs. {subtotal().toFixed(2)}</span>
+                    <span className="font-serif text-sm text-[#181716]">Rs. {subtotal().toLocaleString()}</span>
                   </div>
-                  {shipping > 0 ? (
-                    <div className="flex justify-between text-stone-400 text-xs">
-                      <span>Shipping</span><span>Rs. {shipping.toFixed(2)}</span>
-                    </div>
-                  ) : (
-                    <div className="flex justify-between text-green-600 text-xs">
-                      <span>Free shipping</span><span>✓</span>
-                    </div>
-                  )}
-                  <div className="flex justify-between font-semibold text-base pt-1.5 border-t border-stone-100">
-                    <span>Total</span>
-                    <span>Rs. {total.toFixed(2)}</span>
+                  <div className="flex justify-between">
+                    <span>Delivery</span>
+                    {shipping === 0 ? (
+                      <span className="text-[#8A1F2D] font-medium uppercase tracking-wider text-[10px]">
+                        Complimentary
+                      </span>
+                    ) : (
+                      <span>Rs. {shipping}</span>
+                    )}
+                  </div>
+                  <div className="flex justify-between items-baseline font-semibold text-base pt-2 border-t border-[#F0ECE4] text-[#181716]">
+                    <span className="uppercase tracking-wider text-xs">Total</span>
+                    <span className="font-serif text-lg text-[#8A1F2D]">Rs. {total.toLocaleString()}</span>
                   </div>
                 </div>
-                <Link href="/checkout" onClick={onClose}
-                  className="block w-full bg-stone-900 text-amber-400 font-semibold py-3.5 rounded-xl text-center border border-amber-400/20 hover:bg-amber-400 hover:text-stone-900 transition-all text-sm">
-                  Proceed to checkout
+
+                <Link
+                  href="/checkout"
+                  onClick={onClose}
+                  className="w-full btn-resort-primary py-3.5 text-xs text-center block"
+                >
+                  Proceed to Secure Checkout →
                 </Link>
-                <button onClick={onClose}
-                  className="block w-full text-stone-500 text-sm text-center py-2 hover:text-stone-900 transition-colors">
-                  Continue shopping
+                <button
+                  onClick={onClose}
+                  className="w-full text-center text-xs text-stone-500 hover:text-stone-900 transition-colors uppercase tracking-wider py-1"
+                >
+                  Continue Browsing
                 </button>
               </div>
             )}

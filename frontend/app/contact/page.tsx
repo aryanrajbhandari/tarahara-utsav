@@ -2,41 +2,87 @@ import Link from 'next/link';
 
 export default function ContactPage() {
   return (
-    <main className="pt-[60px] min-h-screen bg-stone-50">
-      <div className="max-w-3xl mx-auto px-6 py-16">
-        <p className="text-[11px] font-semibold uppercase tracking-[2px] text-amber-600 mb-3">Contact</p>
-        <h1 className="font-serif text-4xl font-light text-stone-900 mb-8">Get in touch</h1>
-        <div className="space-y-5 text-stone-600 leading-relaxed">
-          <p>
-            Questions about a booking, an order, or an event? Our team is happy to help. Reach us through any
-            of the channels below.
-          </p>
-          <div className="bg-white border border-stone-200 rounded-2xl p-6 space-y-4">
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-stone-400 mb-1">Email</p>
-              <a href="mailto:support@taraharautsav.com" className="text-amber-600 hover:underline">
-                support@taraharautsav.com
-              </a>
-            </div>
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-stone-400 mb-1">Phone / WhatsApp</p>
-              <p>+977-1-400-0000</p>
-            </div>
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-stone-400 mb-1">Address</p>
-              <p>Thamel, Kathmandu 44600, Nepal</p>
-            </div>
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-stone-400 mb-1">Hours</p>
-              <p>Sunday – Saturday, 9:00 AM – 6:00 PM (NPT)</p>
-            </div>
-          </div>
-          <p className="text-sm text-stone-500">
-            For booking-related issues, you can also manage everything from your{' '}
-            <Link href="/account/bookings" className="text-amber-600 hover:underline">account dashboard</Link>.
+    <div className="pt-24 min-h-screen bg-[#FAF8F5]">
+      {/* ── Editorial Header ─────────────────────────────────────────────── */}
+      <div className="bg-[#0E0F12] pt-24 pb-16 sm:pb-20 px-6 sm:px-8 border-b border-white/10 relative overflow-hidden">
+        <div className="max-w-4xl mx-auto text-center relative z-10">
+          <span className="text-[10px] sm:text-[11px] font-semibold tracking-[0.25em] uppercase text-[#DFBF7A] mb-3 block">
+            Guest Inquiries &amp; Assistance
+          </span>
+          <h1 className="font-serif text-4xl sm:text-6xl font-light text-white leading-tight">
+            The Concierge Desk
+          </h1>
+          <p className="text-white/60 text-sm sm:text-base font-light mt-3 max-w-xl mx-auto leading-relaxed">
+            Whether arranging bespoke suite transfers, coordinating private festival access, or tracking an artisanal parcel, our team is at your command.
           </p>
         </div>
       </div>
-    </main>
+
+      {/* ── Contact Channels Grid ───────────────────────────────────────── */}
+      <div className="max-w-4xl mx-auto px-6 sm:px-8 py-16 sm:py-20 space-y-12">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          {/* Email Channel */}
+          <div className="bg-white border border-[#E6E1D8] p-8 rounded-[2px] shadow-sm">
+            <span className="text-[10px] uppercase tracking-[0.22em] font-semibold text-[#A07840] block mb-2">
+              Written Correspondence
+            </span>
+            <h3 className="font-serif text-2xl font-light text-[#181716] mb-3">Electronic Mail</h3>
+            <p className="text-xs text-stone-500 font-light mb-4">
+              For general inquiries, reservation assistance, or corporate partnerships:
+            </p>
+            <a
+              href="mailto:support@taraharautsav.com"
+              className="font-serif text-lg text-[#8A1F2D] hover:underline"
+            >
+              support@taraharautsav.com
+            </a>
+          </div>
+
+          {/* Telephone Channel */}
+          <div className="bg-white border border-[#E6E1D8] p-8 rounded-[2px] shadow-sm">
+            <span className="text-[10px] uppercase tracking-[0.22em] font-semibold text-[#A07840] block mb-2">
+              Direct Telephone
+            </span>
+            <h3 className="font-serif text-2xl font-light text-[#181716] mb-3">Concierge Line &amp; WhatsApp</h3>
+            <p className="text-xs text-stone-500 font-light mb-4">
+              Direct line for urgent check-in queries and itinerary modifications:
+            </p>
+            <p className="font-serif text-lg text-[#181716] font-medium">+977-1-400-0000</p>
+          </div>
+
+          {/* Location Reception */}
+          <div className="bg-white border border-[#E6E1D8] p-8 rounded-[2px] shadow-sm">
+            <span className="text-[10px] uppercase tracking-[0.22em] font-semibold text-[#A07840] block mb-2">
+              Headquarters Reception
+            </span>
+            <h3 className="font-serif text-2xl font-light text-[#181716] mb-3">Estate Address</h3>
+            <p className="text-xs text-stone-500 font-light leading-relaxed">
+              Tarahara Utsav Platform Reception<br />
+              Thamel, Kathmandu 44600, Nepal
+            </p>
+          </div>
+
+          {/* Service Hours */}
+          <div className="bg-white border border-[#E6E1D8] p-8 rounded-[2px] shadow-sm">
+            <span className="text-[10px] uppercase tracking-[0.22em] font-semibold text-[#A07840] block mb-2">
+              Availability
+            </span>
+            <h3 className="font-serif text-2xl font-light text-[#181716] mb-3">Concierge Desk Hours</h3>
+            <p className="text-xs text-stone-500 font-light leading-relaxed">
+              Sunday – Saturday: 9:00 AM – 6:00 PM (NPT)<br />
+              Digital reservation support active 24/7
+            </p>
+          </div>
+        </div>
+
+        {/* Account dashboard note */}
+        <div className="p-6 bg-[#FAF8F5] border border-[#E6E1D8] rounded-[2px] text-center text-xs text-stone-600 font-light">
+          Manage and review confirmed suite bookings and digital passes anytime directly inside your{' '}
+          <Link href="/account/bookings" className="text-[#8A1F2D] font-semibold hover:underline">
+            Guest Account Dashboard →
+          </Link>
+        </div>
+      </div>
+    </div>
   );
 }

@@ -28,156 +28,133 @@ export default function AccountDashboardPage() {
 
   const navCards = [
     {
-      title: 'Hotel Bookings',
-      desc: 'View confirmed reservations and upcoming stays',
+      title: 'Party Palace Bookings',
+      desc: 'View confirmed venue dates, hall specifications, and payment receipts',
       count: stats.total_bookings,
       href: '/account/bookings',
-      icon: '🏨',
-      color: 'border-amber-200 bg-amber-50/50 hover:border-amber-400',
+      icon: '🏛️',
     },
     {
-      title: 'Event Tickets',
-      desc: 'Access QR check-in passes and event details',
+      title: 'Event Passes & Tickets',
+      desc: 'Access your official digital admission QR passes and festival schedules',
       count: stats.total_tickets,
       href: '/account/tickets',
-      icon: '🎟',
-      color: 'border-blue-200 bg-blue-50/50 hover:border-blue-400',
+      icon: '🎟️',
     },
     {
-      title: 'Shop Orders',
-      desc: 'Track shipping status and merchandise history',
+      title: 'Marketplace Orders',
+      desc: 'Track dispatched local products, delivery status, and order invoices',
       count: stats.total_orders,
       href: '/account/orders',
-      icon: '🛍',
-      color: 'border-emerald-200 bg-emerald-50/50 hover:border-emerald-400',
+      icon: '🛍️',
     },
     {
-      title: 'Profile & Security',
-      desc: 'Manage your contact info and change password',
+      title: 'Profile & Account Settings',
+      desc: 'Update your contact details, security password, and account information',
       count: null,
       href: '/account/profile',
       icon: '👤',
-      color: 'border-stone-200 bg-stone-50/50 hover:border-stone-400',
     },
   ];
 
   return (
-    <div className="pt-24 pb-16 min-h-screen bg-stone-50">
-      <div className="max-w-5xl mx-auto px-6">
-        {/* Welcome Header */}
-        <div className="bg-white rounded-3xl border border-stone-200 p-8 mb-8 shadow-sm">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-            <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-full bg-amber-100 border border-amber-300 flex items-center justify-center text-2xl font-serif text-amber-900 font-semibold">
+    <div className="pt-28 pb-20 min-h-screen bg-[#FAF8F5]">
+      <div className="max-w-5xl mx-auto px-6 sm:px-8">
+        {/* Welcome Member Banner */}
+        <div className="bg-white border border-[#E6E1D8] p-8 sm:p-10 mb-10 rounded-[2px] shadow-sm">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 pb-6 border-b border-[#F0ECE4]">
+            <div className="flex items-center gap-5">
+              <div className="w-16 h-16 rounded-[2px] bg-[#0E0F12] border border-[#C5A059]/40 flex items-center justify-center font-serif text-2xl text-[#C5A059] font-light">
                 {user?.first_name?.charAt(0) || 'U'}
               </div>
               <div>
+                <span className="text-[10px] uppercase tracking-[0.24em] font-medium text-[#A07840] block mb-0.5">
+                  Tarahara Utsav Member Desk
+                </span>
                 <div className="flex items-center gap-2">
-                  <h1 className="font-serif text-2xl sm:text-3xl font-light text-stone-900">
-                    Welcome back, {user?.first_name || 'Guest'}
+                  <h1 className="font-serif text-2xl sm:text-3xl font-light text-[#181716]">
+                    Welcome, {user?.first_name || 'Member'}
                   </h1>
                   {user?.role && user.role !== 'customer' && (
-                    <span className="text-[10px] font-semibold uppercase tracking-wider bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full border border-amber-200">
+                    <span className="text-[9px] uppercase tracking-wider font-semibold bg-[#8A1F2D] text-white px-2 py-0.5 rounded-[1px]">
                       {user.role}
                     </span>
                   )}
                 </div>
-                <p className="text-stone-400 text-xs sm:text-sm mt-1">{user?.email}</p>
+                <p className="text-stone-400 text-xs font-light mt-1 font-mono">{user?.email}</p>
               </div>
             </div>
 
             <div className="flex items-center gap-3">
-              {user?.role === 'admin' && (
+              {(user?.role === 'admin' || user?.role === 'hotel_owner') && (
                 <Link
                   href="/admin"
-                  className="bg-amber-400 hover:bg-amber-500 text-stone-900 font-semibold px-4 py-2 rounded-xl text-xs transition-colors"
+                  className="btn-resort-dark py-2.5 px-4 text-[10px]"
                 >
-                  Admin Portal →
-                </Link>
-              )}
-              {user?.role === 'hotel_owner' && (
-                <Link
-                  href="/admin"
-                  className="bg-amber-400 hover:bg-amber-500 text-stone-900 font-semibold px-4 py-2 rounded-xl text-xs transition-colors"
-                >
-                  Owner Portal →
+                  Management Portal →
                 </Link>
               )}
               <button
                 onClick={handleLogout}
-                className="border border-stone-200 hover:bg-stone-100 text-stone-700 font-medium px-4 py-2 rounded-xl text-xs transition-colors"
+                className="btn-resort-outline py-2.5 px-4 text-[10px]"
               >
                 Sign Out
               </button>
             </div>
           </div>
+
+          <div className="pt-6 flex flex-wrap gap-8 text-xs text-stone-500 font-light">
+            <div>
+              <span className="block text-[10px] uppercase tracking-wider text-stone-400 font-medium">Venue Bookings</span>
+              <span className="font-serif text-lg text-[#181716] font-medium">{loadingStats ? '…' : stats.total_bookings}</span>
+            </div>
+            <div>
+              <span className="block text-[10px] uppercase tracking-wider text-stone-400 font-medium">Event Passes</span>
+              <span className="font-serif text-lg text-[#181716] font-medium">{loadingStats ? '…' : stats.total_tickets}</span>
+            </div>
+            <div>
+              <span className="block text-[10px] uppercase tracking-wider text-stone-400 font-medium">Marketplace Orders</span>
+              <span className="font-serif text-lg text-[#181716] font-medium">{loadingStats ? '…' : stats.total_orders}</span>
+            </div>
+          </div>
         </div>
 
-        {/* Navigation Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+        {/* Member Navigation Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 mb-8">
           {navCards.map((card, i) => (
             <motion.div
               key={card.title}
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.05 }}
             >
               <Link href={card.href} className="block group h-full">
-                <div
-                  className={`rounded-3xl border p-6 bg-white transition-all shadow-sm group-hover:shadow-md h-full flex flex-col justify-between ${card.color}`}
-                >
+                <div className="bg-white border border-[#E6E1D8] hover:border-[#C5A059] p-6 sm:p-8 rounded-[2px] transition-all duration-300 h-full flex flex-col justify-between shadow-[0_4px_20px_rgba(0,0,0,0.03)] hover:shadow-editorial">
                   <div>
-                    <div className="flex items-center justify-between mb-3">
-                      <span className="text-3xl">{card.icon}</span>
+                    <div className="flex items-center justify-between mb-4">
+                      <span className="text-2xl">{card.icon}</span>
                       {card.count !== null && (
-                        <span className="font-serif text-xl font-medium text-stone-800">
+                        <span className="font-serif text-2xl font-light text-[#8A1F2D]">
                           {loadingStats ? '…' : card.count}
                         </span>
                       )}
                     </div>
-                    <h2 className="font-serif text-xl font-light text-stone-900 mb-1">{card.title}</h2>
-                    <p className="text-stone-500 text-xs leading-relaxed">{card.desc}</p>
+                    <h2 className="font-serif text-xl sm:text-2xl font-light text-[#181716] group-hover:text-[#8A1F2D] transition-colors mb-2">
+                      {card.title}
+                    </h2>
+                    <p className="text-stone-500 text-xs sm:text-sm font-light leading-relaxed mb-6">
+                      {card.desc}
+                    </p>
                   </div>
 
-                  <div className="pt-6 flex items-center text-xs font-semibold text-stone-900 group-hover:text-amber-600 transition-colors">
-                    <span>Manage {card.title.toLowerCase()}</span>
-                    <span className="ml-1 transition-transform group-hover:translate-x-1">→</span>
+                  <div className="pt-4 border-t border-[#F0ECE4] flex items-center justify-between text-xs text-[#A07840] font-semibold uppercase tracking-wider group-hover:text-[#8A1F2D] transition-colors">
+                    <span>Manage Activity</span>
+                    <span>→</span>
                   </div>
                 </div>
               </Link>
             </motion.div>
           ))}
-        </div>
-
-        {/* Quick Explore Strip */}
-        <div className="bg-stone-900 rounded-3xl p-6 sm:p-8 text-white flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[3px] text-amber-400 mb-1">
-              Explore More
-            </p>
-            <h3 className="font-serif text-xl font-light">Looking for your next experience?</h3>
-            <p className="text-white/50 text-xs mt-1">Discover curated stays, concerts, and cultural events.</p>
-          </div>
-          <div className="flex items-center gap-3 w-full sm:w-auto">
-            <Link
-              href="/hotels"
-              className="flex-1 sm:flex-none text-center bg-white/10 hover:bg-white/20 text-white font-medium text-xs px-4 py-2.5 rounded-xl transition"
-            >
-              Hotels
-            </Link>
-            <Link
-              href="/events"
-              className="flex-1 sm:flex-none text-center bg-white/10 hover:bg-white/20 text-white font-medium text-xs px-4 py-2.5 rounded-xl transition"
-            >
-              Events
-            </Link>
-            <Link
-              href="/voting"
-              className="flex-1 sm:flex-none text-center bg-amber-400 hover:bg-amber-500 text-stone-900 font-semibold text-xs px-4 py-2.5 rounded-xl transition"
-            >
-              Voting 🏆
-            </Link>
-          </div>
         </div>
       </div>
     </div>

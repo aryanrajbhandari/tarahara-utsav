@@ -33,11 +33,13 @@ export default function CampaignDetailPage() {
     }
   }, [slug]);
 
-  useEffect(() => { fetchCampaign(); }, [fetchCampaign]);
+  useEffect(() => {
+    fetchCampaign();
+  }, [fetchCampaign]);
 
   const handleVote = async (contestantId: string) => {
     if (!isAuthenticated) {
-      toast.info('Please log in to vote for contestants.');
+      toast.info('Please sign in to cast your official vote.');
       router.push('/login');
       return;
     }
@@ -45,10 +47,10 @@ export default function CampaignDetailPage() {
     try {
       setVotingId(contestantId);
       const { data } = await votingApi.castVote(contestantId, 1);
-      
+
       // Optimistic update
-      setContestants(prev => {
-        const updated = prev.map(c => {
+      setContestants((prev) => {
+        const updated = prev.map((c) => {
           const idStr = c.id || c._id;
           if (idStr === contestantId) {
             return { ...c, total_votes: data.new_total };
@@ -57,8 +59,8 @@ export default function CampaignDetailPage() {
         });
         return updated.sort((a, b) => b.total_votes - a.total_votes); // re-rank
       });
-      
-      toast.success(data.message || 'Vote cast successfully!');
+
+      toast.success(data.message || 'Your vote has been officially recorded!');
     } catch (error: any) {
       const detail = error.response?.data?.detail;
       const msg = typeof detail === 'string' ? detail : (Array.isArray(detail) ? detail[0]?.msg : 'Failed to cast vote');
@@ -70,104 +72,130 @@ export default function CampaignDetailPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-stone-50">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-amber-500"></div>
+      <div className="min-h-screen flex items-center justify-center bg-[#FAF8F5]">
+        <div className="animate-pulse text-stone-400 font-serif text-2xl">Loading Ballot…</div>
       </div>
     );
   }
 
   if (!campaign) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-stone-50">
-        <h1 className="text-2xl font-serif text-stone-500">Campaign not found</h1>
+      <div className="min-h-screen flex flex-col items-center justify-center bg-[#FAF8F5] text-center px-6">
+        <h1 className="text-3xl font-serif font-light text-stone-600 mb-4">Ballot Not Found</h1>
+        <Link href="/voting" className="btn-resort-outline">Return to Voting</Link>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-stone-50">
-      <div className="bg-stone-900 pt-20 pb-12 px-6 relative overflow-hidden">
+    <div className="min-h-screen bg-[#FAF8F5]">
+      {/* ── Editorial Header ─────────────────────────────────────────────── */}
+      <div className="bg-[#0E0F12] pt-32 pb-16 px-6 sm:px-8 relative overflow-hidden border-b border-white/10">
         {campaign.cover_image && (
-           <div className="absolute inset-0 opacity-20 pointer-events-none">
-             <img src={campaign.cover_image} alt="Cover" className="w-full h-full object-cover blur-sm" />
-             <div className="absolute inset-0 bg-gradient-to-t from-stone-900 to-transparent"></div>
-           </div>
+          <div className="absolute inset-0 opacity-20 pointer-events-none">
+            <img src={campaign.cover_image} alt="" className="w-full h-full object-cover blur-sm" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0E0F12] to-transparent" />
+          </div>
         )}
-        <div className="max-w-7xl mx-auto relative z-10 text-center">
-          <p className="text-[11px] font-semibold tracking-[3px] uppercase text-amber-400 mb-2">Voting Campaign</p>
+        <div className="max-w-5xl mx-auto relative z-10 text-center">
+          <span className="text-[10px] sm:text-[11px] font-semibold tracking-[0.25em] uppercase text-[#DFBF7A] mb-2 block">
+            Official Community Ballot
+          </span>
           {campaign.event_slug && (
             <div className="mb-3">
               <Link
                 href={`/events/${campaign.event_slug}`}
-                className="inline-flex items-center gap-1.5 bg-white/10 hover:bg-white/20 text-amber-300 text-xs px-3.5 py-1.5 rounded-full backdrop-blur-sm transition-all border border-amber-400/20"
+                className="inline-flex items-center gap-1.5 text-xs text-white/70 hover:text-white px-3 py-1 border border-white/20 hover:border-[#C5A059] rounded-[1px] transition-colors"
               >
-                <span>🎟 Part of Event:</span>
-                <span className="font-semibold">{campaign.event_title || 'View Event'}</span>
+                <span>Part of Event:</span>
+                <span className="text-[#C5A059] font-medium">{campaign.event_title || 'View Event'}</span>
                 <span>→</span>
               </Link>
             </div>
           )}
-          <h1 className="font-serif text-4xl md:text-5xl font-light text-white mb-4">{campaign.title}</h1>
-          <p className="text-white/60 max-w-2xl mx-auto">{campaign.description}</p>
+          <h1 className="font-serif text-3xl sm:text-5xl font-light text-white mb-3">
+            {campaign.title}
+          </h1>
+          <p className="text-white/60 max-w-2xl mx-auto text-xs sm:text-sm font-light leading-relaxed">
+            {campaign.description}
+          </p>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-6 py-12">
-        <div className="flex justify-between items-center mb-8">
-          <h2 className="font-serif text-2xl text-stone-800">Contestants</h2>
-          <p className="text-sm text-stone-500">Total: {contestants.length}</p>
+      {/* ── Contestants Gallery ──────────────────────────────────────────── */}
+      <div className="max-w-7xl mx-auto px-6 sm:px-8 py-12 sm:py-16">
+        <div className="flex justify-between items-baseline pb-4 mb-8 border-b border-[#E6E1D8]">
+          <h2 className="font-serif text-2xl sm:text-3xl font-light text-[#181716]">
+            Official Nominees &amp; Contestants
+          </h2>
+          <span className="text-xs text-stone-500 font-light">
+            {contestants.length} Contestants Enrolled
+          </span>
         </div>
 
         {contestants.length === 0 ? (
-          <div className="text-center py-20 text-stone-400">
-            <p className="text-xl font-serif mb-2">No contestants added yet.</p>
+          <div className="text-center py-24 bg-white border border-[#E6E1D8] rounded-[2px]">
+            <p className="font-serif text-2xl text-stone-400 font-light mb-2">No contestants posted yet</p>
+            <p className="text-xs text-stone-500 font-light">The ballot lineup will be published shortly</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
             {contestants.map((c, idx) => (
-              <motion.div key={c.id || c._id} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: idx * 0.05 }}>
-                <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden hover:shadow-lg transition-all flex flex-col h-full relative group">
-                  
-                  {/* Rank Badge */}
-                  <div className="absolute top-4 left-4 bg-stone-900/80 backdrop-blur text-amber-400 w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm z-10 border border-stone-700/50">
-                    #{idx + 1}
-                  </div>
+              <motion.div
+                key={c.id || c._id}
+                initial={{ opacity: 0, y: 15 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: idx * 0.04, duration: 0.5 }}
+                className="bg-white border border-[#E6E1D8] hover:border-[#C5A059]/60 transition-all rounded-[2px] overflow-hidden flex flex-col justify-between shadow-sm relative group"
+              >
+                {/* Rank Badge */}
+                <div className="absolute top-3 left-3 bg-[#0E0F12]/80 backdrop-blur-sm text-[#C5A059] text-[10px] font-serif font-bold px-2 py-0.5 border border-white/10 rounded-[1px] z-10">
+                  #{idx + 1}
+                </div>
 
-                  <div className="h-64 overflow-hidden relative bg-stone-100">
-                    {c.image ? (
-                      <img src={c.image} alt={c.name} className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500" />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-4xl opacity-20">👤</div>
-                    )}
+                <div className="aspect-[3/4] overflow-hidden bg-stone-900 relative">
+                  {c.image ? (
+                    <img
+                      src={c.image}
+                      alt={c.name}
+                      className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-4xl text-white/20">
+                      👤
+                    </div>
+                  )}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+                  <div className="absolute bottom-3 left-3 right-3 text-white">
+                    <span className="font-serif text-lg font-medium leading-tight block">
+                      {c.name}
+                    </span>
+                    <span className="text-[10px] text-white/70 uppercase tracking-wider block">
+                      Candidate #{c.contestant_number}
+                    </span>
                   </div>
-                  
-                  <div className="p-5 flex flex-col flex-1">
-                    <div className="flex justify-between items-start mb-1">
-                      <h3 className="font-serif text-xl font-medium text-stone-900">{c.name}</h3>
-                      <span className="text-xs font-mono text-stone-400 bg-stone-100 px-2 py-1 rounded">No. {c.contestant_number}</span>
-                    </div>
-                    {c.bio && (
-                      <p className="text-sm text-stone-500 line-clamp-2 mt-2">{c.bio}</p>
-                    )}
+                </div>
 
-                    <div className="mt-auto pt-6">
-                      <div className="flex justify-between items-center mb-3">
-                        <span className="text-xs uppercase tracking-wider font-semibold text-stone-400">Total Votes</span>
-                        <span className="font-serif text-2xl font-medium text-amber-600">{c.total_votes}</span>
-                      </div>
-                      
-                      <button
-                        onClick={() => handleVote(c.id || c._id)}
-                        disabled={votingId === (c.id || c._id)}
-                        className="w-full py-3 bg-stone-900 text-white rounded-xl font-medium tracking-wide hover:bg-stone-800 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
-                      >
-                        {votingId === (c.id || c._id) ? (
-                          <span className="inline-block w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
-                        ) : (
-                          'VOTE NOW'
-                        )}
-                      </button>
+                <div className="p-4 flex-1 flex flex-col justify-between">
+                  <p className="text-stone-500 text-xs font-light line-clamp-3 leading-relaxed mb-4">
+                    {c.bio || 'Representing artistic excellence in this seasonal community competition.'}
+                  </p>
+
+                  <div className="pt-3 border-t border-[#F0ECE4] flex items-center justify-between">
+                    <div>
+                      <span className="text-[10px] uppercase tracking-wider text-stone-400 block font-light">Tally</span>
+                      <span className="font-serif text-lg font-semibold text-[#181716]">
+                        {c.total_votes || 0} <span className="text-[10px] font-sans font-normal text-stone-400">Votes</span>
+                      </span>
                     </div>
+
+                    <button
+                      onClick={() => handleVote(c.id || c._id)}
+                      disabled={votingId === (c.id || c._id)}
+                      className="btn-resort-primary py-2 px-3 text-[10px] disabled:opacity-40"
+                    >
+                      {votingId === (c.id || c._id) ? 'Voting…' : 'Cast Vote →'}
+                    </button>
                   </div>
                 </div>
               </motion.div>
