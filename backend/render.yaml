@@ -18,7 +18,7 @@ services:
       - key: APP_NAME
         value: KrazyNepal
       - key: DB_NAME
-        value: krazynepal
+        value: taraharautsav
       - key: MONGODB_URL
         sync: false
       - key: JWT_SECRET
