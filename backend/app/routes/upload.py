@@ -28,11 +28,11 @@ ALLOWED_TYPES      = {"image/jpeg", "image/png", "image/webp"}
 ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 MAX_SIZE_BYTES     = 5 * 1024 * 1024   # 5 MB
 FOLDER_MAP         = {
-    "hotel":   "taraharautsav/hotels",
-    "room":    "taraharautsav/rooms",
-    "event":   "taraharautsav/events",
-    "product": "taraharautsav/products",
-    "avatar":  "taraharautsav/avatars",
+    "hotel":   "krazynepal/hotels",
+    "room":    "krazynepal/rooms",
+    "event":   "krazynepal/events",
+    "product": "krazynepal/products",
+    "avatar":  "krazynepal/avatars",
 }
 
 
@@ -119,7 +119,7 @@ async def upload_image(
         pass  # hotel_owner is authorised for hotel/room contexts
     elif context not in ("avatar",) and user.role == UserRole.hotel_owner:
         raise HTTPException(403, "Hotel owners can only upload images for hotels or rooms")
-    folder = FOLDER_MAP.get(context, "taraharautsav/misc")
+    folder = FOLDER_MAP.get(context, "krazynepal/misc")
     result = await _upload_to_cloudinary(file, folder, public_id)
     await log_action(str(user.id), "upload_image", context, result["public_id"], request)
     return {"message": "Upload successful", **result}
@@ -141,7 +141,7 @@ async def upload_multiple(
         pass  # hotel_owner is authorised for hotel/room contexts
     elif context not in ("avatar",) and user.role == UserRole.hotel_owner:
         raise HTTPException(403, "Hotel owners can only upload images for hotels or rooms")
-    folder  = FOLDER_MAP.get(context, "taraharautsav/misc")
+    folder  = FOLDER_MAP.get(context, "krazynepal/misc")
     results = []
     for f in files:
         _validate_file(f)
@@ -161,7 +161,7 @@ async def upload_avatar(
     _validate_file(file)
     result = await _upload_to_cloudinary(
         file,
-        folder    = "taraharautsav/avatars",
+        folder    = "krazynepal/avatars",
         public_id = f"user_{user.id}",
     )
 
@@ -229,5 +229,5 @@ async def upload_public_document(
     import secrets
     _validate_file(file)
     pub_id = f"reg_doc_{secrets.token_hex(16)}"
-    result = await _upload_to_cloudinary(file, "taraharautsav/registrations", public_id=pub_id)
+    result = await _upload_to_cloudinary(file, "krazynepal/registrations", public_id=pub_id)
     return {"url": result["url"], "public_id": result["public_id"]}

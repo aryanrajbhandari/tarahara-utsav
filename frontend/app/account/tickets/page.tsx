@@ -67,7 +67,7 @@ export default function MyTicketsPage() {
               Event Passes &amp; QR Codes
             </h1>
             <p className="text-stone-500 text-xs sm:text-sm mt-1 font-light">
-              Official digital admission tickets and check-in codes for Tarahara Utsav events.
+              Official digital admission tickets and check-in codes for Krazy Nepal events.
             </p>
           </div>
           <Link href="/account" className="text-xs text-[#A07840] hover:text-[#8A1F2D] font-medium transition-colors">
@@ -86,7 +86,7 @@ export default function MyTicketsPage() {
             <p className="text-4xl mb-3">🎟️</p>
             <h2 className="font-serif text-xl font-light text-[#181716]">No event passes purchased yet</h2>
             <p className="text-stone-500 text-xs sm:text-sm font-light mt-1 max-w-sm mx-auto">
-              Explore concerts, cultural celebrations, and community gatherings happening across Tarahara.
+              Explore concerts, cultural celebrations, and community gatherings happening across Nepal.
             </p>
             <button
               onClick={() => router.push('/events')}

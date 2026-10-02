@@ -552,7 +552,7 @@ export default function AdminEventsPage() {
                   <div className="grid grid-cols-3 gap-4">
                     <div className="col-span-2">
                       <label className="text-[10px] font-semibold uppercase tracking-wide text-stone-400 block mb-1">Venue / Hall *</label>
-                      <input type="text" required value={venue} onChange={(e) => setVenue(e.target.value)} placeholder="e.g. Tarahara Convention Hall"
+                      <input type="text" required value={venue} onChange={(e) => setVenue(e.target.value)} placeholder="e.g. Kathmandu Convention Hall"
                         className="w-full border border-stone-200 rounded-xl px-4 py-2 text-sm outline-none focus:border-amber-400 transition" />
                     </div>
                     <div>
@@ -601,7 +601,7 @@ export default function AdminEventsPage() {
                     </div>
                     <div>
                       <label className="text-[10px] font-semibold uppercase tracking-wide text-stone-400 block mb-1">City *</label>
-                      <input type="text" required value={city} onChange={(e) => setCity(e.target.value)} placeholder="e.g. Tarahara"
+                      <input type="text" required value={city} onChange={(e) => setCity(e.target.value)} placeholder="e.g. Kathmandu"
                         className="w-full border border-stone-200 rounded-xl px-4 py-2 text-sm outline-none focus:border-amber-400 transition" />
                     </div>
                     <div>

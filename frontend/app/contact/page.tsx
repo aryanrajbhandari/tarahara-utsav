@@ -31,10 +31,10 @@ export default function ContactPage() {
               For general inquiries, reservation assistance, or corporate partnerships:
             </p>
             <a
-              href="mailto:support@taraharautsav.com"
+              href="mailto:support@krazynepal.com"
               className="font-serif text-lg text-[#8A1F2D] hover:underline"
             >
-              support@taraharautsav.com
+              support@krazynepal.com
             </a>
           </div>
 
@@ -57,7 +57,7 @@ export default function ContactPage() {
             </span>
             <h3 className="font-serif text-2xl font-light text-[#181716] mb-3">Estate Address</h3>
             <p className="text-xs text-stone-500 font-light leading-relaxed">
-              Tarahara Utsav Platform Reception<br />
+              Krazy Nepal Platform Reception<br />
               Thamel, Kathmandu 44600, Nepal
             </p>
           </div>

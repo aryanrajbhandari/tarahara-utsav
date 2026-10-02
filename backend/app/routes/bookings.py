@@ -146,7 +146,7 @@ async def my_bookings(user=Depends(get_current_user)):
         room = await Room.get(b.room_id)
         d["hotel_name"] = hotel.name if hotel else "Hotel"
         d["hotel_image"] = hotel.cover_image or (hotel.images[0] if hotel and hotel.images else None)
-        d["hotel_city"] = hotel.address.get("city", "Tarahara") if hotel and isinstance(hotel.address, dict) else "Tarahara"
+        d["hotel_city"] = hotel.address.get("city", "Kathmandu") if hotel and isinstance(hotel.address, dict) else "Kathmandu"
         d["room_name"] = room.name if room else "Room"
         d["room_number"] = room.room_number if room else "—"
         result.append(d)

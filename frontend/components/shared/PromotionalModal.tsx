@@ -9,7 +9,7 @@ export default function PromotionalModal() {
 
   useEffect(() => {
     try {
-      const dismissed = sessionStorage.getItem('tarahara_promo_dismissed');
+      const dismissed = sessionStorage.getItem('krazynepal_promo_dismissed');
       if (!dismissed) {
         const timer = setTimeout(() => {
           setIsOpen(true);
@@ -24,7 +24,7 @@ export default function PromotionalModal() {
   const handleDismiss = () => {
     setIsOpen(false);
     try {
-      sessionStorage.setItem('tarahara_promo_dismissed', 'true');
+      sessionStorage.setItem('krazynepal_promo_dismissed', 'true');
     } catch {
       // ignore
     }
@@ -65,13 +65,13 @@ export default function PromotionalModal() {
             <div className="relative h-56 w-full overflow-hidden bg-stone-900">
               <img
                 src="https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1000&q=80"
-                alt="Tarahara Utsav Celebration"
+                alt="Krazy Nepal Celebration"
                 className="w-full h-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#0E0F12]/80 via-transparent to-black/20" />
               <div className="absolute bottom-3 left-5">
                 <span className="text-[10px] tracking-[0.24em] uppercase font-semibold text-[#DFBF7A]">
-                  Tarahara Mega Event
+                  Nepal Mega Event
                 </span>
               </div>
             </div>
@@ -82,7 +82,7 @@ export default function PromotionalModal() {
                 Featured Celebration
               </span>
               <h3 className="font-serif text-2xl sm:text-3xl font-light text-[#181716] leading-tight mb-3">
-                Tarahara Spring Music &amp; Food Festival
+                Nepal Spring Music &amp; Food Festival
               </h3>
               <p className="text-stone-600 text-xs sm:text-sm leading-relaxed mb-6 font-light max-w-sm mx-auto">
                 Discover live performances, local food stalls, candidate voting campaigns, and exclusive venue bookings all weekend.

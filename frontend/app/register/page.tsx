@@ -104,7 +104,7 @@ export default function RegisterPage() {
 
             <div className="bg-white border border-[#E6E1D8] rounded-[2px] p-4 text-left mb-6 text-xs text-stone-600 font-light leading-relaxed">
               <p>
-                1. Open the letter sent from <strong>Tarahara Utsav</strong>.<br />
+                1. Open the letter sent from <strong>Krazy Nepal</strong>.<br />
                 2. Select <strong>"Verify My Email Address"</strong>.<br />
                 3. {form.role === 'hotel_owner'
                   ? 'Awaits executive approval by Super Admin before owner activation.'
@@ -135,7 +135,7 @@ export default function RegisterPage() {
                 Create Account
               </h1>
               <p className="text-xs text-stone-500 font-light">
-                Join Tarahara Utsav for private rates, invitations &amp; passes.
+                Join Krazy Nepal for private rates, invitations &amp; passes.
               </p>
             </div>
 

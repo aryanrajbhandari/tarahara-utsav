@@ -81,7 +81,7 @@ export default function Navbar() {
                 <div className="flex items-center gap-2.5 truncate">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#8A1F2D] shrink-0" />
                   <span className="tracking-[0.12em] uppercase text-[9px] font-semibold text-[#C5A059] shrink-0">
-                    Tarahara Utsav
+                    Krazy Nepal
                   </span>
                   <span className="truncate text-white/80 font-light">
                     The local marketplace for community voting, festivals, party palaces &amp; curated products.
@@ -116,7 +116,7 @@ export default function Navbar() {
             {/* Brand Logo */}
             <Link href="/" className="group flex flex-col shrink-0">
               <span className="font-serif text-lg sm:text-2xl font-light text-white tracking-[0.08em] group-hover:text-[#C5A059] transition-colors duration-300">
-                TARAHARA UTSAV
+                KRAZY NEPAL
               </span>
               <span className="text-[8px] sm:text-[9px] tracking-[0.24em] uppercase text-[#C5A059] font-medium -mt-0.5">
                 Events · Voting · Venues · Shop
@@ -163,7 +163,7 @@ export default function Navbar() {
               {/* Quick Search */}
               <button
                 onClick={() => setSearchOpen(!searchOpen)}
-                aria-label="Search Tarahara Utsav"
+                aria-label="Search Krazy Nepal"
                 className="text-white/70 hover:text-[#C5A059] transition-colors p-1.5 flex items-center gap-1.5 text-xs"
               >
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -317,7 +317,7 @@ export default function Navbar() {
             <div className="flex items-center justify-between border-b border-white/10 pb-5">
               <Link href="/" onClick={() => setMobileOpen(false)} className="flex flex-col">
                 <span className="font-serif text-xl text-white tracking-[0.08em]">
-                  TARAHARA UTSAV
+                  KRAZY NEPAL
                 </span>
                 <span className="text-[8px] tracking-[0.24em] uppercase text-[#C5A059]">
                   Events · Venues · Shopping · Voting
@@ -414,7 +414,7 @@ export default function Navbar() {
               )}
 
               <p className="text-white/30 text-[10px] text-center tracking-widest uppercase pt-2">
-                Tarahara Utsav · Marketplace &amp; Community Experience Platform
+                Krazy Nepal · Marketplace &amp; Community Experience Platform
               </p>
             </div>
           </motion.div>

@@ -18,7 +18,7 @@ router = APIRouter()
 
 import logging
 
-logger = logging.getLogger("taraharautsav")
+logger = logging.getLogger("krazynepal")
 
 # ── Schemas ───────────────────────────────────────────────────────────────────
 

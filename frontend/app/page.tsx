@@ -61,7 +61,7 @@ export default function HomePage() {
         <div className="absolute inset-0 z-0">
           <img
             src="https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=2400&q=80"
-            alt="Tarahara Utsav Platform"
+            alt="Krazy Nepal Platform"
             className="w-full h-full object-cover opacity-35 scale-105"
           />
           <div className="absolute inset-0 bg-gradient-to-b from-[#0E0F12]/80 via-[#0E0F12]/50 to-[#0E0F12]" />
@@ -74,7 +74,7 @@ export default function HomePage() {
             transition={{ duration: 0.6 }}
           >
             <span className="text-[10px] sm:text-xs font-semibold tracking-[0.28em] uppercase text-[#DFBF7A] mb-3 inline-block">
-              Tarahara's Digital Marketplace &amp; Experience Hub
+              Nepal's Digital Marketplace &amp; Experience Hub
             </span>
           </motion.div>
 
@@ -93,7 +93,7 @@ export default function HomePage() {
             transition={{ delay: 0.3, duration: 0.7 }}
             className="text-white/75 text-sm sm:text-base md:text-lg max-w-2xl mx-auto mb-8 font-light leading-relaxed"
           >
-            Everything happening around Tarahara — from events and party palaces to local products and community voting.
+            Everything happening across Nepal — from events and party palaces to local products and community voting.
           </motion.p>
 
           {/* Direct Category Action Buttons */}
@@ -157,7 +157,7 @@ export default function HomePage() {
               Featured Products &amp; Boutique
             </h2>
             <p className="text-stone-500 text-sm font-light mt-2 leading-relaxed">
-              Discover artisan crafts, Himalayan teas, and authentic local goods curated directly from Tarahara shops.
+              Discover artisan crafts, Himalayan teas, and authentic local goods curated directly from local shops across Nepal.
             </p>
           </div>
           <Link
@@ -291,7 +291,7 @@ export default function HomePage() {
           <div className="max-w-xl">
             <span className="editorial-pretitle">Festivals &amp; Celebrations</span>
             <h2 className="editorial-title">
-              Upcoming Events Around Tarahara
+              Upcoming Events Across Nepal
             </h2>
             <p className="text-stone-500 text-sm font-light mt-2 leading-relaxed">
               Live music concerts, cultural festivals, sports meets, and regional celebrations with digital QR ticketing.
@@ -336,7 +336,7 @@ export default function HomePage() {
                 Party Palaces &amp; Banquet Venues
               </h2>
               <p className="text-stone-500 text-sm font-light mt-2 leading-relaxed">
-                Book the perfect party palace, banquet hall, or celebration lawn in Tarahara for weddings, receptions, and community gatherings.
+                Book the perfect party palace, banquet hall, or celebration lawn across Nepal for weddings, receptions, and community gatherings.
               </p>
             </div>
             <Link
@@ -375,7 +375,7 @@ export default function HomePage() {
 
         <div className="relative z-10 max-w-3xl mx-auto">
           <span className="text-[10px] sm:text-xs font-semibold tracking-[0.28em] uppercase text-[#DFBF7A] mb-3 block">
-            Partner With Tarahara Utsav
+            Partner With Krazy Nepal
           </span>
           <h2 className="font-serif text-3xl sm:text-5xl font-light text-white mb-6 leading-tight">
             Host your venue, organize events, or sell your products

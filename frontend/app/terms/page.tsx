@@ -8,7 +8,7 @@ export default function TermsPage() {
           <p>Last updated: 2025</p>
           <h2 className="font-serif text-xl font-light text-stone-900 pt-2">Acceptance of terms</h2>
           <p>
-            By using TaraHarAutsav, you agree to these terms. If you do not agree, please do not use the
+            By using KrazyNepal, you agree to these terms. If you do not agree, please do not use the
             platform.
           </p>
           <h2 className="font-serif text-xl font-light text-stone-900 pt-2">Bookings &amp; tickets</h2>
@@ -25,11 +25,11 @@ export default function TermsPage() {
           <h2 className="font-serif text-xl font-light text-stone-900 pt-2">Account responsibility</h2>
           <p>
             You are responsible for keeping your account credentials confidential and for all activity under
-            your account. Report any unauthorised use to support@taraharautsav.com.
+            your account. Report any unauthorised use to support@krazynepal.com.
           </p>
           <h2 className="font-serif text-xl font-light text-stone-900 pt-2">Limitation of liability</h2>
           <p>
-            To the maximum extent permitted by law, TaraHarAutsav is not liable for indirect or consequential
+            To the maximum extent permitted by law, KrazyNepal is not liable for indirect or consequential
             losses arising from use of the platform or from third-party events and properties.
           </p>
         </div>

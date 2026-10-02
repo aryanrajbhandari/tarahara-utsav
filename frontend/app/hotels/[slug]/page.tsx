@@ -91,7 +91,7 @@ export default function PartyPalaceDetailPage() {
       <div className="min-h-screen flex items-center justify-center bg-[#FAF8F5]">
         <div className="text-center space-y-3">
           <p className="font-serif text-3xl text-stone-600 font-light animate-pulse">
-            Tarahara Utsav Venues
+            Krazy Nepal Venues
           </p>
           <p className="text-xs uppercase tracking-[0.2em] text-[#C5A059]">
             Retrieving Venue Details…

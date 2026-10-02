@@ -215,13 +215,13 @@ export default function EventDetailPage() {
                   Venue &amp; Location
                 </span>
                 <p className="font-medium text-stone-900">{event.venue}</p>
-                <p className="text-stone-500 mt-0.5">Tarahara &amp; Surrounding Estates, Nepal</p>
+                <p className="text-stone-500 mt-0.5">Kathmandu &amp; Surrounding Estates, Nepal</p>
               </div>
               <div>
                 <span className="text-[10px] uppercase tracking-[0.16em] font-semibold text-[#A07840] block mb-1">
                   Organizing Host
                 </span>
-                <p className="font-medium text-stone-900">{event.organizer || 'Tarahara Utsav Arts Committee'}</p>
+                <p className="font-medium text-stone-900">{event.organizer || 'Krazy Nepal Arts Committee'}</p>
                 <p className="text-stone-500 mt-0.5">Official Cultural Partner</p>
               </div>
             </div>

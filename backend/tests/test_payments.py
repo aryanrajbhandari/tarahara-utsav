@@ -1,5 +1,5 @@
 """
-TaraHarAutsav — Payment & Checkout Pipeline Test Suite
+KrazyNepal — Payment & Checkout Pipeline Test Suite
 Tests: ConnectIPS/Demo/COD flows, Ticket Security Gate, Expiry Loops, and Cascade Refunds.
 """
 
@@ -29,7 +29,7 @@ async def db():
     import app.database.connection as conn
 
     settings.MONGODB_URL = "mongodb://localhost:27017"
-    settings.DB_NAME     = "taraharautsav_test_payments"
+    settings.DB_NAME     = "krazynepal_test_payments"
     settings.JWT_SECRET  = "test-secret-key-32-chars-minimum!"
     settings.SECRET_KEY  = "test-app-secret"
     settings.BREVO_API_KEY = ""
@@ -150,10 +150,10 @@ async def test_demo_payment_order_fulfillment(client: AsyncClient, test_user):
 async def test_cod_confirmation_and_mark_paid(client: AsyncClient, test_user, admin_user):
     # 1. Setup hotel and room
     hotel = Hotel(
-        name="Tarahara Resort",
-        slug="tarahara-resort",
+        name="Krazy Resort",
+        slug="krazy-resort",
         description="Resort",
-        address={"street": "Main Rd", "city": "Tarahara", "country": "Nepal", "state": "Koshi", "zip_code": "56700"},
+        address={"street": "Main Rd", "city": "Kathmandu", "country": "Nepal", "state": "Bagmati", "zip_code": "44600"},
         type="Resort",
         is_active=True,
     )
@@ -216,12 +216,12 @@ async def test_cod_confirmation_and_mark_paid(client: AsyncClient, test_user, ad
 async def test_ticket_security_gate_unpaid_rejection(client: AsyncClient, test_user, admin_user):
     # 1. Create active event with categories
     event = Event(
-        title="Tarahara Music Fest",
-        slug="tarahara-music-fest",
+        title="Krazy Music Fest",
+        slug="krazy-music-fest",
         description="Annual Music Festival",
         category="Music",
         venue="Main Grounds",
-        address={"street": "Ring Rd", "city": "Tarahara", "country": "Nepal"},
+        address={"street": "Ring Rd", "city": "Kathmandu", "country": "Nepal"},
         start_datetime=datetime.now(timezone.utc) + timedelta(days=5),
         end_datetime=datetime.now(timezone.utc) + timedelta(days=6),
         ticket_categories=[

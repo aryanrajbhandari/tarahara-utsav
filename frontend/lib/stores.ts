@@ -75,7 +75,7 @@ export const useAuthStore = create<AuthState>()(
       updateUser: (patch) =>
         set((state) => ({ user: state.user ? { ...state.user, ...patch } : null })),
     }),
-    { name: 'taraharautsav-auth', partialize: (s) => ({ user: s.user, isAuthenticated: s.isAuthenticated }) }
+    { name: 'krazynepal-auth', partialize: (s) => ({ user: s.user, isAuthenticated: s.isAuthenticated }) }
   )
 );
 
@@ -125,6 +125,6 @@ export const useCartStore = create<CartState>()(
       itemCount: () => get().items.reduce((sum, i) => sum + i.quantity, 0),
       subtotal: () => get().items.reduce((sum, i) => sum + i.price * i.quantity, 0),
     }),
-    { name: 'taraharautsav-cart' }
+    { name: 'krazynepal-cart' }
   )
 );

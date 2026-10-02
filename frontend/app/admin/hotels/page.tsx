@@ -508,7 +508,7 @@ export default function AdminHotelsPage() {
                   <div className="grid grid-cols-3 gap-4">
                     <div className="col-span-2">
                       <label className="text-[10px] font-semibold uppercase tracking-wide text-stone-400 block mb-1">Hotel Name *</label>
-                      <input type="text" required value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Royal Tarahara Resort"
+                      <input type="text" required value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Royal Kathmandu Resort"
                         className="w-full border border-stone-200 rounded-xl px-4 py-2 text-sm outline-none focus:border-amber-400 transition" />
                     </div>
                     <div>

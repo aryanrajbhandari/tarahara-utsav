@@ -69,7 +69,7 @@ export default function AccountDashboardPage() {
               </div>
               <div>
                 <span className="text-[10px] uppercase tracking-[0.24em] font-medium text-[#A07840] block mb-0.5">
-                  Tarahara Utsav Member Desk
+                  Krazy Nepal Member Desk
                 </span>
                 <div className="flex items-center gap-2">
                   <h1 className="font-serif text-2xl sm:text-3xl font-light text-[#181716]">

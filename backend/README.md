@@ -1,6 +1,6 @@
-# TaraHarAutsav Backend API
+# KrazyNepal Backend API
 
-High-performance asynchronous backend API powering **TaraHarAutsav** — a comprehensive festival platform featuring hotel reservations, room booking, event ticketing, artisan e-commerce, and voting.
+High-performance asynchronous backend API powering **KrazyNepal** — a comprehensive festival platform featuring hotel reservations, room booking, event ticketing, artisan e-commerce, and voting.
 
 Built with **FastAPI**, **Beanie (MongoDB ODM)**, **Motor**, and **Pydantic v2**.
 
@@ -13,7 +13,7 @@ This repository is ready for deployment on [Render](https://render.com) as a **W
 ### Option 1: Automatic Blueprint (Recommended)
 1. Go to your [Render Dashboard](https://dashboard.render.com/).
 2. Click **New +** > **Blueprint**.
-3. Connect the repository `taraharautsav6-droid/tarahara-utsav-backend`.
+3. Connect your repository.
 4. Render will parse `render.yaml` and prompt you for the missing environment variable:
    - `MONGODB_URL`: Your MongoDB Atlas connection string (e.g. `mongodb+srv://<user>:<password>@cluster0.xxx.mongodb.net/?retryWrites=true&w=majority`).
 5. Click **Apply**.
@@ -22,9 +22,9 @@ This repository is ready for deployment on [Render](https://render.com) as a **W
 
 ### Option 2: Manual Web Service Setup
 1. On [Render](https://dashboard.render.com/), click **New +** > **Web Service**.
-2. Select your repository: `taraharautsav6-droid/tarahara-utsav-backend`.
+2. Select your repository.
 3. Configure the following fields:
-   - **Name**: `tarahara-utsav-backend`
+   - **Name**: `krazynepal-backend`
    - **Language / Runtime**: `Python 3`
    - **Region**: Closest to your users (e.g., `Singapore` or `Oregon`)
    - **Branch**: `main`
@@ -45,17 +45,17 @@ This repository is ready for deployment on [Render](https://render.com) as a **W
 | `ENV` | `production` | Environment mode |
 | `DEBUG` | `false` | Disable debug in production |
 | `MONGODB_URL` | `mongodb+srv://<user>:<password>@...` | MongoDB connection URI |
-| `DB_NAME` | `taraharautsav` | Database name |
+| `DB_NAME` | `krazynepal` | Database name |
 | `SECRET_KEY` | `32+ characters random string` | App secret for security |
 | `JWT_SECRET` | `32+ characters random string` | Secret for JWT authentication |
-| `ALLOWED_ORIGINS` | `http://localhost:3000,https://taraharautsav.vercel.app` | Allowed CORS origins (comma-separated) |
+| `ALLOWED_ORIGINS` | `http://localhost:3000,https://krazynepal.vercel.app` | Allowed CORS origins (comma-separated) |
 | `ALLOWED_HOSTS` | `localhost,127.0.0.1,*.onrender.com` | Allowed Host headers (comma-separated) |
 | `TRUST_PROXY_HEADERS` | `True` | Forward headers for proxies |
 | `BREVO_API_KEY` | *(optional)* | Email notification API key |
 | `CLOUDINARY_CLOUD_NAME`| *(optional)* | Media storage cloud name |
 | `CLOUDINARY_API_KEY` | *(optional)* | Media storage API key |
 | `CLOUDINARY_API_SECRET`| *(optional)* | Media storage API secret |
-| `ADMIN_EMAIL` | *(optional)* `admin@taraharautsav.com` | Initial admin account email for seeding |
+| `ADMIN_EMAIL` | *(optional)* `admin@krazynepal.com` | Initial admin account email for seeding |
 | `ADMIN_SEED_PASSWORD` | *(optional)* | Initial admin account password for seeding |
 
 5. Click **Create Web Service**.

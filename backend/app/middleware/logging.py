@@ -3,7 +3,7 @@ from fastapi import Request
 import logging
 import time
 
-logger = logging.getLogger("taraharautsav")
+logger = logging.getLogger("krazynepal")
 
 
 class LoggingMiddleware(BaseHTTPMiddleware):

@@ -1,5 +1,5 @@
 """
-TaraHarAutsav - Database Seeder
+KrazyNepal - Database Seeder
 Run:  python -m app.utils.seed
 Seeds: 1 admin user, 6 hotels, 12 rooms, 5 events, 6 products
 """
@@ -31,7 +31,7 @@ if not _raw_admin_password:
     _admin_pass_is_generated = True
 
 ADMIN = {
-    "email":            os.getenv("ADMIN_EMAIL", "admin@taraharautsav.com"),
+    "email":            os.getenv("ADMIN_EMAIL", "admin@krazynepal.com"),
     "hashed_password":  hash_password(_raw_admin_password),
     "first_name":       "Platform",
     "last_name":        "Admin",
@@ -208,7 +208,7 @@ async def seed_products():
 
 
 async def main():
-    print("\n[SEED] TaraHarAutsav -- Seeding database...\n")
+    print("\n[SEED] KrazyNepal -- Seeding database...\n")
     await connect_db()
 
     print("[*] Admin user")

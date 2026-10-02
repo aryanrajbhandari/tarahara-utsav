@@ -39,7 +39,7 @@ jobs:
           ENV: test
           DEBUG: "True"
           MONGODB_URL: mongodb://localhost:27017
-          DB_NAME: taraharautsav_ci_test
+          DB_NAME: krazynepal_ci_test
           JWT_SECRET: test-secret-key-32-chars-minimum!
           SECRET_KEY: test-app-secret-32-chars-minimum!
         run: |
@@ -73,5 +73,5 @@ jobs:
         env:
           NEXT_PUBLIC_API_URL: /api/v1
           NEXT_PUBLIC_APP_URL: http://localhost:3000
-          NEXT_PUBLIC_APP_NAME: TaraHarAutsav
+          NEXT_PUBLIC_APP_NAME: KrazyNepal
         run: npm run build

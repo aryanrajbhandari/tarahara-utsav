@@ -1,5 +1,5 @@
 /**
- * TaraHarAutsav API Service Layer
+ * KrazyNepal API Service Layer
  * Axios instance with JWT auth, auto-refresh, and typed response helpers.
  */
 

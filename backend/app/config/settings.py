@@ -13,14 +13,14 @@ class Settings(BaseSettings):
     )
 
     # ── App ─────────────────────────────────────
-    APP_NAME: str = "TaraHarAutsav"
+    APP_NAME: str = "KrazyNepal"
     ENV: str = "development"
     DEBUG: bool = False
     SECRET_KEY: str = Field(default_factory=lambda: secrets.token_hex(32))
 
     # ── MongoDB ──────────────────────────────────
-    MONGODB_URL: str = "mongodb://localhost:27017/taraharautsav"
-    DB_NAME: str = "taraharautsav"
+    MONGODB_URL: str = "mongodb://localhost:27017/krazynepal"
+    DB_NAME: str = "krazynepal"
 
     # ── JWT ──────────────────────────────────────
     JWT_SECRET: str = Field(default_factory=lambda: secrets.token_hex(32))
@@ -50,8 +50,8 @@ class Settings(BaseSettings):
     # ── Email (Brevo / Resend) ──────────────────────────
     BREVO_API_KEY: str = ""
     RESEND_API_KEY: str = ""
-    EMAIL_FROM: str = "noreply@taraharautsav.com"
-    EMAIL_FROM_NAME: str = "TaraHara Utsav"
+    EMAIL_FROM: str = "noreply@krazynepal.com"
+    EMAIL_FROM_NAME: str = "Krazy Nepal"
     APP_URL: str = "http://localhost:3000"
 
     # ── ConnectIPS ───────────────────────────────

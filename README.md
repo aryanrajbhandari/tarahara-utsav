@@ -1,4 +1,4 @@
-# TaraHarAutsav — Premium Booking & Ecommerce Platform
+# KrazyNepal — Premium Booking & Ecommerce Platform
 
 Full-stack hotel booking, event ticketing and ecommerce platform for Nepal.
 
@@ -44,6 +44,6 @@ docker-compose up --build
 ```
 
 ## Coupons (test)
-WELCOME10 (10%), TARAHARAUTSAV20 (20%), VIP30 (30%)
+WELCOME10 (10%), KRAZYNEPAL20 (20%), VIP30 (30%)
 
 Full API docs: http://localhost:8000/api/docs

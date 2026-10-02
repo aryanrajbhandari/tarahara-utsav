@@ -13,7 +13,7 @@ export default function AboutPage() {
             The Art of Nepalese Hospitality
           </h1>
           <p className="text-white/60 text-sm sm:text-base font-light mt-3 max-w-xl mx-auto leading-relaxed">
-            Inspired by the timeless editorial grace of international resort icons, Tarahara Utsav unifies world-class accommodations, vibrant cultural festivals, and bespoke regional treasures.
+            Inspired by the timeless editorial grace of international resort icons, Krazy Nepal unifies world-class accommodations, vibrant cultural festivals, and bespoke regional treasures.
           </p>
         </div>
       </div>
@@ -28,7 +28,7 @@ export default function AboutPage() {
           </h2>
           <div className="space-y-4 text-stone-600 font-light leading-relaxed text-base">
             <p>
-              Tarahara Utsav was created to answer a fundamental aspiration: that travelers seeking the supreme cultural spirit of Nepal should experience it with absolute refinement, transparency, and hospitality.
+              Krazy Nepal was created to answer a fundamental aspiration: that travelers seeking the supreme cultural spirit of Nepal should experience it with absolute refinement, transparency, and hospitality.
             </p>
             <p>
               From the serene high ridges of Pokhara to the historic courtyards of Patan, we carefully vet every residence in our portfolio. We partner with celebrated artists to host headline festivals, and collaborate with regional master artisans to make genuine handcrafted treasures accessible to discerning patrons worldwide.
@@ -66,7 +66,7 @@ export default function AboutPage() {
         {/* Call to Experience */}
         <div className="bg-white border border-[#E6E1D8] p-8 sm:p-12 text-center rounded-[2px] shadow-sm">
           <span className="text-[10px] uppercase tracking-[0.24em] font-semibold text-[#A07840] block mb-2">
-            The Tarahara Promise
+            The Krazy Nepal Promise
           </span>
           <h3 className="font-serif text-2xl sm:text-3xl font-light text-[#181716] mb-4">
             Uncompromising integrity, honest rates, and 24/7 concierge support.

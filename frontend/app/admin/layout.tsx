@@ -107,7 +107,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <aside className={`w-56 bg-stone-900 border-r border-amber-400/10 fixed left-0 top-0 bottom-0 overflow-y-auto z-40 shrink-0 transition-transform duration-300 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} md:translate-x-0`}>
         <div className="py-5">
           <p className="px-4 pb-4 mb-2 border-b border-white/5 font-serif text-sm text-amber-400 tracking-wide flex justify-between items-center">
-            <span>TaraHarAutsav</span>
+            <span>KrazyNepal</span>
             <span className="text-[9px] uppercase tracking-wider text-amber-400/60 font-sans border border-amber-400/20 px-1.5 py-0.5 rounded bg-amber-400/5">
               {user?.role === 'admin' ? 'Admin' : 'Owner'}
             </span>

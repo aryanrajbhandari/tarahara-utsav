@@ -1,5 +1,5 @@
 """
-TaraHarAutsav — Authentication, User Registration & Verification Test Suite
+KrazyNepal — Authentication, User Registration & Verification Test Suite
 Tests: Customer/Owner Registration, Email Verification, Resend Verification,
 Login, Token Refresh, Password Reset & Security Protections.
 """
@@ -22,7 +22,7 @@ async def db():
     import app.database.connection as conn
 
     settings.MONGODB_URL = "mongodb://localhost:27017"
-    settings.DB_NAME     = "taraharautsav_test_auth"
+    settings.DB_NAME     = "krazynepal_test_auth"
     settings.JWT_SECRET  = "test-secret-key-32-chars-minimum!"
     settings.SECRET_KEY  = "test-app-secret"
     settings.BREVO_API_KEY = ""

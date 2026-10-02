@@ -119,7 +119,7 @@ export default function MyBookingsPage() {
             <p className="text-4xl mb-3">🏛️</p>
             <h2 className="font-serif text-xl font-light text-[#181716]">No venue bookings found</h2>
             <p className="text-stone-500 text-xs sm:text-sm font-light mt-1 max-w-sm mx-auto">
-              Looking for a celebration hall, wedding lawn, or event space in Tarahara?
+              Looking for a celebration hall, wedding lawn, or event space in Nepal?
             </p>
             <button
               onClick={() => router.push('/hotels')}

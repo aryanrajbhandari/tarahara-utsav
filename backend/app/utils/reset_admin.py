@@ -9,7 +9,7 @@ async def main():
     print("Connecting to database...")
     await connect_db()
     
-    admin_email = os.getenv("ADMIN_EMAIL", "admin@taraharautsav.com")
+    admin_email = os.getenv("ADMIN_EMAIL", "admin@krazynepal.com")
     admin_pass = os.getenv("ADMIN_SEED_PASSWORD")
     is_generated = False
     if not admin_pass:

@@ -61,7 +61,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title       = "TaraHarAutsav API",
+    title       = "KrazyNepal API",
     description = "Premium Hotel Booking, Events & Ecommerce Platform",
     version     = "1.0.0",
     docs_url    = "/api/docs",
@@ -110,7 +110,7 @@ app.include_router(voting_router,   prefix=f"{V1}/voting",   tags=["Voting"])
 
 @app.get("/", tags=["Health"])
 async def root():
-    return {"service": "TaraHarAutsav API", "status": "operational", "version": "1.0.0"}
+    return {"service": "KrazyNepal API", "status": "operational", "version": "1.0.0"}
 
 
 @app.get("/health", tags=["Health"])

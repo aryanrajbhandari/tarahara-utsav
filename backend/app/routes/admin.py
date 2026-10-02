@@ -1,5 +1,5 @@
 """
-Admin Routes — TaraHarAutsav
+Admin Routes — KrazyNepal
 Full admin panel API covering:
   - Dashboard analytics (scoped per role)
   - Hotel & room management (multi-vendor)

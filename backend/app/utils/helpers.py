@@ -7,7 +7,7 @@ import httpx
 from fastapi import Request
 from typing import Optional
 
-logger = logging.getLogger("taraharautsav")
+logger = logging.getLogger("krazynepal")
 
 
 # ── Slug ─────────────────────────────────────────────────────────────────────
@@ -150,7 +150,7 @@ def _base_template(content: str) -> str:
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>TaraHara Utsav</title>
+  <title>Krazy Nepal</title>
 </head>
 <body style="margin:0;padding:0;background:#f5f4f0;font-family:'Segoe UI',Arial,sans-serif;">
   <table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f4f0;padding:40px 0;">
@@ -161,7 +161,7 @@ def _base_template(content: str) -> str:
           <!-- Header -->
           <tr>
             <td style="background:#1c1917;padding:32px 40px;text-align:center;">
-              <h1 style="margin:0;color:#fbbf24;font-size:22px;font-weight:700;letter-spacing:1px;">TaraHara Utsav</h1>
+              <h1 style="margin:0;color:#fbbf24;font-size:22px;font-weight:700;letter-spacing:1px;">Krazy Nepal</h1>
               <p style="margin:4px 0 0;color:#a8a29e;font-size:12px;letter-spacing:2px;text-transform:uppercase;">Nepal's Premium Event & Stay Platform</p>
             </td>
           </tr>
@@ -177,11 +177,11 @@ def _base_template(content: str) -> str:
           <tr>
             <td style="background:#fafaf9;padding:24px 40px;border-top:1px solid #e7e5e4;text-align:center;">
               <p style="margin:0;color:#a8a29e;font-size:11px;line-height:1.6;">
-                You're receiving this email because an action was performed on your TaraHara Utsav account.<br/>
+                You're receiving this email because an action was performed on your Krazy Nepal account.<br/>
                 If you did not request this, you can safely ignore this email.
               </p>
               <p style="margin:12px 0 0;color:#d6d3d1;font-size:10px;">
-                &copy; 2026 TaraHara Utsav. All rights reserved.
+                &copy; 2026 Krazy Nepal. All rights reserved.
               </p>
             </td>
           </tr>
@@ -205,7 +205,7 @@ async def send_verification_email(email: str, name: str, token: str):
     content = f"""
       <h2 style="margin:0 0 8px;color:#1c1917;font-size:24px;font-weight:300;">Welcome, {safe_name}! 👋</h2>
       <p style="margin:0 0 24px;color:#78716c;font-size:15px;line-height:1.7;">
-        Thank you for joining TaraHara Utsav. To activate your account and start
+        Thank you for joining Krazy Nepal. To activate your account and start
         exploring Nepal's finest events, hotels and experiences, please verify your email address.
       </p>
 
@@ -247,7 +247,7 @@ async def send_verification_email(email: str, name: str, token: str):
 
     await _send_email(
         to=email,
-        subject="✓ Verify your TaraHara Utsav account",
+        subject="✓ Verify your Krazy Nepal account",
         html=_base_template(content),
         recipient_name=safe_name,
     )
@@ -304,7 +304,7 @@ async def send_password_reset_email(email: str, name: str, token: str):
 
     await _send_email(
         to=email,
-        subject="🔑 Reset your TaraHara Utsav password",
+        subject="🔑 Reset your Krazy Nepal password",
         html=_base_template(content),
         recipient_name=safe_name,
     )
@@ -414,7 +414,7 @@ async def send_ticket_confirmation(email: str, name: str, ticket: dict):
       </div>
 
       <p style="margin:0;color:#78716c;font-size:13px;line-height:1.7;">
-        We can't wait to see you there. Have an amazing experience at TaraHara Utsav!
+        We can't wait to see you there. Have an amazing experience at Krazy Nepal!
       </p>
     """
 

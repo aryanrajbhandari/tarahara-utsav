@@ -147,7 +147,7 @@ export default function BookingForm({
       </button>
 
       <p className="text-[10px] text-stone-400 text-center uppercase tracking-widest mt-4 font-light">
-        Direct booking mediated securely by Tarahara Utsav
+        Direct booking mediated securely by Krazy Nepal
       </p>
     </div>
   );

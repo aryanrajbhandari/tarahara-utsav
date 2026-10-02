@@ -121,7 +121,7 @@ function VenuesContent() {
             {q ? `Venues for "${q}"` : 'Party Palaces & Celebration Venues'}
           </h1>
           <p className="text-white/60 text-sm sm:text-base font-light mt-3 max-w-2xl leading-relaxed">
-            Discover verified banquet halls, party palaces, and open lawn spaces across Tarahara and Eastern Nepal for weddings, birthdays, galas, and community receptions.
+            Discover verified banquet halls, party palaces, and open lawn spaces across Nepal for weddings, birthdays, galas, and community receptions.
           </p>
           {total > 0 && (
             <p className="text-[#C5A059] text-xs uppercase tracking-widest mt-4 font-medium">

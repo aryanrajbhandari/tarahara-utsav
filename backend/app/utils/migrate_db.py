@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 
 async def run_migration():
     print("=" * 60)
-    print("Starting TaraHarAutsav Database Migration & Health Check")
+    print("Starting KrazyNepal Database Migration & Health Check")
     print("=" * 60)
 
     print("\n[*] Connecting to MongoDB...")

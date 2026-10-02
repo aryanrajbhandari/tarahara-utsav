@@ -7,7 +7,7 @@ import type { Hotel } from '@/types';
 export default function HotelCard({ hotel }: { hotel: Hotel }) {
   const minPrice = hotel.rooms?.[0]?.base_price;
   const maxGuests = hotel.rooms?.[0]?.max_guests || 250;
-  const location = `${hotel.address?.city ?? 'Tarahara'}, ${hotel.address?.country ?? 'Nepal'}`;
+  const location = `${hotel.address?.city ?? 'Kathmandu'}, ${hotel.address?.country ?? 'Nepal'}`;
 
   // Map venue type or fallback
   const venueType = hotel.type === 'Resort' ? 'Resort Venue' : hotel.type === 'Villa' ? 'Open Lawn & Hall' : 'Party Palace';

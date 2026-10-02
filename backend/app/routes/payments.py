@@ -30,8 +30,8 @@ class ConnectIPSInitiateRequest(BaseModel):
     amount: float
     reference_id: str
     reference_type: str
-    remarks: Optional[str] = "TaraHarAutsav Payment"
-    particulars: Optional[str] = "TaraHarAutsav Order"
+    remarks: Optional[str] = "KrazyNepal Payment"
+    particulars: Optional[str] = "KrazyNepal Order"
 
 
 class ConnectIPSVerifyRequest(BaseModel):
@@ -126,8 +126,8 @@ async def initiate_connectips(body: ConnectIPSInitiateRequest, user=Depends(get_
     amt_paisa = str(int(round(body.amount * 100)))
     txn_date = datetime.now().strftime("%d-%m-%Y")
     txn_id = f"TXN-{int(datetime.now().timestamp())}-{str(payment.id)[-6:]}"
-    remarks = body.remarks or "TaraHarAutsav Payment"
-    particulars = body.particulars or "TaraHarAutsav Order"
+    remarks = body.remarks or "KrazyNepal Payment"
+    particulars = body.particulars or "KrazyNepal Order"
 
     # Set all fields before single save
     payment.gateway = PaymentGateway.connectips

@@ -37,7 +37,7 @@ export default function LoginPage() {
     try {
       const { data } = await authApi.login({ email, password });
       login(data.user, data.access_token, data.refresh_token);
-      toast.success('Welcome back to Tarahara Utsav!');
+      toast.success('Welcome back to Krazy Nepal!');
       router.push(data.user.role === 'admin' ? '/admin' : '/');
     } catch (err: any) {
       const detail = err?.response?.data?.detail ?? '';
@@ -136,7 +136,7 @@ export default function LoginPage() {
         </form>
 
         <p className="text-center text-xs text-stone-500 font-light mt-8 pt-6 border-t border-[#E6E1D8]">
-          New to Tarahara Utsav?{' '}
+          New to Krazy Nepal?{' '}
           <Link href="/register" className="text-[#8A1F2D] font-medium hover:underline">
             Create an account
           </Link>

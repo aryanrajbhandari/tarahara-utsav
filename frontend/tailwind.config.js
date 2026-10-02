@@ -32,6 +32,10 @@ module.exports = {
           gold:         '#C5A059',
           'gold-light': '#DDC285',
         },
+        krazynepal: {
+          dark: '#0E0F12',
+          bg:   '#FAF8F5',
+        },
         taraharautsav: {
           dark: '#0E0F12',
           bg:   '#FAF8F5',

@@ -265,7 +265,7 @@ export default function ProfilePage() {
           <span className="text-[9px] uppercase tracking-widest font-semibold text-red-800 block mb-1">Account Actions</span>
           <h3 className="font-serif text-xl text-red-900 font-light mb-2">Deactivate Account</h3>
           <p className="text-stone-600 text-xs mb-4 font-light max-w-xl">
-            Deactivating your account will suspend your profile and prevent you from signing in. This action can only be reversed by reaching out to Tarahara Utsav support.
+            Deactivating your account will suspend your profile and prevent you from signing in. This action can only be reversed by reaching out to Krazy Nepal support.
           </p>
           
           {confirmDeactivate ? (

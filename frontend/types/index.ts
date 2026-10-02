@@ -1,4 +1,4 @@
-/** TaraHarAutsav — shared TypeScript types */
+/** KrazyNepal — shared TypeScript types */
 
 // ── Auth ──────────────────────────────────────────────────────────────────────
 export interface User {

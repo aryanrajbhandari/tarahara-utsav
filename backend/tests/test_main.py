@@ -1,5 +1,5 @@
 """
-TaraHarAutsav — Test Suite
+KrazyNepal — Test Suite
 Run:  pytest tests/ -v
 """
 import pytest
@@ -20,7 +20,7 @@ async def db():
     import app.database.connection as conn
 
     settings.MONGODB_URL = "mongodb://localhost:27017"
-    settings.DB_NAME     = "taraharautsav_test"
+    settings.DB_NAME     = "krazynepal_test"
     settings.JWT_SECRET  = "test-secret-key-32-chars-minimum!"
     settings.SECRET_KEY  = "test-app-secret"
     settings.BREVO_API_KEY = ""
@@ -48,7 +48,7 @@ async def registered_user(client: AsyncClient):
     from app.models.user import User
     payload = dict(
         first_name="Test", last_name="User",
-        email="testuser@taraharautsav.com",
+        email="testuser@krazynepal.com",
         password="TestPass@123",
     )
     await client.post("/api/v1/auth/register", json=payload)
@@ -73,7 +73,7 @@ async def auth_headers(client: AsyncClient, registered_user):
 @pytest_asyncio.fixture
 async def admin_headers(client: AsyncClient):
     from app.models.user import User, UserRole
-    email = "admin_test@taraharautsav.com"
+    email = "admin_test@krazynepal.com"
     existing = await User.find_one(User.email == email)
     if not existing:
         user = User(
@@ -95,7 +95,7 @@ async def admin_headers(client: AsyncClient):
 async def test_root(client: AsyncClient):
     r = await client.get("/")
     assert r.status_code == 200
-    assert r.json()["service"] == "TaraHarAutsav API"
+    assert r.json()["service"] == "KrazyNepal API"
 
 
 @pytest.mark.asyncio
@@ -111,7 +111,7 @@ async def test_health(client: AsyncClient):
 async def test_register_success(client: AsyncClient):
     r = await client.post("/api/v1/auth/register", json=dict(
         first_name="Jane", last_name="Doe",
-        email="jane_doe_unique@taraharautsav.com",
+        email="jane_doe_unique@krazynepal.com",
         password="JanePass@123",
     ))
     assert r.status_code == 201

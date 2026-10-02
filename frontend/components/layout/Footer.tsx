@@ -62,13 +62,13 @@ export default function Footer() {
               An unforgettable sanctuary of culture, leisure, and celebration.
             </h2>
             <p className="text-white/60 text-xs sm:text-sm font-light leading-relaxed max-w-xl">
-              Inspired by the world-renowned editorial standard of Resorts World Genting and Crockfords, Tarahara Utsav brings together world-class accommodation, vibrant festivals, and bespoke regional treasures.
+              Inspired by the world-renowned editorial standard of Resorts World Genting and Crockfords, Krazy Nepal brings together world-class accommodation, vibrant festivals, and bespoke regional treasures.
             </p>
           </div>
 
           <div className="lg:col-span-5 bg-white/[0.03] border border-white/10 p-6 rounded-[2px]">
             <p className="font-serif text-lg text-white font-normal mb-1">
-              The Tarahara Gazette
+              The Krazy Nepal Gazette
             </p>
             <p className="text-white/50 text-xs font-light mb-4">
               Receive curated seasonal offerings, private invitations, and priority booking notices.
@@ -95,7 +95,7 @@ export default function Footer() {
           <div className="col-span-2 md:col-span-4 lg:col-span-1 space-y-4">
             <Link href="/" className="inline-block">
               <span className="font-serif text-2xl text-white tracking-[0.08em] block">
-                TARAHARA UTSAV
+                KRAZY NEPAL
               </span>
               <span className="text-[9px] tracking-[0.25em] uppercase text-[#C5A059] font-medium">
                 Resort &amp; Experiences
@@ -141,7 +141,7 @@ export default function Footer() {
         {/* Bottom Bar: Copyright & Legal */}
         <div className="pt-8 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-white/40 font-light">
           <p>
-            © {new Date().getFullYear()} Tarahara Utsav Resort &amp; Experiences. All rights reserved.
+            © {new Date().getFullYear()} Krazy Nepal Resort &amp; Experiences. All rights reserved.
           </p>
           <div className="flex items-center gap-6 text-[11px] tracking-wider uppercase">
             <Link href="/privacy" className="hover:text-white/80 transition-colors">

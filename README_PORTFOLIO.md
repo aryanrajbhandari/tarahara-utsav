@@ -1,7 +1,7 @@
-# Tarahara Utsav: Comprehensive Event, Hotel, and E-commerce Platform
+# KrazyNepal: Comprehensive Event, Hotel, and E-commerce Platform
 
 ## 📌 Project Overview
-**Tarahara Utsav** is a full-stack, production-ready web platform developed for an active client. The platform serves as a unified digital ecosystem, seamlessly integrating three core business verticals:
+**KrazyNepal** is a full-stack, production-ready web platform developed for an active client. The platform serves as a unified digital ecosystem, seamlessly integrating three core business verticals:
 1. **Event Ticketing & Management**
 2. **Hotel & Room Bookings**
 3. **E-commerce (Products & Merchandising)**

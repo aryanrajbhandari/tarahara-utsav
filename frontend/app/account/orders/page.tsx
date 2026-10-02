@@ -54,7 +54,7 @@ export default function MyOrdersPage() {
               Marketplace Orders
             </h1>
             <p className="text-stone-500 text-xs sm:text-sm mt-1 font-light">
-              Track shipments, download invoices, and review your purchases from Tarahara vendors.
+              Track shipments, download invoices, and review your purchases from verified vendors.
             </p>
           </div>
           <Link href="/account" className="text-xs text-[#A07840] hover:text-[#8A1F2D] font-medium transition-colors">
@@ -73,7 +73,7 @@ export default function MyOrdersPage() {
             <p className="text-4xl mb-3">🛍️</p>
             <h2 className="font-serif text-xl font-light text-[#181716]">No orders placed yet</h2>
             <p className="text-stone-500 text-xs sm:text-sm font-light mt-1 max-w-sm mx-auto">
-              Discover authentic Tarahara crafts, organic produce, and curated local items in our shop.
+              Discover authentic crafts, organic produce, and curated local items in our shop.
             </p>
             <button
               onClick={() => router.push('/shop')}
