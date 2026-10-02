@@ -4,7 +4,7 @@ Run:  pytest tests/ -v
 """
 import pytest
 import pytest_asyncio
-from httpx import AsyncClient, ASGITransport
+from http import AsyncClient, ASGITransport
 from datetime import datetime, timedelta
 
 from app.main import app
