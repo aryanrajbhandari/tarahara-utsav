@@ -1,6 +1,6 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import AnyHttpUrl, model_validator, field_validator
-from typing import List
+from typing import List, Union
 
 
 class Settings(BaseSettings):
@@ -28,11 +28,11 @@ class Settings(BaseSettings):
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
 
     # ── CORS ─────────────────────────────────────
-    ALLOWED_ORIGINS: List[str] = ["http://localhost:3000"]
-    ALLOWED_HOSTS: List[str] = ["localhost", "127.0.0.1", "*.onrender.com"]
+    ALLOWED_ORIGINS: Union[List[str], str] = ["http://localhost:3000"]
+    ALLOWED_HOSTS: Union[List[str], str] = ["localhost", "127.0.0.1", "*.onrender.com"]
     TRUST_PROXY_HEADERS: bool = True
 
-    @field_validator("ALLOWED_ORIGINS", "ALLOWED_HOSTS", mode="before")
+    @field_validator("ALLOWED_ORIGINS", "ALLOWED_HOSTS", mode="after")
     @classmethod
     def parse_str_or_list(cls, v):
         if isinstance(v, str):
