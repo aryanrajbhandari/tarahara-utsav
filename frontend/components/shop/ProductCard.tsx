@@ -6,28 +6,22 @@ import { toast } from 'sonner';
 import { useCartStore } from '@/lib/stores';
 import type { Product } from '@/types';
 
-const BG_COLORS = [
-  'bg-amber-50', 'bg-green-50', 'bg-violet-50',
-  'bg-sky-50', 'bg-rose-50', 'bg-teal-50',
-];
-
-export default function ProductCard({ product, index = 0 }: { product: Product; index?: number }) {
+export default function ProductCard({ product }: { product: Product; index?: number }) {
   const { addItem, toggleWishlist, wishlist } = useCartStore();
-  const prodId     = product.id || (product as any)._id || '';
-  const isWished   = wishlist.includes(prodId);
-  const bgColor    = BG_COLORS[index % BG_COLORS.length];
+  const prodId = product.id || (product as any)._id || '';
+  const isWished = wishlist.includes(prodId);
   const hasDiscount = product.compare_price && product.compare_price > product.price;
 
   function handleAddToCart(e: React.MouseEvent) {
     e.preventDefault();
     if (!prodId) return;
     addItem({
-      id:       prodId,
-      name:     product.name,
-      price:    product.price,
+      id: prodId,
+      name: product.name,
+      price: product.price,
       quantity: 1,
       category: product.category,
-      image:    product.images?.[0],
+      image: product.images?.[0],
     });
     toast.success(`${product.name} added to cart`);
   }
@@ -36,74 +30,98 @@ export default function ProductCard({ product, index = 0 }: { product: Product; 
     e.preventDefault();
     if (!prodId) return;
     toggleWishlist(prodId);
-    toast(isWished ? 'Removed from wishlist' : '♥ Saved to wishlist');
+    toast(isWished ? 'Removed from wishlist' : 'Saved to wishlist');
   }
 
   return (
-    <Link href={`/shop/${product.slug}`}>
-      <motion.article
-        whileHover={{ y: -4, boxShadow: '0 20px 40px rgba(0,0,0,0.08)' }}
-        transition={{ type: 'spring', stiffness: 300, damping: 20 }}
-        className="bg-white border border-stone-200 rounded-2xl overflow-hidden cursor-pointer group"
-      >
-        {/* Image */}
-        <div className={`h-28 sm:h-52 ${bgColor} flex items-center justify-center relative`}>
-          {product.images?.[0]
-            ? <img src={product.images[0]} alt={product.name} className="w-full h-full object-cover" />
-            : <span className="text-3xl sm:text-6xl">🛍️</span>
-          }
-          {/* Wishlist */}
+    <Link href={`/shop/${product.slug}`} className="block h-full group">
+      <article className="bg-white border border-[#E6E1D8] hover:border-[#C5A059]/70 transition-all duration-300 rounded-[2px] overflow-hidden flex flex-col h-full shadow-[0_4px_20px_rgba(0,0,0,0.03)] hover:shadow-[0_15px_30px_rgba(0,0,0,0.08)]">
+        {/* Fixed Aspect Ratio: 4/5 Container */}
+        <div className="relative aspect-[4/5] w-full bg-[#FAF8F5] overflow-hidden flex items-center justify-center">
+          {product.images?.[0] ? (
+            <motion.img
+              src={product.images[0]}
+              alt={product.name}
+              className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+            />
+          ) : (
+            <span className="text-4xl text-stone-300 font-serif">🛍️</span>
+          )}
+
+          {/* Wishlist Heart */}
           <button
             onClick={handleWishlist}
-            className="absolute top-2 right-2 sm:top-3 sm:right-3 w-6 h-6 sm:w-8 sm:h-8 bg-white/90 backdrop-blur rounded-full flex items-center justify-center text-xs sm:text-base hover:scale-110 transition-transform shadow-sm"
+            aria-label="Save to wishlist"
+            className="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-white/90 backdrop-blur-sm border border-[#E6E1D8] flex items-center justify-center text-xs hover:border-[#8A1F2D] text-stone-600 hover:text-[#8A1F2D] transition-all shadow-sm"
           >
             {isWished ? '♥' : '♡'}
           </button>
-          {hasDiscount && (
-            <span className="absolute top-2 left-2 sm:top-3 sm:left-3 bg-red-500 text-white text-[8px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded-full">
-              SALE
-            </span>
-          )}
-          {product.stock <= 5 && product.stock > 0 && (
-            <span className="absolute bottom-2 left-2 sm:bottom-3 sm:left-3 bg-amber-400/90 text-stone-900 text-[8px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded-full">
-              Only {product.stock} left
-            </span>
-          )}
+
+          {/* Badges */}
+          <div className="absolute top-2.5 left-2.5 flex flex-col gap-1">
+            {hasDiscount && (
+              <span className="bg-[#8A1F2D] text-white text-[8px] sm:text-[9px] font-semibold tracking-wider uppercase px-2 py-0.5 rounded-[1px]">
+                Sale
+              </span>
+            )}
+            {product.stock <= 5 && product.stock > 0 && (
+              <span className="bg-[#0E0F12]/80 text-[#DFBF7A] text-[8px] sm:text-[9px] font-medium tracking-wider uppercase px-2 py-0.5 rounded-[1px]">
+                Low Stock ({product.stock})
+              </span>
+            )}
+          </div>
+
           {product.stock === 0 && (
-            <div className="absolute inset-0 bg-white/60 flex items-center justify-center">
-              <span className="text-[10px] sm:text-xs font-semibold text-stone-500 tracking-wide">Out of stock</span>
+            <div className="absolute inset-0 bg-[#0E0F12]/60 backdrop-blur-[1px] flex items-center justify-center">
+              <span className="text-xs uppercase tracking-[0.2em] font-medium text-white border border-white/20 px-3 py-1 bg-black/40">
+                Out of Stock
+              </span>
             </div>
           )}
         </div>
 
-        {/* Body */}
-        <div className="p-2.5 sm:p-4">
-          <p className="text-[9px] sm:text-[11px] text-stone-400 mb-0.5 sm:mb-1">{product.category}</p>
-          <h3 className="font-serif text-sm sm:text-[17px] leading-snug mb-1 group-hover:text-amber-700 transition-colors truncate">
-            {product.name}
-          </h3>
-          {product.avg_rating > 0 && (
-            <p className="text-[9px] sm:text-[11px] text-stone-400 mb-1.5 sm:mb-2">
-              {'★'.repeat(Math.round(product.avg_rating))} <span>({product.review_count})</span>
-            </p>
-          )}
-          <div className="flex justify-between items-center pt-2 sm:pt-3 border-t border-stone-100">
-            <div className="flex flex-wrap items-baseline gap-1 sm:gap-2">
-              <span className="font-semibold text-sm sm:text-base md:text-[17px]">Rs. {product.price}</span>
-              {hasDiscount && (
-                <span className="text-[9px] sm:text-xs text-stone-400 line-through">Rs. {product.compare_price}</span>
-              )}
+        {/* Product Info */}
+        <div className="p-3.5 sm:p-4 flex flex-col justify-between flex-1 bg-white">
+          <div>
+            <span className="text-[9px] sm:text-[10px] tracking-[0.2em] uppercase text-[#A07840] font-medium block mb-1">
+              {product.category}
+            </span>
+            <h3 className="font-serif text-sm sm:text-base font-normal text-[#181716] group-hover:text-[#8A1F2D] transition-colors duration-200 line-clamp-1 mb-1">
+              {product.name}
+            </h3>
+
+            {product.avg_rating > 0 && (
+              <div className="flex items-center gap-1 text-[10px] sm:text-[11px] text-stone-400 mb-2">
+                <span className="text-[#C5A059]">{'★'.repeat(Math.round(product.avg_rating))}</span>
+                <span>({product.review_count})</span>
+              </div>
+            )}
+          </div>
+
+          <div className="pt-2.5 border-t border-[#F0ECE4] flex items-center justify-between mt-auto">
+            <div>
+              <div className="flex items-baseline gap-1.5">
+                <span className="font-serif text-sm sm:text-base font-medium text-[#181716]">
+                  NPR {product.price.toLocaleString()}
+                </span>
+                {hasDiscount && (
+                  <span className="text-[10px] sm:text-[11px] text-stone-400 line-through">
+                    NPR {product.compare_price?.toLocaleString()}
+                  </span>
+                )}
+              </div>
             </div>
+
             <button
               onClick={handleAddToCart}
               disabled={product.stock === 0}
-              className="text-[10px] sm:text-[12px] font-semibold bg-stone-900 text-amber-400 px-2 py-1 sm:px-3.5 sm:py-1.5 rounded-lg hover:bg-amber-400 hover:text-stone-900 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              className="text-[9px] sm:text-[10px] font-semibold tracking-[0.12em] uppercase bg-[#0E0F12] text-[#C5A059] hover:bg-[#8A1F2D] hover:text-white px-2.5 py-1.5 rounded-[2px] transition-colors duration-200 disabled:opacity-40 disabled:cursor-not-allowed"
             >
-              + Add
+              + Cart
             </button>
           </div>
         </div>
-      </motion.article>
+      </article>
     </Link>
   );
 }

@@ -1,25 +1,30 @@
 'use client';
 
 interface Props {
-  count?:   number;
+  count?: number;
   variant?: 'card' | 'event';
 }
 
 export default function SectionSkeleton({ count = 4, variant = 'card' }: Props) {
   if (variant === 'event') {
     return (
-      <div className="flex flex-col gap-3">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
         {Array.from({ length: count }).map((_, i) => (
-          <div key={i} className="bg-white border border-stone-200 rounded-2xl p-5 flex gap-4 animate-pulse">
-            <div className="bg-stone-200 rounded-xl w-14 h-16 shrink-0" />
-            <div className="flex-1 space-y-2">
-              <div className="bg-stone-200 h-3 w-20 rounded" />
-              <div className="bg-stone-200 h-5 w-56 rounded" />
-              <div className="bg-stone-200 h-3 w-40 rounded" />
+          <div
+            key={i}
+            className="bg-white border border-[#E6E1D8] rounded-[2px] p-5 flex flex-col justify-between h-56 animate-pulse"
+          >
+            <div className="flex justify-between items-start">
+              <div className="bg-stone-200/60 rounded-[1px] w-12 h-14" />
+              <div className="bg-stone-200/60 rounded-[1px] w-20 h-4" />
             </div>
-            <div className="shrink-0 space-y-2 flex flex-col items-end">
-              <div className="bg-stone-200 h-5 w-12 rounded" />
-              <div className="bg-stone-200 h-7 w-16 rounded-lg" />
+            <div className="space-y-2 my-auto">
+              <div className="bg-stone-200/60 h-5 w-3/4 rounded-[1px]" />
+              <div className="bg-stone-200/60 h-3 w-1/2 rounded-[1px]" />
+            </div>
+            <div className="flex justify-between items-center pt-3 border-t border-[#F0ECE4]">
+              <div className="bg-stone-200/60 h-4 w-16 rounded-[1px]" />
+              <div className="bg-stone-200/60 h-4 w-12 rounded-[1px]" />
             </div>
           </div>
         ))}
@@ -28,17 +33,22 @@ export default function SectionSkeleton({ count = 4, variant = 'card' }: Props) 
   }
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="bg-white border border-stone-200 rounded-2xl overflow-hidden animate-pulse">
-          <div className="h-48 bg-stone-200" />
-          <div className="p-4 space-y-2.5">
-            <div className="bg-stone-200 h-3 w-16 rounded" />
-            <div className="bg-stone-200 h-5 w-36 rounded" />
-            <div className="bg-stone-200 h-3 w-28 rounded" />
-            <div className="flex justify-between pt-3 border-t border-stone-100">
-              <div className="bg-stone-200 h-5 w-16 rounded" />
-              <div className="bg-stone-200 h-4 w-20 rounded" />
+        <div
+          key={i}
+          className="bg-white border border-[#E6E1D8] rounded-[2px] overflow-hidden animate-pulse flex flex-col"
+        >
+          <div className="aspect-[4/3] bg-stone-200/60" />
+          <div className="p-5 space-y-3 flex-1 flex flex-col justify-between">
+            <div className="space-y-2">
+              <div className="bg-stone-200/60 h-3 w-20 rounded-[1px]" />
+              <div className="bg-stone-200/60 h-5 w-44 rounded-[1px]" />
+              <div className="bg-stone-200/60 h-3 w-32 rounded-[1px]" />
+            </div>
+            <div className="flex justify-between items-center pt-3 border-t border-[#F0ECE4]">
+              <div className="bg-stone-200/60 h-4 w-16 rounded-[1px]" />
+              <div className="bg-stone-200/60 h-4 w-16 rounded-[1px]" />
             </div>
           </div>
         </div>

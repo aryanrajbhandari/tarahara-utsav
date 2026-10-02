@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { bookingsApi, hotelsApi, roomsApi } from '@/lib/api';
 import { useAuthStore } from '@/lib/stores';
+import Link from 'next/link';
 
 interface Booking {
   id?: string;
@@ -26,10 +27,10 @@ interface Booking {
 }
 
 const STATUS_STYLE: Record<string, string> = {
-  confirmed: 'bg-green-50 text-green-700 border border-green-200',
-  pending:   'bg-amber-50 text-amber-700 border border-amber-200',
-  cancelled: 'bg-red-50   text-red-600 border border-red-200',
-  completed: 'bg-blue-50  text-blue-700 border border-blue-200',
+  confirmed: 'bg-emerald-50 text-emerald-800 border border-emerald-200',
+  pending:   'bg-amber-50 text-amber-800 border border-amber-200',
+  cancelled: 'bg-red-50 text-red-700 border border-red-200',
+  completed: 'bg-stone-100 text-stone-700 border border-stone-200',
 };
 
 export default function MyBookingsPage() {
@@ -75,12 +76,12 @@ export default function MyBookingsPage() {
 
   const getRoomNumber = (roomId: string) => {
     const r = rooms.find(x => (x.id === roomId || x._id === roomId));
-    return r ? `${r.name} (#${r.room_number})` : 'Room Details Loading...';
+    return r ? `${r.name}` : 'Banquet Hall Details';
   };
 
   async function handleCancel(id: string) {
     try {
-      await bookingsApi.cancel(id, 'Cancelled by guest');
+      await bookingsApi.cancel(id, 'Cancelled by user');
       setBookings(prev => prev.map(b => ((b.id === id || b._id === id) ? { ...b, status: 'cancelled' } : b)));
       toast.success('Reservation cancelled successfully.');
     } catch (e: any) {
@@ -90,121 +91,166 @@ export default function MyBookingsPage() {
   }
 
   return (
-    <div className="pt-[60px] max-w-4xl mx-auto px-6 py-12 space-y-8">
-      <div>
-        <h1 className="font-serif text-3xl font-light">My Reservations</h1>
-        <p className="text-stone-400 text-xs mt-1">Review check-in guidelines, dates, invoice totals, and booking statuses</p>
-      </div>
-
-      {loading ? (
-        <div className="space-y-4">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="bg-white border border-stone-200 rounded-3xl p-6 animate-pulse h-32" />
-          ))}
+    <div className="pt-28 pb-20 min-h-screen bg-[#FAF8F5]">
+      <div className="max-w-5xl mx-auto px-6 sm:px-8 space-y-8">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#E6E1D8]">
+          <div>
+            <span className="editorial-pretitle">Member Ledger</span>
+            <h1 className="font-serif text-3xl sm:text-4xl font-light text-[#181716]">
+              Party Palace &amp; Venue Bookings
+            </h1>
+            <p className="text-stone-500 text-xs sm:text-sm mt-1 font-light">
+              Review reservation dates, venue spaces, attendee estimates, and invoices.
+            </p>
+          </div>
+          <Link href="/account" className="text-xs text-[#A07840] hover:text-[#8A1F2D] font-medium transition-colors">
+            ← Return to Member Desk
+          </Link>
         </div>
-      ) : bookings.length === 0 ? (
-        <div className="text-center py-20 text-stone-400 bg-white border border-stone-200 rounded-3xl shadow-sm">
-          <p className="text-4xl mb-4">🏨</p>
-          <p className="font-serif text-lg text-stone-700">No lodging bookings found</p>
-          <p className="text-stone-400 text-xs mt-1">Plan your premium trip to Tarahara today!</p>
-          <button onClick={() => router.push('/hotels')} className="mt-5 bg-stone-900 text-amber-400 font-semibold py-2 px-5 rounded-xl border border-amber-400/20 hover:bg-amber-400 hover:text-stone-900 transition-all text-xs">
-            Browse Luxury Hotels →
-          </button>
-        </div>
-      ) : (
-        <div className="space-y-5">
-          {bookings.map((b, i) => {
-            const bookingId = b.id ?? b._id ?? '';
-            const hotel = getHotel(b.hotel_id);
-            const hotelName = (b as any).hotel_name ?? hotel?.name ?? 'Hotel';
-            const hotelImg = (b as any).hotel_image ?? hotel?.cover_image;
-            const roomDetails = (b as any).room_name ? `${(b as any).room_name} (#${(b as any).room_number ?? '—'})` : getRoomNumber(b.room_id);
-            const checkInDate = new Date(b.check_in).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
-            const checkOutDate = new Date(b.check_out).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
 
-            return (
-              <motion.div key={bookingId} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}
-                className="bg-white border border-stone-200 rounded-3xl overflow-hidden shadow-sm flex flex-col md:flex-row">
-                
-                {/* Hotel Thumbnail */}
-                <div className="w-full md:w-48 aspect-[4/3] md:aspect-auto relative bg-stone-50 border-b md:border-b-0 md:border-r border-stone-200 shrink-0">
-                  {hotelImg ? (
-                    <img src={hotelImg} alt="" className="w-full h-full object-cover" />
-                  ) : (
-                    <div className="absolute inset-0 flex items-center justify-center text-4xl">🏨</div>
-                  )}
-                </div>
+        {loading ? (
+          <div className="space-y-4">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="bg-white border border-[#E6E1D8] rounded-[2px] p-6 animate-pulse h-36" />
+            ))}
+          </div>
+        ) : bookings.length === 0 ? (
+          <div className="text-center py-20 bg-white border border-[#E6E1D8] rounded-[2px]">
+            <p className="text-4xl mb-3">🏛️</p>
+            <h2 className="font-serif text-xl font-light text-[#181716]">No venue bookings found</h2>
+            <p className="text-stone-500 text-xs sm:text-sm font-light mt-1 max-w-sm mx-auto">
+              Looking for a celebration hall, wedding lawn, or event space in Tarahara?
+            </p>
+            <button
+              onClick={() => router.push('/hotels')}
+              className="mt-6 btn-resort-primary py-2.5 px-6 text-xs"
+            >
+              Explore Party Palaces →
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-5">
+            {bookings.map((b, i) => {
+              const bookingId = b.id ?? b._id ?? '';
+              const hotel = getHotel(b.hotel_id);
+              const hotelName = (b as any).hotel_name ?? hotel?.name ?? 'Celebration Venue';
+              const hotelImg = (b as any).hotel_image ?? hotel?.cover_image;
+              const roomDetails = (b as any).room_name ? `${(b as any).room_name}` : getRoomNumber(b.room_id);
+              const checkInDate = new Date(b.check_in).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+              const checkOutDate = new Date(b.check_out).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
 
-                {/* Details */}
-                <div className="p-6 flex-1 flex flex-col justify-between gap-4">
-                  <div>
-                    <div className="flex items-center justify-between gap-3 mb-2 flex-wrap">
-                      <h2 className="font-semibold text-stone-900 text-lg">{hotelName}</h2>
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full capitalize ${STATUS_STYLE[b.status]}`}>{b.status}</span>
-                    </div>
-                    <p className="text-xs font-semibold text-amber-600 mb-3">{roomDetails}</p>
-                    
-                    <div className="grid grid-cols-2 gap-4 text-xs text-stone-500 max-w-md">
-                      <div>
-                        <span className="text-[10px] uppercase font-bold text-stone-400 block">Check-In</span>
-                        <span className="font-semibold text-stone-700">{checkInDate}</span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] uppercase font-bold text-stone-400 block">Check-Out</span>
-                        <span className="font-semibold text-stone-700">{checkOutDate}</span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] uppercase font-bold text-stone-400 block">Guests & Nights</span>
-                        <span className="text-stone-700 font-medium">{b.guests} {b.guests === 1 ? 'guest' : 'guests'} · {b.nights} {b.nights === 1 ? 'night' : 'nights'}</span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] uppercase font-bold text-stone-400 block">Receipt ID</span>
-                        <span className="font-mono text-stone-700 uppercase">#{bookingId.slice(-8)}</span>
-                      </div>
-                    </div>
-                    
-                    {b.special_requests && (
-                      <div className="mt-3 text-xs bg-stone-50 border border-stone-100 rounded-xl p-2.5 text-stone-500 italic">
-                        <span className="font-bold text-[9px] uppercase tracking-wider text-stone-400 block not-italic mb-0.5">Instructions</span>
-                        "{b.special_requests}"
+              return (
+                <motion.div
+                  key={bookingId}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: i * 0.05 }}
+                  className="bg-white border border-[#E6E1D8] rounded-[2px] overflow-hidden flex flex-col md:flex-row hover:border-[#C5A059] transition-all shadow-[0_2px_12px_rgba(0,0,0,0.02)]"
+                >
+                  {/* Venue Thumbnail */}
+                  <div className="w-full md:w-56 aspect-[16/10] md:aspect-auto relative bg-stone-900 border-b md:border-b-0 md:border-r border-[#E6E1D8] shrink-0">
+                    {hotelImg ? (
+                      <img src={hotelImg} alt={hotelName} className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="absolute inset-0 flex items-center justify-center text-4xl text-white/30">
+                        🏛️
                       </div>
                     )}
                   </div>
 
-                  <div className="flex justify-between items-end border-t border-stone-100 pt-4 mt-2">
+                  {/* Details */}
+                  <div className="p-6 sm:p-7 flex-1 flex flex-col justify-between gap-5">
                     <div>
-                      <p className="text-[10px] uppercase font-bold text-stone-400 block">{b.status === 'pending' ? 'Amount Due' : 'Amount Paid'}</p>
-                      <p className="font-bold text-xl text-stone-900 font-serif">Rs. {b.total_price}</p>
+                      <div className="flex items-center justify-between gap-3 mb-2 flex-wrap">
+                        <h2 className="font-serif text-xl sm:text-2xl font-light text-[#181716]">{hotelName}</h2>
+                        <span className={`text-[9px] uppercase tracking-wider font-semibold px-2.5 py-1 rounded-[1px] ${STATUS_STYLE[b.status]}`}>
+                          {b.status}
+                        </span>
+                      </div>
+                      <p className="text-xs font-medium text-[#A07840] mb-4">
+                        Space: {roomDetails}
+                      </p>
+                      
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs text-stone-500 font-light">
+                        <div>
+                          <span className="text-[9px] uppercase tracking-wider font-medium text-stone-400 block mb-0.5">Start Date</span>
+                          <span className="font-medium text-[#181716]">{checkInDate}</span>
+                        </div>
+                        <div>
+                          <span className="text-[9px] uppercase tracking-wider font-medium text-stone-400 block mb-0.5">End Date</span>
+                          <span className="font-medium text-[#181716]">{checkOutDate}</span>
+                        </div>
+                        <div>
+                          <span className="text-[9px] uppercase tracking-wider font-medium text-stone-400 block mb-0.5">Guests &amp; Days</span>
+                          <span className="font-medium text-[#181716]">{b.guests} guests · {b.nights} {b.nights === 1 ? 'day' : 'days'}</span>
+                        </div>
+                        <div>
+                          <span className="text-[9px] uppercase tracking-wider font-medium text-stone-400 block mb-0.5">Booking ID</span>
+                          <span className="font-mono text-[#181716]">#{bookingId.slice(-8).toUpperCase()}</span>
+                        </div>
+                      </div>
+                      
+                      {b.special_requests && (
+                        <div className="mt-4 text-xs bg-[#FAF8F5] border border-[#E6E1D8] rounded-[2px] p-3 text-stone-600 font-light">
+                          <span className="font-semibold text-[9px] uppercase tracking-wider text-[#A07840] block mb-0.5">Special Event Notes</span>
+                          "{b.special_requests}"
+                        </div>
+                      )}
                     </div>
 
-                    <div className="flex items-center gap-3">
-                      {b.status === 'pending' && (
-                        <button
-                          onClick={() => router.push(`/checkout?booking_id=${bookingId}&amount=${b.total_price}&type=booking`)}
-                          className="bg-stone-900 text-amber-400 font-semibold px-4 py-2 rounded-xl text-xs hover:bg-amber-400 hover:text-stone-900 transition-all shadow-sm"
-                        >
-                          Pay Now →
-                        </button>
-                      )}
-                      {(b.status === 'pending' || b.status === 'confirmed') && (
-                        cancellingId === bookingId ? (
-                          <div className="flex gap-2">
-                            <button onClick={() => handleCancel(bookingId)} className="text-[10px] font-bold bg-red-600 text-white px-3 py-1.5 rounded-xl hover:bg-red-700 transition">Confirm Cancel</button>
-                            <button onClick={() => setCancellingId(null)} className="text-[10px] font-bold border border-stone-200 px-3 py-1.5 rounded-xl hover:bg-stone-50 transition">Keep</button>
-                          </div>
-                        ) : (
-                          <button onClick={() => setCancellingId(bookingId)} className="text-xs text-red-500 font-medium hover:underline">Cancel Reservation</button>
-                        )
-                      )}
+                    <div className="flex flex-wrap justify-between items-end border-t border-[#F0ECE4] pt-4 gap-4">
+                      <div>
+                        <p className="text-[9px] uppercase tracking-wider text-stone-400 block">
+                          {b.status === 'pending' ? 'Amount Due' : 'Amount Paid'}
+                        </p>
+                        <p className="font-serif text-2xl font-light text-[#181716]">
+                          Rs. {b.total_price.toLocaleString()}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-3">
+                        {b.status === 'pending' && (
+                          <button
+                            onClick={() => router.push(`/checkout?booking_id=${bookingId}&amount=${b.total_price}&type=booking`)}
+                            className="btn-resort-primary py-2 px-4 text-xs"
+                          >
+                            Pay Securely →
+                          </button>
+                        )}
+                        {(b.status === 'pending' || b.status === 'confirmed') && (
+                          cancellingId === bookingId ? (
+                            <div className="flex gap-2">
+                              <button
+                                onClick={() => handleCancel(bookingId)}
+                                className="text-[10px] uppercase tracking-wider font-semibold bg-red-700 text-white px-3 py-1.5 rounded-[1px] hover:bg-red-800 transition"
+                              >
+                                Confirm Cancel
+                              </button>
+                              <button
+                                onClick={() => setCancellingId(null)}
+                                className="text-[10px] uppercase tracking-wider font-semibold border border-[#E6E1D8] px-3 py-1.5 rounded-[1px] hover:bg-stone-50 transition"
+                              >
+                                Keep
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              onClick={() => setCancellingId(bookingId)}
+                              className="text-xs text-red-600 hover:text-red-800 font-light transition-colors"
+                            >
+                              Cancel Booking
+                            </button>
+                          )
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
-
-              </motion.div>
-            );
-          })}
-        </div>
-      )}
+                </motion.div>
+              );
+            })}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

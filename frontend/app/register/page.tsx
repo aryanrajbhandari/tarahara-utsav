@@ -79,130 +79,182 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="min-h-screen bg-stone-900 flex items-center justify-center px-4 py-12">
+    <div className="min-h-screen bg-[#0E0F12] flex items-center justify-center px-6 py-28 relative overflow-hidden">
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_20%,rgba(197,160,89,0.08)_0%,transparent_70%)] pointer-events-none" />
+
       <AnimatePresence mode="wait">
         {done ? (
           <motion.div
             key="done"
-            initial={{ opacity: 0, scale: 0.95 }}
+            initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="bg-white rounded-3xl p-10 w-full max-w-md shadow-2xl text-center"
+            className="bg-[#FAF8F5] border border-[#E6E1D8] rounded-[2px] p-8 sm:p-12 w-full max-w-md shadow-2xl text-center relative z-10"
           >
-            <div className="w-20 h-20 rounded-full bg-amber-50 border-2 border-amber-200 flex items-center justify-center mx-auto mb-6">
-              <span className="text-4xl">📬</span>
+            <div className="w-16 h-16 rounded-[2px] bg-white border border-[#E6E1D8] flex items-center justify-center mx-auto mb-6">
+              <span className="text-3xl">📬</span>
             </div>
-            <h1 className="font-serif text-2xl font-light text-stone-900 mb-2">Check your inbox!</h1>
-            <p className="text-stone-500 text-sm leading-relaxed mb-2">
-              We sent a verification link to
+            <span className="text-[10px] uppercase tracking-[0.25em] font-semibold text-[#8A1F2D] block mb-2">
+              Verification Required
+            </span>
+            <h1 className="font-serif text-3xl font-light text-[#181716] mb-2">Check Your Inbox</h1>
+            <p className="text-stone-500 text-xs leading-relaxed mb-2 font-light">
+              We have dispatched a verification credential to
             </p>
-            <p className="font-semibold text-stone-900 text-sm mb-6">{form.email}</p>
-            <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-left mb-6">
-              <p className="text-amber-800 text-xs leading-relaxed">
-                <span className="font-bold">Next steps:</span><br />
-                1. Open the email from <strong>TaraHara Utsav</strong><br />
-                2. Click the <strong>"Verify My Email Address"</strong> button<br />
-                3. {form.role === 'hotel_owner' ? (
-                  <strong>Wait for Super Admin approval before signing in.</strong>
-                ) : (
-                  'Come back here and sign in.'
-                )}
+            <p className="font-serif text-sm font-semibold text-[#181716] mb-6">{form.email}</p>
+
+            <div className="bg-white border border-[#E6E1D8] rounded-[2px] p-4 text-left mb-6 text-xs text-stone-600 font-light leading-relaxed">
+              <p>
+                1. Open the letter sent from <strong>Tarahara Utsav</strong>.<br />
+                2. Select <strong>"Verify My Email Address"</strong>.<br />
+                3. {form.role === 'hotel_owner'
+                  ? 'Awaits executive approval by Super Admin before owner activation.'
+                  : 'Return to sign in to your guest portal.'}
               </p>
             </div>
-            <p className="text-stone-400 text-xs mb-4">Can't find it? Check your spam/junk folder.</p>
+
             <Link
               href="/login"
-              className="block w-full bg-stone-900 text-amber-400 font-semibold py-3 rounded-xl text-center text-sm border border-amber-400/20 hover:bg-amber-400 hover:text-stone-900 transition-all"
+              className="w-full btn-resort-primary py-3.5 text-xs text-center block"
             >
-              Go to Sign In
+              Proceed to Sign In →
             </Link>
           </motion.div>
         ) : (
           <motion.div
             key="form"
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            className="bg-white rounded-3xl p-6 sm:p-8 w-full max-w-md shadow-2xl"
+            className="bg-[#FAF8F5] border border-[#E6E1D8] rounded-[2px] p-8 sm:p-12 w-full max-w-md shadow-2xl relative z-10"
           >
             <div className="text-center mb-8">
-              <p className="font-serif text-3xl font-light mb-1">Create account</p>
-              <p className="text-sm text-stone-500">Join TaraHarAutsav today</p>
+              <span className="text-[10px] uppercase tracking-[0.25em] font-medium text-[#A07840] block mb-2">
+                Privilege Registration
+              </span>
+              <h1 className="font-serif text-3xl font-light text-[#181716] mb-2">
+                Create Account
+              </h1>
+              <p className="text-xs text-stone-500 font-light">
+                Join Tarahara Utsav for private rates, invitations &amp; passes.
+              </p>
             </div>
+
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
-                {[['first_name','First name'],['last_name','Last name']].map(([k, lbl]) => (
+                {[
+                  ['first_name', 'First Name'],
+                  ['last_name', 'Last Name'],
+                ].map(([k, lbl]) => (
                   <div key={k}>
-                    <label className="block text-xs font-semibold uppercase tracking-wide text-stone-500 mb-1.5">{lbl}</label>
-                    <input required value={(form as any)[k]} onChange={(e) => f(k, e.target.value)}
-                      className="w-full border border-stone-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 transition" />
+                    <label className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-[#726D64] mb-1.5">
+                      {lbl}
+                    </label>
+                    <input
+                      required
+                      value={(form as any)[k]}
+                      onChange={(e) => f(k, e.target.value)}
+                      className="w-full border border-[#E6E1D8] rounded-[2px] px-3.5 py-2.5 text-xs text-[#181716] outline-none focus:border-[#C5A059] bg-white"
+                    />
                   </div>
                 ))}
               </div>
+
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wide text-stone-500 mb-1.5">Email</label>
-                <input type="email" required value={form.email} onChange={(e) => f('email', e.target.value)}
-                  placeholder="you@example.com"
-                  className="w-full border border-stone-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 transition" />
+                <label className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-[#726D64] mb-1.5">
+                  Email Address
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={form.email}
+                  onChange={(e) => f('email', e.target.value)}
+                  placeholder="guest@example.com"
+                  className="w-full border border-[#E6E1D8] rounded-[2px] px-3.5 py-2.5 text-xs text-[#181716] outline-none focus:border-[#C5A059] bg-white"
+                />
               </div>
+
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wide text-stone-500 mb-1.5">Register as</label>
-                <div className="grid grid-cols-2 gap-3">
+                <label className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-[#726D64] mb-1.5">
+                  Membership Category
+                </label>
+                <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => f('role', 'customer')}
-                    className={`py-2.5 text-xs font-semibold rounded-xl border transition-all ${
+                    className={`py-2 text-xs uppercase tracking-wider font-semibold rounded-[2px] border transition-all ${
                       form.role === 'customer'
-                        ? 'bg-stone-900 border-stone-900 text-amber-400 shadow-sm'
-                        : 'border-stone-200 text-stone-500 hover:border-amber-400/40'
+                        ? 'bg-[#0E0F12] border-[#0E0F12] text-[#C5A059]'
+                        : 'border-[#E6E1D8] bg-white text-stone-600 hover:border-stone-400'
                     }`}
                   >
-                    Customer
+                    Guest / Traveler
                   </button>
                   <button
                     type="button"
                     onClick={() => f('role', 'hotel_owner')}
-                    className={`py-2.5 text-xs font-semibold rounded-xl border transition-all ${
+                    className={`py-2 text-xs uppercase tracking-wider font-semibold rounded-[2px] border transition-all ${
                       form.role === 'hotel_owner'
-                        ? 'bg-stone-900 border-stone-900 text-amber-400 shadow-sm'
-                        : 'border-stone-200 text-stone-500 hover:border-amber-400/40'
+                        ? 'bg-[#0E0F12] border-[#0E0F12] text-[#C5A059]'
+                        : 'border-[#E6E1D8] bg-white text-stone-600 hover:border-stone-400'
                     }`}
                   >
-                    Hotel Owner
+                    Residence Owner
                   </button>
                 </div>
               </div>
 
               {form.role === 'hotel_owner' && (
-                <div className="space-y-4 pt-3 border-t border-stone-100">
-                  <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
-                    📄 Upload scanned photos of your <strong>PAN certificate</strong> and <strong>Nagarikta (Citizenship)</strong> for verification.
+                <div className="space-y-4 pt-3 border-t border-[#E6E1D8]">
+                  <p className="text-xs text-[#8A1F2D] bg-[#8A1F2D]/5 border border-[#8A1F2D]/20 rounded-[2px] p-3 leading-relaxed">
+                    📄 Please upload verified photos of your official <strong>PAN certificate</strong> and <strong>Nagarikta / NID</strong>.
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {/* PAN Document Photo */}
                     <div>
-                      <label className="block text-xs font-semibold uppercase tracking-wide text-stone-500 mb-1.5">PAN Document</label>
-                      <input type="file" accept="image/*" onChange={(e) => handlePhotoUpload(e, 'pan_doc_url')} className="hidden" id="pan-upload" />
-                      <label htmlFor="pan-upload" className="cursor-pointer border border-dashed border-stone-300 hover:border-amber-400 text-stone-500 text-xs font-semibold rounded-xl transition bg-stone-50 hover:bg-stone-100 flex flex-col items-center justify-center gap-1 py-4">
+                      <label className="block text-[10px] font-semibold uppercase tracking-wider text-stone-500 mb-1">
+                        PAN Document
+                      </label>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => handlePhotoUpload(e, 'pan_doc_url')}
+                        className="hidden"
+                        id="pan-upload"
+                      />
+                      <label
+                        htmlFor="pan-upload"
+                        className="cursor-pointer border border-dashed border-[#E6E1D8] hover:border-[#C5A059] text-stone-500 text-xs rounded-[2px] bg-white flex flex-col items-center justify-center p-3 text-center"
+                      >
                         {uploading.pan_doc_url ? (
-                          <span className="text-amber-500 animate-pulse">Uploading…</span>
+                          <span className="text-[#A07840] animate-pulse">Uploading…</span>
                         ) : form.pan_doc_url ? (
-                          <img src={form.pan_doc_url} alt="PAN preview" className="w-full h-16 object-cover rounded-lg" />
+                          <img src={form.pan_doc_url} alt="PAN preview" className="w-full h-16 object-cover" />
                         ) : (
-                          <><span className="text-lg">📤</span><span>Upload PAN</span></>
+                          <><span>📤</span><span className="text-[10px] uppercase font-semibold mt-1">Upload PAN</span></>
                         )}
                       </label>
                     </div>
-                    {/* Nagarikta / NID Document Photo */}
+
                     <div>
-                      <label className="block text-xs font-semibold uppercase tracking-wide text-stone-500 mb-1.5">Nagarikta / NID</label>
-                      <input type="file" accept="image/*" onChange={(e) => handlePhotoUpload(e, 'nagarikta_doc_url')} className="hidden" id="nagarikta-upload" />
-                      <label htmlFor="nagarikta-upload" className="cursor-pointer border border-dashed border-stone-300 hover:border-amber-400 text-stone-500 text-xs font-semibold rounded-xl transition bg-stone-50 hover:bg-stone-100 flex flex-col items-center justify-center gap-1 py-4">
+                      <label className="block text-[10px] font-semibold uppercase tracking-wider text-stone-500 mb-1">
+                        Nagarikta / NID
+                      </label>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => handlePhotoUpload(e, 'nagarikta_doc_url')}
+                        className="hidden"
+                        id="nid-upload"
+                      />
+                      <label
+                        htmlFor="nid-upload"
+                        className="cursor-pointer border border-dashed border-[#E6E1D8] hover:border-[#C5A059] text-stone-500 text-xs rounded-[2px] bg-white flex flex-col items-center justify-center p-3 text-center"
+                      >
                         {uploading.nagarikta_doc_url ? (
-                          <span className="text-amber-500 animate-pulse">Uploading…</span>
+                          <span className="text-[#A07840] animate-pulse">Uploading…</span>
                         ) : form.nagarikta_doc_url ? (
-                          <img src={form.nagarikta_doc_url} alt="Nagarikta preview" className="w-full h-16 object-cover rounded-lg" />
+                          <img src={form.nagarikta_doc_url} alt="Nagarikta preview" className="w-full h-16 object-cover" />
                         ) : (
-                          <><span className="text-lg">📤</span><span>Upload Nagarikta</span></>
+                          <><span>📤</span><span className="text-[10px] uppercase font-semibold mt-1">Upload NID</span></>
                         )}
                       </label>
                     </div>
@@ -211,25 +263,47 @@ export default function RegisterPage() {
               )}
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wide text-stone-500 mb-1.5">Password</label>
-                <input type="password" required value={form.password} onChange={(e) => f('password', e.target.value)}
-                  placeholder="At least 8 characters"
-                  className="w-full border border-stone-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 transition" />
+                <label className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-[#726D64] mb-1.5">
+                  Password
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={form.password}
+                  onChange={(e) => f('password', e.target.value)}
+                  placeholder="Minimum 8 characters"
+                  className="w-full border border-[#E6E1D8] rounded-[2px] px-3.5 py-2.5 text-xs text-[#181716] outline-none focus:border-[#C5A059] bg-white"
+                />
               </div>
+
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wide text-stone-500 mb-1.5">Confirm password</label>
-                <input type="password" required value={form.confirm} onChange={(e) => f('confirm', e.target.value)}
+                <label className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-[#726D64] mb-1.5">
+                  Confirm Password
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={form.confirm}
+                  onChange={(e) => f('confirm', e.target.value)}
                   placeholder="Repeat password"
-                  className="w-full border border-stone-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 transition" />
+                  className="w-full border border-[#E6E1D8] rounded-[2px] px-3.5 py-2.5 text-xs text-[#181716] outline-none focus:border-[#C5A059] bg-white"
+                />
               </div>
-              <button type="submit" disabled={loading || isUploading}
-                className="w-full bg-stone-900 text-amber-400 font-semibold py-3.5 rounded-xl border border-amber-400/20 hover:bg-amber-400 hover:text-stone-900 transition-all disabled:opacity-50 mt-2">
-                {loading ? 'Creating account…' : 'Create account'}
+
+              <button
+                type="submit"
+                disabled={loading || isUploading}
+                className="w-full btn-resort-primary py-3.5 text-xs text-center disabled:opacity-50 mt-2"
+              >
+                {loading ? 'Creating Account…' : 'Register Account →'}
               </button>
             </form>
-            <p className="text-center text-sm text-stone-500 mt-6">
-              Already have an account?{' '}
-              <Link href="/login" className="text-amber-600 font-medium hover:underline">Sign in</Link>
+
+            <p className="text-center text-xs text-stone-500 font-light mt-8 pt-6 border-t border-[#E6E1D8]">
+              Already an enrolled member?{' '}
+              <Link href="/login" className="text-[#8A1F2D] font-medium hover:underline">
+                Sign in
+              </Link>
             </p>
           </motion.div>
         )}

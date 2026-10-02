@@ -10,12 +10,12 @@ import SectionSkeleton from '@/components/shared/SectionSkeleton';
 const CATS = ['All', 'Music', 'Art', 'Food', 'Wellness', 'Sports', 'Culture'];
 
 export default function EventsPage() {
-  const [events,  setEvents]  = useState<Event[]>([]);
+  const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
-  const [cat,     setCat]     = useState('All');
-  const [page,    setPage]    = useState(1);
-  const [total,   setTotal]   = useState(0);
-  const LIMIT = 10;
+  const [cat, setCat] = useState('All');
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const LIMIT = 12;
 
   const fetch = useCallback(async () => {
     setLoading(true);
@@ -25,71 +25,128 @@ export default function EventsPage() {
       const r = await eventsApi.list(params);
       setEvents(r.data.data ?? []);
       setTotal(r.data.total ?? 0);
-    } finally { setLoading(false); }
+    } finally {
+      setLoading(false);
+    }
   }, [cat, page]);
 
-  useEffect(() => { fetch(); }, [fetch]);
+  useEffect(() => {
+    fetch();
+  }, [fetch]);
 
   const pages = Math.ceil(total / LIMIT);
 
   return (
-    <>
-      <div className="bg-stone-900 pt-20 pb-10 px-6">
-        <div className="max-w-7xl mx-auto">
-          <p className="text-[11px] font-semibold tracking-[3px] uppercase text-amber-400 mb-3">Events & Experiences</p>
-          <h1 className="font-serif text-5xl font-light text-white">Unforgettable moments</h1>
-          {total > 0 && <p className="text-white/40 text-sm mt-2">{total} upcoming events</p>}
+    <div className="min-h-screen bg-[#FAF8F5]">
+      {/* ── Editorial Hero ─────────────────────────────────────────────── */}
+      <div className="bg-[#0E0F12] pt-32 pb-16 sm:pb-20 px-6 sm:px-8 border-b border-white/10 relative overflow-hidden">
+        <div className="absolute inset-0 opacity-15 pointer-events-none">
+          <img
+            src="https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=2000&q=80"
+            alt=""
+            className="w-full h-full object-cover"
+          />
+        </div>
+        <div className="relative z-10 max-w-7xl mx-auto">
+          <span className="text-[10px] sm:text-[11px] font-semibold tracking-[0.25em] uppercase text-[#DFBF7A] mb-3 block">
+            The Cultural Calendar
+          </span>
+          <h1 className="font-serif text-4xl sm:text-6xl font-light text-white leading-tight">
+            Curated Gatherings &amp; Festivals
+          </h1>
+          <p className="text-white/60 text-sm sm:text-base font-light mt-3 max-w-2xl leading-relaxed">
+            Experience the rich heritage of Nepal through symphonic concerts, culinary galas, traditional arts, and vibrant community festivals.
+          </p>
+          {total > 0 && (
+            <p className="text-[#C5A059] text-xs uppercase tracking-widest mt-4 font-medium">
+              {total} {total === 1 ? 'Upcoming Event' : 'Upcoming Celebrations Scheduled'}
+            </p>
+          )}
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-6 py-10">
-        {/* Category filters */}
-        <div className="flex flex-wrap gap-2 mb-8">
+      {/* ── Content & Categories ─────────────────────────────────────────── */}
+      <div className="max-w-7xl mx-auto px-6 sm:px-8 py-12 sm:py-16">
+        {/* Category Filters */}
+        <div className="flex flex-wrap items-center gap-2 pb-8 mb-10 border-b border-[#E6E1D8]">
           {CATS.map((c) => (
-            <button key={c} onClick={() => { setCat(c); setPage(1); }}
-              className={`px-4 py-1.5 rounded-full text-sm font-medium border transition-all ${
+            <button
+              key={c}
+              onClick={() => { setCat(c); setPage(1); }}
+              className={`px-4 py-2 text-xs uppercase tracking-[0.14em] font-medium transition-all duration-200 rounded-[2px] border ${
                 cat === c
-                  ? 'bg-stone-900 text-amber-400 border-stone-900'
-                  : 'bg-white text-stone-500 border-stone-200 hover:border-stone-400'
-              }`}>
-              {c}
+                  ? 'bg-[#0E0F12] text-[#C5A059] border-[#0E0F12]'
+                  : 'bg-white text-stone-600 border-[#E6E1D8] hover:border-[#181716] hover:text-[#181716]'
+              }`}
+            >
+              {c === 'All' ? 'All Gatherings' : c}
             </button>
           ))}
         </div>
 
+        {/* Events Grid */}
         {loading ? (
-          <SectionSkeleton count={5} variant="event" />
+          <SectionSkeleton count={6} variant="event" />
         ) : events.length === 0 ? (
-          <div className="text-center py-20 text-stone-400">
-            <p className="text-4xl mb-4">🎟</p>
-            <p className="font-serif text-lg">No events found</p>
-            <p className="text-sm mt-1">Check back soon</p>
+          <div className="text-center py-24 bg-white border border-[#E6E1D8] rounded-[2px]">
+            <p className="font-serif text-3xl text-stone-400 font-light mb-2">No celebrations found in this genre</p>
+            <p className="text-xs text-stone-500 font-light mb-6">Check back soon for newly published seasonal calendar dates</p>
+            <button
+              onClick={() => { setCat('All'); setPage(1); }}
+              className="btn-resort-outline"
+            >
+              View All Events
+            </button>
           </div>
         ) : (
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
             {events.map((e, i) => (
-              <motion.div key={e.id} className="h-full" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
+              <motion.div
+                key={e.id}
+                className="h-full"
+                initial={{ opacity: 0, y: 15 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.04, duration: 0.5 }}
+              >
                 <EventCard event={e} />
               </motion.div>
             ))}
           </div>
         )}
 
+        {/* Pagination */}
         {pages > 1 && (
-          <div className="flex justify-center gap-2 mt-10">
-            <button disabled={page === 1} onClick={() => setPage(p => p - 1)}
-              className="px-4 py-2 rounded-lg border text-sm disabled:opacity-40 hover:bg-stone-50">← Prev</button>
+          <div className="flex justify-center items-center gap-2 mt-16 pt-8 border-t border-[#E6E1D8]">
+            <button
+              disabled={page === 1}
+              onClick={() => setPage((p) => p - 1)}
+              className="px-4 py-2 border border-[#E6E1D8] text-xs uppercase tracking-wider text-stone-600 disabled:opacity-30 hover:border-[#181716] transition-colors rounded-[2px] bg-white"
+            >
+              ← Prev
+            </button>
             {Array.from({ length: pages }, (_, i) => i + 1).map((p) => (
-              <button key={p} onClick={() => setPage(p)}
-                className={`w-9 h-9 rounded-lg text-sm font-medium ${p === page ? 'bg-stone-900 text-amber-400' : 'border hover:bg-stone-50'}`}>
+              <button
+                key={p}
+                onClick={() => setPage(p)}
+                className={`w-9 h-9 text-xs font-serif transition-colors rounded-[2px] ${
+                  p === page
+                    ? 'bg-[#0E0F12] text-[#C5A059] font-bold'
+                    : 'bg-white border border-[#E6E1D8] text-stone-700 hover:border-stone-400'
+                }`}
+              >
                 {p}
               </button>
             ))}
-            <button disabled={page === pages} onClick={() => setPage(p => p + 1)}
-              className="px-4 py-2 rounded-lg border text-sm disabled:opacity-40 hover:bg-stone-50">Next →</button>
+            <button
+              disabled={page === pages}
+              onClick={() => setPage((p) => p + 1)}
+              className="px-4 py-2 border border-[#E6E1D8] text-xs uppercase tracking-wider text-stone-600 disabled:opacity-30 hover:border-[#181716] transition-colors rounded-[2px] bg-white"
+            >
+              Next →
+            </button>
           </div>
         )}
       </div>
-    </>
+    </div>
   );
 }

@@ -16,6 +16,7 @@ uvicorn app.main:app --reload     # http://localhost:8000/api/docs
 # Frontend
 cd frontend
 npm install
+djnfasdklfnalsdflsdf
 cp .env.local.example .env.local
 npm run dev                        # http://localhost:3000
 ```

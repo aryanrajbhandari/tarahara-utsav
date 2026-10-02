@@ -26,52 +26,42 @@ export default function ConfirmDialog({
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
           {/* Backdrop Overlay */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-stone-950/40 backdrop-blur-sm"
+            className="fixed inset-0 bg-black/60 backdrop-blur-[2px]"
           />
 
           {/* Modal Container */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 10 }}
+            initial={{ opacity: 0, scale: 0.97, y: 8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 10 }}
-            transition={{ type: 'spring', duration: 0.3 }}
-            className="bg-white rounded-3xl border border-stone-200 shadow-2xl p-6 w-full max-w-md relative z-10 overflow-hidden"
+            exit={{ opacity: 0, scale: 0.97, y: 8 }}
+            transition={{ duration: 0.25 }}
+            className="bg-[#FAF8F5] rounded-[2px] border border-[#E6E1D8] shadow-2xl p-6 sm:p-8 w-full max-w-md relative z-10"
           >
-            {/* Destructive / Alert Glow */}
-            <div className={`absolute -top-24 -left-24 w-48 h-48 rounded-full blur-3xl pointer-events-none ${
-              isDestructive ? 'bg-red-500/5' : 'bg-amber-500/5'
-            }`} />
-
-            {/* Icon Block */}
-            <div className="flex items-center space-x-4 mb-4">
-              <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-lg ${
-                isDestructive ? 'bg-red-550/10 text-red-600 border border-red-100' : 'bg-amber-50 text-amber-600 border border-amber-100'
-              }`}>
-                {isDestructive ? '⚠️' : '❓'}
-              </div>
-              <h3 className="font-serif text-xl font-light text-stone-900 tracking-wide">
+            <div className="flex items-center gap-3 mb-3">
+              <span className={`text-lg ${isDestructive ? 'text-[#8A1F2D]' : 'text-[#C5A059]'}`}>
+                {isDestructive ? '⚠' : '✦'}
+              </span>
+              <h3 className="font-serif text-2xl font-light text-[#181716]">
                 {title}
               </h3>
             </div>
 
-            {/* Message Body */}
-            <p className="text-stone-500 text-sm leading-relaxed mb-6">
+            <p className="text-stone-600 text-xs sm:text-sm font-light leading-relaxed mb-6">
               {message}
             </p>
 
-            {/* Action Buttons */}
-            <div className="flex items-center justify-end space-x-3">
+            <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#E6E1D8]">
               <button
                 type="button"
                 onClick={onClose}
-                className="border border-stone-200 text-stone-600 text-xs font-medium py-2 px-4 rounded-xl hover:bg-stone-50 transition-all"
+                className="btn-resort-outline py-2.5 px-5 text-[10px]"
               >
                 {cancelText}
               </button>
@@ -81,10 +71,10 @@ export default function ConfirmDialog({
                   onConfirm();
                   onClose();
                 }}
-                className={`text-xs font-semibold py-2 px-4 rounded-xl transition-all shadow-sm ${
+                className={`py-2.5 px-6 text-[10px] font-semibold uppercase tracking-[0.14em] rounded-[2px] transition-colors ${
                   isDestructive
-                    ? 'bg-red-600 hover:bg-red-700 text-white'
-                    : 'bg-stone-900 hover:bg-amber-400 hover:text-stone-900 text-amber-400 border border-stone-900'
+                    ? 'bg-[#8A1F2D] hover:bg-[#6B1420] text-white'
+                    : 'bg-[#0E0F12] hover:bg-[#23252B] text-[#C5A059]'
                 }`}
               >
                 {confirmText}

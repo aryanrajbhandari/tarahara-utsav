@@ -9,11 +9,11 @@ import { authApi } from '@/lib/api';
 import { useAuthStore } from '@/lib/stores';
 
 export default function LoginPage() {
-  const router     = useRouter();
-  const { login }  = useAuthStore();
-  const [email,    setEmail]    = useState('');
+  const router = useRouter();
+  const { login } = useAuthStore();
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [loading,  setLoading]  = useState(false);
+  const [loading, setLoading] = useState(false);
   const [unverified, setUnverified] = useState(false);
   const [resending, setResending] = useState(false);
 
@@ -37,7 +37,7 @@ export default function LoginPage() {
     try {
       const { data } = await authApi.login({ email, password });
       login(data.user, data.access_token, data.refresh_token);
-      toast.success('Welcome back!');
+      toast.success('Welcome back to Tarahara Utsav!');
       router.push(data.user.role === 'admin' ? '/admin' : '/');
     } catch (err: any) {
       const detail = err?.response?.data?.detail ?? '';
@@ -54,29 +54,38 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-stone-900 flex items-center justify-center px-4">
+    <div className="min-h-screen bg-[#0E0F12] flex items-center justify-center px-6 py-28 relative overflow-hidden">
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_20%,rgba(197,160,89,0.08)_0%,transparent_70%)] pointer-events-none" />
+
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-white rounded-3xl p-8 w-full max-w-md shadow-2xl"
+        transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+        className="bg-[#FAF8F5] border border-[#E6E1D8] p-8 sm:p-12 w-full max-w-md shadow-2xl rounded-[2px] relative z-10"
       >
         <div className="text-center mb-8">
-          <p className="font-serif text-3xl font-light mb-1">Welcome back</p>
-          <p className="text-sm text-stone-500">Sign in to your TaraHarAutsav account</p>
+          <span className="text-[10px] uppercase tracking-[0.25em] font-medium text-[#A07840] block mb-2">
+            Privilege Access
+          </span>
+          <h1 className="font-serif text-3xl font-light text-[#181716] mb-2">
+            Guest Sign In
+          </h1>
+          <p className="text-xs text-stone-500 font-light leading-relaxed">
+            Access your confirmed suite stays, digital passes, and boutique privileges.
+          </p>
         </div>
 
         {unverified && (
-          <div className="mb-4 p-4 bg-amber-50 border border-amber-200 rounded-2xl text-sm">
-            <p className="font-semibold text-amber-800 mb-1">📬 Email not verified</p>
-            <p className="text-amber-700 text-xs leading-relaxed mb-3">
-              Please check your inbox for a verification link we sent to <strong>{email}</strong>.
-              Check your spam folder if you can't find it.
+          <div className="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-[2px] text-xs">
+            <p className="font-semibold text-amber-900 mb-1">📬 Email Verification Required</p>
+            <p className="text-amber-800 leading-relaxed mb-3">
+              Please inspect your inbox for the verification link sent to <strong>{email}</strong>.
             </p>
             <button
               type="button"
               onClick={handleResend}
               disabled={resending}
-              className="text-xs font-semibold bg-stone-900 text-amber-400 px-3 py-1.5 rounded-lg hover:bg-amber-400 hover:text-stone-900 transition-all disabled:opacity-50"
+              className="text-[10px] font-semibold uppercase tracking-wider bg-[#0E0F12] text-[#C5A059] px-3 py-1.5 rounded-[1px] hover:bg-[#8A1F2D] hover:text-white transition-colors"
             >
               {resending ? 'Sending…' : 'Resend Verification Link →'}
             </button>
@@ -85,40 +94,51 @@ export default function LoginPage() {
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wide text-stone-500 mb-1.5">Email</label>
+            <label className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-[#726D64] mb-1.5">
+              Email Address
+            </label>
             <input
-              type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
-              className="w-full border border-stone-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 transition"
-              placeholder="you@example.com"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full border border-[#E6E1D8] rounded-[2px] px-4 py-3 text-xs text-[#181716] outline-none focus:border-[#C5A059] bg-white transition"
+              placeholder="guest@example.com"
             />
           </div>
+
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wide text-stone-500 mb-1.5">Password</label>
+            <div className="flex justify-between items-center mb-1.5">
+              <label className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-[#726D64]">
+                Password
+              </label>
+              <Link href="/forgot-password" className="text-[10px] text-[#8A1F2D] hover:underline uppercase tracking-wider font-medium">
+                Forgot?
+              </Link>
+            </div>
             <input
-              type="password" required value={password} onChange={(e) => setPassword(e.target.value)}
-              className="w-full border border-stone-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 transition"
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full border border-[#E6E1D8] rounded-[2px] px-4 py-3 text-xs text-[#181716] outline-none focus:border-[#C5A059] bg-white transition"
               placeholder="••••••••"
             />
           </div>
 
-          <div className="flex justify-end">
-            <Link href="/forgot-password" className="text-xs text-amber-600 hover:underline">
-              Forgot password?
-            </Link>
-          </div>
-
           <button
-            type="submit" disabled={loading}
-            className="w-full bg-stone-900 text-amber-400 font-semibold py-3.5 rounded-xl border border-amber-400/20 hover:bg-amber-400 hover:text-stone-900 transition-all disabled:opacity-50"
+            type="submit"
+            disabled={loading}
+            className="w-full btn-resort-primary py-3.5 text-xs text-center disabled:opacity-50"
           >
-            {loading ? 'Signing in…' : 'Sign in'}
+            {loading ? 'Authenticating…' : 'Sign In to Portal →'}
           </button>
         </form>
 
-        <p className="text-center text-sm text-stone-500 mt-6">
-          No account?{' '}
-          <Link href="/register" className="text-amber-600 font-medium hover:underline">
-            Create one
+        <p className="text-center text-xs text-stone-500 font-light mt-8 pt-6 border-t border-[#E6E1D8]">
+          New to Tarahara Utsav?{' '}
+          <Link href="/register" className="text-[#8A1F2D] font-medium hover:underline">
+            Create an account
           </Link>
         </p>
       </motion.div>

@@ -1,62 +1,95 @@
 'use client';
-// ── HotelCard ─────────────────────────────────────────────────────────────────
+
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import type { Hotel } from '@/types';
 
 export default function HotelCard({ hotel }: { hotel: Hotel }) {
-  const gradients: Record<string, string> = {
-    Luxury:   'from-emerald-900 to-emerald-700',
-    Boutique: 'from-violet-900 to-violet-700',
-    Resort:   'from-amber-900  to-amber-700',
-    Villa:    'from-blue-900   to-blue-700',
-  };
-  const gradient = gradients[hotel.type] ?? 'from-stone-800 to-stone-600';
+  const minPrice = hotel.rooms?.[0]?.base_price;
+  const maxGuests = hotel.rooms?.[0]?.max_guests || 250;
+  const location = `${hotel.address?.city ?? 'Tarahara'}, ${hotel.address?.country ?? 'Nepal'}`;
+
+  // Map venue type or fallback
+  const venueType = hotel.type === 'Resort' ? 'Resort Venue' : hotel.type === 'Villa' ? 'Open Lawn & Hall' : 'Party Palace';
 
   return (
-    <Link href={`/hotels/${hotel.slug}`}>
-      <motion.article
-        whileHover={{ y: -4, boxShadow: '0 20px 40px rgba(0,0,0,0.12)' }}
-        transition={{ type: 'spring', stiffness: 300, damping: 20 }}
-        className="bg-white border border-stone-200 rounded-2xl overflow-hidden cursor-pointer group"
-      >
-        {/* Image / cover */}
-        <div className={`h-28 sm:h-48 bg-gradient-to-br ${gradient} flex items-center justify-center relative`}>
-          {hotel.cover_image
-            ? <img src={hotel.cover_image} alt={hotel.name} className="w-full h-full object-cover" />
-            : <span className="text-3xl sm:text-5xl opacity-70">🏨</span>
-          }
-          {hotel.is_featured && (
-            <span className="absolute top-2 left-2 sm:top-3 sm:left-3 bg-amber-400 text-stone-900 text-[8px] sm:text-[10px] font-bold px-1.5 py-0.5 sm:px-2.5 sm:py-1 rounded-full tracking-wide">
-              FEATURED
-            </span>
+    <Link href={`/hotels/${hotel.slug}`} className="block h-full group">
+      <article className="bg-white border border-[#E6E1D8] hover:border-[#C5A059]/70 transition-all duration-300 rounded-[2px] overflow-hidden flex flex-col h-full shadow-[0_4px_20px_rgba(0,0,0,0.03)] hover:shadow-[0_15px_30px_rgba(0,0,0,0.08)]">
+        {/* Predictable Venue Photography Container */}
+        <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#181716]">
+          {hotel.cover_image ? (
+            <motion.img
+              src={hotel.cover_image}
+              alt={hotel.name}
+              className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+            />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center bg-stone-900 text-white/30 text-3xl font-serif">
+              🏛
+            </div>
           )}
-          <span className="absolute top-2 right-2 sm:top-3 sm:right-3 bg-black/50 text-white text-[8px] sm:text-[10px] font-semibold px-1.5 py-0.5 sm:px-2.5 sm:py-1 rounded-full">
-            {hotel.type}
-          </span>
+
+          {/* Venue Category Badges */}
+          <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
+            <span className="bg-[#8A1F2D] text-white text-[9px] font-semibold tracking-[0.16em] uppercase px-2 py-0.5 rounded-[1px] shadow-sm">
+              Party Palace
+            </span>
+            {hotel.is_featured && (
+              <span className="bg-[#0E0F12]/80 backdrop-blur-sm text-[#C5A059] text-[9px] font-medium tracking-[0.12em] uppercase px-2 py-0.5 rounded-[1px] border border-white/10">
+                Featured Venue
+              </span>
+            )}
+          </div>
+
+          {/* Rating */}
+          {hotel.avg_rating > 0 && (
+            <div className="absolute bottom-2.5 right-3 text-white text-[11px] font-medium flex items-center gap-1 drop-shadow-sm bg-black/40 px-2 py-0.5 rounded-[1px]">
+              <span className="text-[#C5A059]">★</span>
+              <span>{hotel.avg_rating.toFixed(1)}</span>
+              <span className="text-white/60 text-[10px]">({hotel.review_count})</span>
+            </div>
+          )}
         </div>
 
-        {/* Body */}
-        <div className="p-2.5 sm:p-4">
-          <p className="text-[8px] sm:text-[10px] font-semibold tracking-[1px] sm:tracking-[1.5px] uppercase text-amber-600 mb-0.5 sm:mb-1">{hotel.type}</p>
-          <h3 className="font-serif text-sm sm:text-lg font-normal leading-tight mb-1 group-hover:text-amber-700 transition-colors truncate">
-            {hotel.name}
-          </h3>
-          <p className="text-[10px] sm:text-[12px] text-stone-500 flex items-center gap-0.5 sm:gap-1 mb-2 sm:mb-3 truncate">
-            <span>📍</span>{hotel.address?.city ?? 'Tarahara'}, {hotel.address?.country ?? 'Nepal'}
-          </p>
-          <div className="flex justify-between items-center pt-2 sm:pt-3 border-t border-stone-100">
+        {/* Content Section */}
+        <div className="p-4 sm:p-5 flex flex-col justify-between flex-1 bg-white">
+          <div>
+            <div className="flex items-center justify-between text-[10px] tracking-[0.2em] uppercase text-[#A07840] font-medium mb-1">
+              <span>{venueType}</span>
+              <span className="text-stone-400 font-sans tracking-normal">
+                Capacity: {maxGuests}+ Guests
+              </span>
+            </div>
+
+            <h3 className="font-serif text-lg sm:text-xl font-normal text-[#181716] group-hover:text-[#8A1F2D] transition-colors duration-200 line-clamp-1 mb-1.5">
+              {hotel.name}
+            </h3>
+
+            <p className="text-xs text-stone-500 font-light flex items-center gap-1 mb-3 line-clamp-1">
+              <span className="text-stone-400">📍</span>
+              {location}
+            </p>
+          </div>
+
+          {/* Price & Action */}
+          <div className="pt-3 border-t border-[#F0ECE4] flex items-baseline justify-between mt-auto">
             <div>
-              <span className="text-sm sm:text-lg font-semibold">Rs. {hotel.rooms?.[0]?.base_price ?? '—'}</span>
-              <span className="text-[9px] sm:text-xs text-stone-400 ml-0.5 sm:ml-1">/night</span>
+              <span className="text-[10px] text-stone-400 uppercase tracking-wider block font-light">Rate From</span>
+              <div className="flex items-baseline gap-1">
+                <span className="font-serif text-base sm:text-lg font-medium text-[#181716]">
+                  {minPrice ? `NPR ${minPrice.toLocaleString()}` : 'Contact for Quote'}
+                </span>
+                <span className="text-[10px] text-stone-400 font-light">/ event</span>
+              </div>
             </div>
-            <div className="text-right">
-              <p className="text-amber-400 text-[10px] sm:text-sm">{'★'.repeat(Math.floor(hotel.avg_rating || 4))}</p>
-              <p className="text-[8px] sm:text-[11px] text-stone-400">{hotel.avg_rating} · {hotel.review_count} revs</p>
-            </div>
+
+            <span className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[#8A1F2D] group-hover:translate-x-1 transition-transform duration-200 flex items-center gap-1">
+              <span>View Venue</span>
+              <span>→</span>
+            </span>
           </div>
         </div>
-      </motion.article>
+      </article>
     </Link>
   );
 }
