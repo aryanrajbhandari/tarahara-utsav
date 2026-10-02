@@ -11,3 +11,6 @@ __pycache__
 tests/
 pytest.ini
 *.log
+*.pfx
+*.p12
+*.pem

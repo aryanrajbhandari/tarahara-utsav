@@ -1,9 +1,16 @@
-from pydantic_settings import BaseSettings
-from pydantic import AnyHttpUrl, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import AnyHttpUrl, model_validator, field_validator
 from typing import List
 
 
 class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=(".env", "backend/.env"),
+        env_file_encoding="utf-8",
+        case_sensitive=True,
+        extra="ignore",
+    )
+
     # ── App ─────────────────────────────────────
     APP_NAME: str = "TaraHarAutsav"
     ENV: str = "development"
@@ -22,8 +29,22 @@ class Settings(BaseSettings):
 
     # ── CORS ─────────────────────────────────────
     ALLOWED_ORIGINS: List[str] = ["http://localhost:3000"]
-    ALLOWED_HOSTS: List[str] = ["localhost", "127.0.0.1"]
+    ALLOWED_HOSTS: List[str] = ["localhost", "127.0.0.1", "*.onrender.com"]
     TRUST_PROXY_HEADERS: bool = True
+
+    @field_validator("ALLOWED_ORIGINS", "ALLOWED_HOSTS", mode="before")
+    @classmethod
+    def parse_str_or_list(cls, v):
+        if isinstance(v, str):
+            v = v.strip()
+            if v.startswith("[") and v.endswith("]"):
+                import json
+                try:
+                    return json.loads(v)
+                except Exception:
+                    pass
+            return [x.strip() for x in v.split(",") if x.strip()]
+        return v
 
     # ── Email (Brevo / Resend) ──────────────────────────
     BREVO_API_KEY: str = ""
@@ -62,11 +83,6 @@ class Settings(BaseSettings):
             if self.JWT_SECRET == default_jwt or len(self.JWT_SECRET) < 32:
                 raise ValueError("JWT_SECRET must be a secure random string (at least 32 characters) in production")
         return self
-
-    class Config:
-        env_file = (".env", "backend/.env")
-        env_file_encoding = "utf-8"
-        case_sensitive = True
 
 
 settings = Settings()

@@ -1,0 +1,33 @@
+services:
+  - type: web
+    name: tarahara-utsav-backend
+    runtime: python
+    plan: free
+    region: oregon
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 2
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.4
+      - key: ENV
+        value: production
+      - key: DEBUG
+        value: "false"
+      - key: APP_NAME
+        value: TaraHarAutsav
+      - key: DB_NAME
+        value: taraharautsav
+      - key: MONGODB_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ALLOWED_ORIGINS
+        value: http://localhost:3000,https://taraharautsav.vercel.app
+      - key: ALLOWED_HOSTS
+        value: localhost,127.0.0.1,*.onrender.com
+      - key: TRUST_PROXY_HEADERS
+        value: "True"
