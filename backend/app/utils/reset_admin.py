@@ -1,5 +1,6 @@
 import asyncio
 import os
+import secrets
 from app.database.connection import connect_db
 from app.models import User
 from app.auth.jwt import hash_password
@@ -9,7 +10,12 @@ async def main():
     await connect_db()
     
     admin_email = os.getenv("ADMIN_EMAIL", "admin@taraharautsav.com")
-    admin_pass = os.getenv("ADMIN_SEED_PASSWORD", "Admin@1234")
+    admin_pass = os.getenv("ADMIN_SEED_PASSWORD")
+    is_generated = False
+    if not admin_pass:
+        admin_pass = secrets.token_urlsafe(16)
+        is_generated = True
+
     user = await User.find_one(User.email == admin_email)
     
     if not user:
@@ -34,6 +40,10 @@ async def main():
         user.is_verified = True
         await user.save()
         print("Admin password reset successfully!")
+
+    if is_generated:
+        print(f"\n[SECURITY NOTICE] Generated temporary password for {admin_email}: {admin_pass}")
+        print("Please record this password or set ADMIN_SEED_PASSWORD in your environment.\n")
 
 if __name__ == "__main__":
     asyncio.run(main())

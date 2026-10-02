@@ -55,6 +55,8 @@ This repository is ready for deployment on [Render](https://render.com) as a **W
 | `CLOUDINARY_CLOUD_NAME`| *(optional)* | Media storage cloud name |
 | `CLOUDINARY_API_KEY` | *(optional)* | Media storage API key |
 | `CLOUDINARY_API_SECRET`| *(optional)* | Media storage API secret |
+| `ADMIN_EMAIL` | *(optional)* `admin@taraharautsav.com` | Initial admin account email for seeding |
+| `ADMIN_SEED_PASSWORD` | *(optional)* | Initial admin account password for seeding |
 
 5. Click **Create Web Service**.
 

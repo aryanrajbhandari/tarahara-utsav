@@ -7,6 +7,7 @@ import asyncio
 import os
 import sys
 import io
+import secrets
 from datetime import datetime, timedelta, timezone
 from app.database.connection import connect_db
 from app.models.user import User, UserRole
@@ -23,9 +24,15 @@ if sys.stdout.encoding != 'utf-8':
 
 
 # -- Admin user ----------------------------------------------------------------
+_raw_admin_password = os.getenv("ADMIN_SEED_PASSWORD")
+_admin_pass_is_generated = False
+if not _raw_admin_password:
+    _raw_admin_password = secrets.token_urlsafe(16)
+    _admin_pass_is_generated = True
+
 ADMIN = {
     "email":            os.getenv("ADMIN_EMAIL", "admin@taraharautsav.com"),
-    "hashed_password":  hash_password(os.getenv("ADMIN_SEED_PASSWORD", "Admin@1234")),
+    "hashed_password":  hash_password(_raw_admin_password),
     "first_name":       "Platform",
     "last_name":        "Admin",
     "role":             UserRole.admin,
@@ -102,7 +109,12 @@ async def seed_admin():
         print(f"  [skip] Admin already exists: {ADMIN['email']}")
         return
     await User(**ADMIN).insert()
-    print(f"  [ok] Admin created: {ADMIN['email']} / Admin@1234")
+    print(f"  [ok] Admin created: {ADMIN['email']}")
+    if _admin_pass_is_generated:
+        print(f"  [NOTICE] Generated admin password: {_raw_admin_password}")
+        print("  Please record this password or configure ADMIN_SEED_PASSWORD in your environment.")
+    else:
+        print("  [ok] Admin configured using ADMIN_SEED_PASSWORD from environment.")
 
 
 async def seed_hotels():

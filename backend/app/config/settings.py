@@ -1,5 +1,6 @@
+import secrets
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from pydantic import AnyHttpUrl, model_validator, field_validator
+from pydantic import AnyHttpUrl, model_validator, field_validator, Field
 from typing import List, Union
 
 
@@ -15,14 +16,14 @@ class Settings(BaseSettings):
     APP_NAME: str = "TaraHarAutsav"
     ENV: str = "development"
     DEBUG: bool = False
-    SECRET_KEY: str = "51b32d29e7cc44238e833446c6fa3ee9713c7bb61ad3e0c034b7f8e3f9468903"
+    SECRET_KEY: str = Field(default_factory=lambda: secrets.token_hex(32))
 
     # ── MongoDB ──────────────────────────────────
     MONGODB_URL: str = "mongodb://localhost:27017/taraharautsav"
     DB_NAME: str = "taraharautsav"
 
     # ── JWT ──────────────────────────────────────
-    JWT_SECRET: str = "b6540c7490b4d4554b4c4059d9a1f267a14e9f7ea510cb1050e82c5a085b3bc7"
+    JWT_SECRET: str = Field(default_factory=lambda: secrets.token_hex(32))
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
@@ -76,11 +77,9 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def validate_production_settings(self) -> "Settings":
         if self.ENV == "production":
-            default_secret = "51b32d29e7cc44238e833446c6fa3ee9713c7bb61ad3e0c034b7f8e3f9468903"
-            default_jwt = "b6540c7490b4d4554b4c4059d9a1f267a14e9f7ea510cb1050e82c5a085b3bc7"
-            if self.SECRET_KEY == default_secret or len(self.SECRET_KEY) < 32:
+            if not self.SECRET_KEY or len(self.SECRET_KEY) < 32:
                 raise ValueError("SECRET_KEY must be a secure random string (at least 32 characters) in production")
-            if self.JWT_SECRET == default_jwt or len(self.JWT_SECRET) < 32:
+            if not self.JWT_SECRET or len(self.JWT_SECRET) < 32:
                 raise ValueError("JWT_SECRET must be a secure random string (at least 32 characters) in production")
         return self
 

@@ -16,12 +16,11 @@ uvicorn app.main:app --reload     # http://localhost:8000/api/docs
 # Frontend
 cd frontend
 npm install
-djnfasdklfnalsdflsdf
 cp .env.local.example .env.local
 npm run dev                        # http://localhost:3000
 ```
 
-Default admin: admin@taraharautsav.com / Admin@1234
+Admin credentials: Set via ADMIN_EMAIL and ADMIN_SEED_PASSWORD environment variables (see backend/.env.example).
 
 ## Tech Stack
 - Frontend: Next.js 14, TypeScript, Tailwind CSS, Framer Motion
