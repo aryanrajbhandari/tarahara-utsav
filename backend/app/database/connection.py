@@ -20,7 +20,26 @@ client: AsyncIOMotorClient = None
 
 async def connect_db():
     global client
-    client = AsyncIOMotorClient(settings.MONGODB_URL)
+    if client is not None:
+        return client
+
+    client_kwargs = {
+        "maxPoolSize": settings.MONGODB_MAX_POOL_SIZE,
+        "minPoolSize": settings.MONGODB_MIN_POOL_SIZE,
+        "maxIdleTimeMS": settings.MONGODB_MAX_IDLE_TIME_MS,
+        "serverSelectionTimeoutMS": 5000,
+        "connectTimeoutMS": 5000,
+        "socketTimeoutMS": 15000,
+    }
+
+    # Use certifi CA certificates for MongoDB Atlas SSL/TLS on shared hosting
+    try:
+        import certifi
+        client_kwargs["tlsCAFile"] = certifi.where()
+    except ImportError:
+        pass
+
+    client = AsyncIOMotorClient(settings.MONGODB_URL, **client_kwargs)
     db = client[settings.DB_NAME]
     await init_beanie(
         database=db,
@@ -31,15 +50,19 @@ async def connect_db():
             AuditLog, AppConfig,
         ],
     )
-    logger.info(f"✓ Connected to MongoDB: {settings.DB_NAME}")
+    logger.info(f"✓ Connected to MongoDB: {settings.DB_NAME} (pool max={settings.MONGODB_MAX_POOL_SIZE})")
+    return client
 
 
 async def disconnect_db():
     global client
     if client:
         client.close()
+        client = None
         logger.info("✓ Disconnected from MongoDB")
 
 
 def get_db():
+    if client is None:
+        raise RuntimeError("Database client is not connected.")
     return client[settings.DB_NAME]

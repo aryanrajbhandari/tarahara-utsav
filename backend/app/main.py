@@ -28,11 +28,38 @@ from app.routes.reviews  import router as reviews_router
 from app.routes.upload   import router as upload_router
 from app.routes.voting   import router as voting_router
 
+from pathlib import Path
+from logging.handlers import RotatingFileHandler
+
 logger = logging.getLogger(__name__)
+
+# Configure file-based logging for cPanel / Phusion Passenger debugging
+BASE_DIR = Path(__file__).resolve().parent.parent
+LOG_FILE = BASE_DIR / "passenger_error.log"
+
+try:
+    file_handler = RotatingFileHandler(
+        str(LOG_FILE),
+        maxBytes=10 * 1024 * 1024,  # 10 MB limit
+        backupCount=3,
+        encoding="utf-8",
+    )
+    file_handler.setLevel(logging.INFO)
+    file_handler.setFormatter(
+        logging.Formatter("%(asctime)s [%(levelname)s] [pid:%(process)d] %(name)s: %(message)s")
+    )
+    root_logger = logging.getLogger()
+    if not any(isinstance(h, RotatingFileHandler) for h in root_logger.handlers):
+        root_logger.addHandler(file_handler)
+except Exception as log_err:
+    logger.warning("Could not initialize file-based log handler: %s", log_err)
 
 
 async def _inventory_expiry_loop():
-    """Periodically release inventory held by stale pending orders, bookings, and tickets."""
+    """Periodically release inventory held by stale pending orders, bookings, and tickets.
+    Note: On cPanel shared hosting, Passenger worker processes may be terminated when idle.
+    It is recommended to run periodic cleanups via cPanel Cron Jobs instead.
+    """
     from app.routes.orders import expire_stale_pending_orders
     from app.routes.bookings import expire_stale_pending_bookings
     from app.routes.tickets import expire_stale_pending_tickets
@@ -53,10 +80,14 @@ async def _inventory_expiry_loop():
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    """Lifespan context manager for standard ASGI servers (Uvicorn / pytest)."""
     await connect_db()
-    expiry_task = asyncio.create_task(_inventory_expiry_loop())
+    expiry_task = None
+    if settings.ENABLE_INVENTORY_EXPIRY_LOOP:
+        expiry_task = asyncio.create_task(_inventory_expiry_loop())
     yield
-    expiry_task.cancel()
+    if expiry_task and not expiry_task.done():
+        expiry_task.cancel()
     await disconnect_db()
 
 
@@ -76,15 +107,28 @@ async def invalid_object_id_handler(request: Request, exc: InvalidId):
         content={"detail": "Invalid Object ID format provided in the URL or payload"},
     )
 
+# ── Lazy DB Connection Middleware (For WSGI / a2wsgi environments) ───────────
+@app.middleware("http")
+async def ensure_db_connected(request: Request, call_next):
+    """Ensure MongoDB connection is open even when running under WSGI servers
+    (Phusion Passenger) where ASGI lifespan events are not executed."""
+    import app.database.connection as conn
+    if conn.client is None:
+        await connect_db()
+    return await call_next(request)
+
 # ── Middleware ──────────────────────────────────────────────────────────────
 app.add_middleware(
     CORSMiddleware,
     allow_origins     = settings.ALLOWED_ORIGINS,
+    allow_origin_regex= settings.ALLOWED_ORIGIN_REGEX,
     allow_credentials = True,
-    allow_methods     = ["*"],
+    allow_methods     = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers     = ["*"],
+    expose_headers    = ["*"],
 )
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.ALLOWED_HOSTS)
+if "*" not in settings.ALLOWED_HOSTS:
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.ALLOWED_HOSTS)
 app.add_middleware(RateLimitMiddleware)
 app.add_middleware(LoggingMiddleware)
 app.add_middleware(SecurityHeadersMiddleware)

@@ -31,3 +31,10 @@ services:
         value: localhost,127.0.0.1,*.onrender.com
       - key: TRUST_PROXY_HEADERS
         value: "True"
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+

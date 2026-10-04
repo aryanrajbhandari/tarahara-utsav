@@ -17,12 +17,16 @@ HOTEL_OWNER_CONTEXTS = {"hotel", "room"}
 router = APIRouter()
 
 # ── Cloudinary configuration ──────────────────────────────────────────────────
-cloudinary.config(
-    cloud_name  = settings.CLOUDINARY_CLOUD_NAME,
-    api_key     = settings.CLOUDINARY_API_KEY,
-    api_secret  = settings.CLOUDINARY_API_SECRET,
-    secure      = True,
-)
+if settings.CLOUDINARY_URL:
+    cloudinary.config(cloudinary_url=settings.CLOUDINARY_URL, secure=True)
+else:
+    cloudinary.config(
+        cloud_name  = settings.CLOUDINARY_CLOUD_NAME,
+        api_key     = settings.CLOUDINARY_API_KEY,
+        api_secret  = settings.CLOUDINARY_API_SECRET,
+        secure      = True,
+    )
+
 
 ALLOWED_TYPES      = {"image/jpeg", "image/png", "image/webp"}
 ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
@@ -79,6 +83,14 @@ async def _upload_to_cloudinary(file: UploadFile, folder: str, public_id: Option
     if not _is_valid_image_magic(contents):
         raise HTTPException(415, "Invalid image format or corrupted file content")
 
+    has_cloudinary = bool(settings.CLOUDINARY_URL or (settings.CLOUDINARY_CLOUD_NAME and settings.CLOUDINARY_API_KEY and settings.CLOUDINARY_API_SECRET))
+    if not has_cloudinary:
+        logging.getLogger(__name__).error("Cloudinary credentials are not configured in settings/env")
+        raise HTTPException(
+            500,
+            "Cloudinary credentials (CLOUDINARY_URL or CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET) are missing from the server environment."
+        )
+
     kwargs = {
         "folder":          folder,
         "resource_type":   "image",
@@ -88,9 +100,14 @@ async def _upload_to_cloudinary(file: UploadFile, folder: str, public_id: Option
     if public_id:
         kwargs["public_id"] = public_id
 
-    result = await asyncio.get_event_loop().run_in_executor(
-        None, lambda: cloudinary.uploader.upload(io.BytesIO(contents), **kwargs)
-    )
+    try:
+        result = await asyncio.get_event_loop().run_in_executor(
+            None, lambda: cloudinary.uploader.upload(io.BytesIO(contents), **kwargs)
+        )
+    except Exception as e:
+        logging.getLogger(__name__).error("Cloudinary upload failed: %s", e)
+        raise HTTPException(502, f"Cloudinary upload failed: {str(e)}")
+
     return {
         "url":       result["secure_url"],
         "public_id": result["public_id"],
@@ -142,11 +159,11 @@ async def upload_multiple(
     elif context not in ("avatar",) and user.role == UserRole.hotel_owner:
         raise HTTPException(403, "Hotel owners can only upload images for hotels or rooms")
     folder  = FOLDER_MAP.get(context, "krazynepal/misc")
-    results = []
     for f in files:
         _validate_file(f)
-        r = await _upload_to_cloudinary(f, folder)
-        results.append(r)
+
+    # Concurrently upload to prevent hitting cPanel 30-60s gateway timeouts
+    results = await asyncio.gather(*[_upload_to_cloudinary(f, folder) for f in files])
 
     await log_action(str(user.id), "upload_images", context, f"{len(results)} files", request)
     return {"message": f"{len(results)} images uploaded", "images": results}

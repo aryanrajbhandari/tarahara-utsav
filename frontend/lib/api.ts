@@ -279,6 +279,7 @@ export const adminApi = {
     return api.post('/upload/image', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
       params: { context },
+      timeout: 60_000,
     });
   },
 };

@@ -33,6 +33,7 @@ export default function RegisterPage() {
     try {
       const response = await api.post('/upload/public', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
+        timeout: 60_000,
       });
 
       if (!response.data?.url) throw new Error('Upload failed');
