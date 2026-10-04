@@ -393,14 +393,8 @@ export default function AdminPartyPalacesPage() {
           icon="🏛️"
           title="No Party Palaces Found"
           description={searchQuery ? 'Try adjusting your search query or filters.' : 'Get started by adding your first party palace or celebration venue.'}
-          action={
-            <button
-              onClick={openCreateModal}
-              className="mt-4 px-4 py-2 text-sm font-semibold text-white bg-amber-600 hover:bg-amber-700 rounded-xl transition"
-            >
-              Add First Palace
-            </button>
-          }
+          actionLabel="Add First Palace"
+          onAction={openCreateModal}
         />
       ) : (
         <div className="bg-white rounded-2xl border border-stone-200/80 shadow-sm overflow-hidden">
@@ -963,10 +957,10 @@ export default function AdminPartyPalacesPage() {
         isOpen={confirmOpen}
         title="Deactivate Party Palace"
         message={`Are you sure you want to deactivate "${palaceToDeactivate?.name}"? It will no longer appear on public celebration venue listings.`}
-        confirmLabel="Deactivate"
+        confirmText="Deactivate"
         isDestructive
         onConfirm={handleDeactivate}
-        onCancel={() => setConfirmOpen(false)}
+        onClose={() => setConfirmOpen(false)}
       />
     </div>
   );

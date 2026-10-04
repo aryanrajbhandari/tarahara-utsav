@@ -43,6 +43,8 @@ export interface PartyPalace {
   capacity: number;
   event_start_time?: string;
   event_end_time?: string;
+  check_in_time?: string;
+  check_out_time?: string;
   catering_policy?: string;
   policies?: Record<string, string>;
   is_active: boolean;

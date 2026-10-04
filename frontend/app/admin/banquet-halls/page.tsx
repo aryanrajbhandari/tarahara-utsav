@@ -343,15 +343,8 @@ function AdminBanquetHallsContent() {
           icon="🎪"
           title="No Banquet Halls Configured"
           description={`There are currently no celebration halls registered under ${currentPalace?.name || 'this party palace'}.`}
-          action={
-            <button
-              onClick={openCreateModal}
-              disabled={!selectedPalaceId}
-              className="mt-4 px-4 py-2 text-sm font-semibold text-white bg-amber-600 hover:bg-amber-700 rounded-xl transition"
-            >
-              Add First Hall
-            </button>
-          }
+          actionLabel={selectedPalaceId ? 'Add First Hall' : undefined}
+          onAction={selectedPalaceId ? openCreateModal : undefined}
         />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -751,10 +744,10 @@ function AdminBanquetHallsContent() {
         isOpen={confirmOpen}
         title="Deactivate Banquet Hall"
         message={`Are you sure you want to deactivate "${hallToDeactivate?.name}"? It will no longer be available for event bookings.`}
-        confirmLabel="Deactivate"
+        confirmText="Deactivate"
         isDestructive
         onConfirm={handleDeactivate}
-        onCancel={() => setConfirmOpen(false)}
+        onClose={() => setConfirmOpen(false)}
       />
     </div>
   );

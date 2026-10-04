@@ -209,8 +209,8 @@ export default function PartyPalaceDetailPage() {
               <span className="text-stone-400 text-xs font-light">({hotel.review_count || 0} Community Reviews)</span>
             </div>
             <div className="flex items-center gap-6 text-xs text-stone-500 font-light">
-              <span>Event Setup: <strong className="font-medium text-[#181716]">{hotel.check_in_time || '10:00 AM'}</strong></span>
-              <span>Event Wrap: <strong className="font-medium text-[#181716]">{hotel.check_out_time || '10:00 PM'}</strong></span>
+              <span>Event Setup: <strong className="font-medium text-[#181716]">{hotel.event_start_time || hotel.check_in_time || '10:00 AM'}</strong></span>
+              <span>Event Wrap: <strong className="font-medium text-[#181716]">{hotel.event_end_time || hotel.check_out_time || '10:00 PM'}</strong></span>
             </div>
           </div>
 
