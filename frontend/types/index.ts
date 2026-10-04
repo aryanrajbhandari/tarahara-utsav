@@ -232,3 +232,32 @@ export interface AdminDashboard {
   revenue_change_pct: number;
   booking_change_pct: number;
 }
+
+// ── Advertising & Sponsors ────────────────────────────────────────────────────
+export interface AdCampaign {
+  id?: string;
+  _id?: string;
+  title: string;
+  advertiser_name: string;
+  placement: 'palace_vendor' | 'palace_boost' | 'voting_sponsor' | 'event_hero' | 'ticket_voucher' | 'global_topbar' | string;
+  vendor_category?: 'photography' | 'bridal_makeup' | 'decoration' | 'music_dj' | 'catering_liquor' | 'jewelry_attire' | 'cake_bakery' | 'other' | string;
+  description?: string;
+  image_url: string;
+  mobile_image_url?: string;
+  badge_label?: string;
+  target_url?: string;
+  whatsapp_number?: string;
+  phone_number?: string;
+  discount_code?: string;
+  price_starting_from?: number;
+  start_date: string;
+  end_date: string;
+  is_active: boolean;
+  priority: number;
+  impressions_count: number;
+  clicks_count: number;
+  leads_count: number;
+  created_at?: string;
+  updated_at?: string;
+}
+

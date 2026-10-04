@@ -7,6 +7,7 @@ import { votingApi } from '@/lib/api';
 import { useAuthStore } from '@/lib/stores';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
+import VotingSponsorBanner from '@/components/ads/VotingSponsorBanner';
 
 export default function CampaignDetailPage() {
   const params = useParams();
@@ -124,6 +125,9 @@ export default function CampaignDetailPage() {
 
       {/* ── Contestants Gallery ──────────────────────────────────────────── */}
       <div className="max-w-7xl mx-auto px-6 sm:px-8 py-12 sm:py-16">
+        {/* Title Sponsor Banner */}
+        <VotingSponsorBanner />
+
         <div className="flex justify-between items-baseline pb-4 mb-8 border-b border-[#E6E1D8]">
           <h2 className="font-serif text-2xl sm:text-3xl font-light text-[#181716]">
             Official Nominees &amp; Contestants

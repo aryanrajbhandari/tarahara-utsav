@@ -23,6 +23,7 @@ const MENU = [
       { label: 'Voting',     href: '/admin/voting',     icon: '🏆' },
       { label: 'Products',   href: '/admin/products',   icon: '📦' },
       { label: 'Orders',     href: '/admin/orders',     icon: '🛍' },
+      { label: 'Ads & Sponsors', href: '/admin/ads',    icon: '📢' },
     ],
   },
   {

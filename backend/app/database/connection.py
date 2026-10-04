@@ -12,6 +12,7 @@ from app.models.review import Review
 from app.models.payment import Payment
 from app.models.voting import VotingCampaign, Contestant, VoteRecord
 from app.models.core import AuditLog, AppConfig
+from app.models.advertising import AdCampaign
 
 logger = logging.getLogger(__name__)
 
@@ -48,7 +49,7 @@ async def connect_db():
                 User, Hotel, Room, Booking,
                 Event, Ticket, Product, Order, Coupon,
                 Review, Payment, VotingCampaign, Contestant, VoteRecord,
-                AuditLog, AppConfig,
+                AuditLog, AppConfig, AdCampaign,
             ],
         )
         client = temp_client

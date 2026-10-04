@@ -7,6 +7,7 @@ import { hotelsApi } from '@/lib/api';
 import type { Hotel } from '@/types';
 import HotelCard from '@/components/hotels/HotelCard';
 import SectionSkeleton from '@/components/shared/SectionSkeleton';
+import PromotedVenueBanner from '@/components/ads/PromotedVenueBanner';
 import Link from 'next/link';
 
 const TYPES = ['All', 'Party Palace', 'Banquet Hall', 'Resort Venue', 'Open Lawn'];
@@ -133,6 +134,9 @@ function VenuesContent() {
 
       {/* ── Content & Filters ────────────────────────────────────────────── */}
       <div className="max-w-7xl mx-auto px-6 sm:px-8 py-12 sm:py-16">
+        {/* Promoted Party Palace Spotlight Banner */}
+        <PromotedVenueBanner />
+
         {/* Category Tabs & Sort */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-8 mb-10 border-b border-[#E6E1D8]">
           <div className="flex flex-wrap items-center gap-2">

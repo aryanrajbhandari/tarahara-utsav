@@ -42,6 +42,8 @@ FOLDER_MAP         = {
     "event":   "krazynepal/events",
     "product": "krazynepal/products",
     "avatar":  "krazynepal/avatars",
+    "ad":      "krazynepal/ads",
+    "vendor":  "krazynepal/vendors",
 }
 
 

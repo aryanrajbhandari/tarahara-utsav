@@ -1,0 +1,213 @@
+from fastapi import APIRouter, HTTPException, Depends, Query, Request
+from typing import Optional, List
+from datetime import datetime, timezone
+from pydantic import BaseModel, Field
+
+from app.models.advertising import AdCampaign, AdPlacement, VendorCategory
+from app.auth.dependencies import get_admin_user
+from app.models.user import User
+
+router = APIRouter()
+
+
+# ── Pydantic Request Schemas ──────────────────────────────────────────────────
+
+class CreateAdRequest(BaseModel):
+    title: str
+    advertiser_name: str
+    placement: str
+    vendor_category: Optional[str] = None
+    description: Optional[str] = None
+    image_url: str
+    mobile_image_url: Optional[str] = None
+    badge_label: str = "Featured Partner"
+    target_url: Optional[str] = None
+    whatsapp_number: Optional[str] = None
+    phone_number: Optional[str] = None
+    discount_code: Optional[str] = None
+    price_starting_from: Optional[float] = None
+    start_date: datetime
+    end_date: datetime
+    is_active: bool = True
+    priority: int = 1
+
+
+class UpdateAdRequest(BaseModel):
+    title: Optional[str] = None
+    advertiser_name: Optional[str] = None
+    placement: Optional[str] = None
+    vendor_category: Optional[str] = None
+    description: Optional[str] = None
+    image_url: Optional[str] = None
+    mobile_image_url: Optional[str] = None
+    badge_label: Optional[str] = None
+    target_url: Optional[str] = None
+    whatsapp_number: Optional[str] = None
+    phone_number: Optional[str] = None
+    discount_code: Optional[str] = None
+    price_starting_from: Optional[float] = None
+    start_date: Optional[datetime] = None
+    end_date: Optional[datetime] = None
+    is_active: Optional[bool] = None
+    priority: Optional[int] = None
+
+
+# ── Public Endpoints ──────────────────────────────────────────────────────────
+
+@router.get("", summary="Get active ads by placement and optional category")
+async def get_active_ads(
+    placement: Optional[str] = Query(None, description="palace_vendor, palace_boost, voting_sponsor, event_hero, ticket_voucher, global_topbar"),
+    category: Optional[str] = Query(None, description="Vendor category for palace_vendor"),
+    limit: int = Query(10, ge=1, le=50),
+):
+    now = datetime.now(timezone.utc)
+    query = (AdCampaign.is_active == True) & (AdCampaign.start_date <= now) & (AdCampaign.end_date >= now)
+
+    if placement:
+        query = query & (AdCampaign.placement == placement)
+    if category and category.lower() != "all":
+        query = query & (AdCampaign.vendor_category == category)
+
+    ads = await AdCampaign.find(query).sort("-priority", "-created_at").limit(limit).to_list()
+    return {"ads": ads}
+
+
+@router.post("/{ad_id}/impression", summary="Record ad impression view")
+async def record_impression(ad_id: str):
+    ad = await AdCampaign.get(ad_id)
+    if ad:
+        ad.impressions_count += 1
+        await ad.save()
+    return {"status": "ok"}
+
+
+@router.post("/{ad_id}/click", summary="Record ad click-through")
+async def record_click(ad_id: str):
+    ad = await AdCampaign.get(ad_id)
+    if ad:
+        ad.clicks_count += 1
+        await ad.save()
+        return {"status": "ok", "target_url": ad.target_url}
+    return {"status": "ok", "target_url": None}
+
+
+@router.post("/{ad_id}/lead", summary="Record direct contact lead (WhatsApp/call)")
+async def record_lead(ad_id: str):
+    ad = await AdCampaign.get(ad_id)
+    if ad:
+        ad.leads_count += 1
+        await ad.save()
+        return {
+            "status": "ok",
+            "whatsapp_number": ad.whatsapp_number,
+            "phone_number": ad.phone_number,
+        }
+    return {"status": "ok"}
+
+
+# ── Admin Endpoints ───────────────────────────────────────────────────────────
+
+@router.get("/admin/list", summary="List all ad campaigns (Admin)")
+async def list_admin_ads(
+    placement: Optional[str] = Query(None),
+    search: Optional[str] = Query(None),
+    page: int = Query(1, ge=1),
+    limit: int = Query(20, ge=1, le=100),
+    admin: User = Depends(get_admin_user),
+):
+    skip = (page - 1) * limit
+    criteria = {}
+
+    if placement and placement.lower() != "all":
+        criteria["placement"] = placement
+
+    if search:
+        criteria["$or"] = [
+            {"title": {"$regex": search, "$options": "i"}},
+            {"advertiser_name": {"$regex": search, "$options": "i"}},
+        ]
+
+    total = await AdCampaign.find(criteria).count()
+    ads = await AdCampaign.find(criteria).sort("-priority", "-created_at").skip(skip).limit(limit).to_list()
+
+    # Aggregate overall analytics
+    all_campaigns = await AdCampaign.find_all().to_list()
+    total_impressions = sum(a.impressions_count for a in all_campaigns)
+    total_clicks = sum(a.clicks_count for a in all_campaigns)
+    total_leads = sum(a.leads_count for a in all_campaigns)
+    active_count = sum(1 for a in all_campaigns if a.is_active)
+
+    return {
+        "ads": ads,
+        "total": total,
+        "page": page,
+        "pages": (total + limit - 1) // limit,
+        "analytics": {
+            "total_campaigns": len(all_campaigns),
+            "active_campaigns": active_count,
+            "total_impressions": total_impressions,
+            "total_clicks": total_clicks,
+            "total_leads": total_leads,
+        },
+    }
+
+
+@router.post("/admin/create", summary="Create ad campaign (Admin)")
+async def create_ad(
+    data: CreateAdRequest,
+    admin: User = Depends(get_admin_user),
+):
+    campaign = AdCampaign(
+        title=data.title,
+        advertiser_name=data.advertiser_name,
+        placement=data.placement,
+        vendor_category=data.vendor_category,
+        description=data.description,
+        image_url=data.image_url,
+        mobile_image_url=data.mobile_image_url,
+        badge_label=data.badge_label,
+        target_url=data.target_url,
+        whatsapp_number=data.whatsapp_number,
+        phone_number=data.phone_number,
+        discount_code=data.discount_code,
+        price_starting_from=data.price_starting_from,
+        start_date=data.start_date,
+        end_date=data.end_date,
+        is_active=data.is_active,
+        priority=data.priority,
+    )
+    await campaign.insert()
+    return {"message": "Ad campaign created successfully", "campaign": campaign}
+
+
+@router.patch("/admin/{ad_id}", summary="Update ad campaign (Admin)")
+async def update_ad(
+    ad_id: str,
+    data: UpdateAdRequest,
+    admin: User = Depends(get_admin_user),
+):
+    ad = await AdCampaign.get(ad_id)
+    if not ad:
+        raise HTTPException(404, "Ad campaign not found")
+
+    update_dict = {k: v for k, v in data.model_dump().items() if v is not None}
+    update_dict["updated_at"] = datetime.now(timezone.utc)
+
+    for field, val in update_dict.items():
+        setattr(ad, field, val)
+
+    await ad.save()
+    return {"message": "Ad campaign updated", "campaign": ad}
+
+
+@router.delete("/admin/{ad_id}", summary="Delete ad campaign (Admin)")
+async def delete_ad(
+    ad_id: str,
+    admin: User = Depends(get_admin_user),
+):
+    ad = await AdCampaign.get(ad_id)
+    if not ad:
+        raise HTTPException(404, "Ad campaign not found")
+
+    await ad.delete()
+    return {"message": "Ad campaign deleted successfully"}

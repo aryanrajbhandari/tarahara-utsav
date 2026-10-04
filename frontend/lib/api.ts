@@ -274,6 +274,11 @@ export const adminApi = {
   listUsers: (params?: Record<string, unknown>) => api.get('/admin/users', { params }),
   updateUser: (id: string, data: Record<string, unknown>) => api.patch(`/admin/users/${id}`, data),
   listReviews: (params?: Record<string, unknown>) => api.get('/admin/reviews', { params }),
+  // Advertising & Sponsors
+  listAds: (params?: Record<string, unknown>) => api.get('/ads/admin/list', { params }),
+  createAd: (data: unknown) => api.post('/ads/admin/create', data),
+  updateAd: (id: string, data: unknown) => api.patch(`/ads/admin/${id}`, data),
+  deleteAd: (id: string) => api.delete(`/ads/admin/${id}`),
   uploadImage: (file: File, context: string = 'hotel') => {
     const formData = new FormData();
     formData.append('file', file);
@@ -283,6 +288,14 @@ export const adminApi = {
       timeout: 60_000,
     });
   },
+};
+
+export const adsApi = {
+  list: (params?: { placement?: string; category?: string; limit?: number }) =>
+    api.get('/ads', { params }),
+  recordImpression: (id: string) => api.post(`/ads/${id}/impression`),
+  recordClick: (id: string) => api.post(`/ads/${id}/click`),
+  recordLead: (id: string) => api.post(`/ads/${id}/lead`),
 };
 
 export default api;

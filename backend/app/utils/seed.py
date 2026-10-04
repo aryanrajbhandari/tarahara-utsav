@@ -14,6 +14,7 @@ from app.models.user import User, UserRole
 from app.models.hotel import Hotel, Room
 from app.models.event import Event
 from app.models.ecommerce import Product
+from app.models.advertising import AdCampaign
 
 from app.auth.jwt import hash_password
 from app.utils.helpers import slugify
@@ -207,6 +208,79 @@ async def seed_products():
         print(f"  [ok] Product: {product.name}")
 
 
+async def seed_ads():
+    if await AdCampaign.find_all().count() > 0:
+        print("  [skip] Ad campaigns already seeded")
+        return
+    now = datetime.now(timezone.utc)
+    future = now + timedelta(days=90)
+    sample_ads = [
+        AdCampaign(
+            title="Shree Krishna Wedding Photography & Cinema",
+            advertiser_name="Shree Krishna Digital Studio",
+            placement="palace_vendor",
+            vendor_category="photography",
+            description="Cinematic 4K wedding films, candid photography, drone coverage, and pre-wedding shoots across Nepal.",
+            image_url="https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1000&q=80",
+            badge_label="Featured Partner",
+            whatsapp_number="9841234567",
+            phone_number="9841234567",
+            price_starting_from=25000,
+            discount_code="WEDDING10",
+            start_date=now - timedelta(days=1),
+            end_date=future,
+            is_active=True,
+            priority=10,
+        ),
+        AdCampaign(
+            title="Luxe Bridal Makeup & Mehndi Artistry",
+            advertiser_name="Luxe Beauty Studio & Academy",
+            placement="palace_vendor",
+            vendor_category="bridal_makeup",
+            description="HD & Airbrush bridal makeup, hair styling, traditional sari draping, and organic Rajasthani mehndi.",
+            image_url="https://images.unsplash.com/photo-1595476108010-b4d1f102b1b1?auto=format&fit=crop&w=1000&q=80",
+            badge_label="Top Rated",
+            whatsapp_number="9801234567",
+            price_starting_from=15000,
+            start_date=now - timedelta(days=1),
+            end_date=future,
+            is_active=True,
+            priority=8,
+        ),
+        AdCampaign(
+            title="Sitaram Grand Banquet & Celebration Lawn",
+            advertiser_name="Sitaram Hospitality Group",
+            placement="palace_boost",
+            description="Spacious AC banquet hall and open lush green lawn accommodating up to 1,500 guests with ample valet parking.",
+            image_url="https://images.unsplash.com/photo-1545232979-8bf68ee9b1af?auto=format&fit=crop&w=1000&q=80",
+            badge_label="Promoted Venue",
+            target_url="/hotels",
+            discount_code="BANQUET15",
+            start_date=now - timedelta(days=1),
+            end_date=future,
+            is_active=True,
+            priority=9,
+        ),
+        AdCampaign(
+            title="Celebration Moments Powered by Tuborg",
+            advertiser_name="Tuborg Nepal",
+            placement="voting_sponsor",
+            description="Official Celebration Partner for youth talent and cultural voting competitions across Nepal.",
+            image_url="https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1000&q=80",
+            badge_label="Official Title Sponsor",
+            target_url="https://krazynepal.vercel.app",
+            discount_code="TUBORG2026",
+            start_date=now - timedelta(days=1),
+            end_date=future,
+            is_active=True,
+            priority=10,
+        ),
+    ]
+    for a in sample_ads:
+        await a.insert()
+        print(f"  [ok] Ad: {a.title}")
+
+
 async def main():
     print("\n[SEED] KrazyNepal -- Seeding database...\n")
     await connect_db()
@@ -222,6 +296,9 @@ async def main():
 
     print("\n[*] Products")
     await seed_products()
+
+    print("\n[*] Ad Campaigns & Sponsors")
+    await seed_ads()
 
     print("\n[DONE] Seeding complete!\n")
 

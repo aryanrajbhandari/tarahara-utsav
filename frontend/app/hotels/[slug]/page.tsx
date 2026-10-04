@@ -9,6 +9,7 @@ import { useAuthStore } from '@/lib/stores';
 import type { Hotel, Room } from '@/types';
 import BookingForm from '@/components/booking/BookingForm';
 import ReviewSection from '@/components/shared/ReviewSection';
+import PartyPalaceVendors from '@/components/ads/PartyPalaceVendors';
 import Link from 'next/link';
 
 export default function PartyPalaceDetailPage() {
@@ -357,6 +358,11 @@ export default function PartyPalaceDetailPage() {
             booking={booking}
           />
         </div>
+      </div>
+
+      {/* ── Celebration & Wedding Vendor Showcase ─────────────────────── */}
+      <div className="max-w-7xl mx-auto px-6 sm:px-8 pb-16">
+        <PartyPalaceVendors venueName={hotel.name} />
       </div>
     </div>
   );
