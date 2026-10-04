@@ -39,11 +39,11 @@ async def get_admin_user(current_user: User = Depends(get_current_user)) -> User
 
 
 async def get_admin_or_owner_user(current_user: User = Depends(get_current_user)) -> User:
-    """Allows both Super Admin and Hotel Owner to pass through."""
-    if current_user.role not in (UserRole.admin, UserRole.hotel_owner):
+    """Allows both Super Admin and Palace Owner to pass through."""
+    if current_user.role not in (UserRole.admin, UserRole.palace_owner, UserRole.hotel_owner):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Admin or Hotel Owner access required",
+            detail="Admin or Palace Owner access required",
         )
     return current_user
 

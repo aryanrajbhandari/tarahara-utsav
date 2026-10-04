@@ -13,8 +13,11 @@ class BookingStatus(str, Enum):
 
 class Booking(Document):
     user_id: str
-    hotel_id: str
-    room_id: str
+    palace_id: Optional[str] = None
+    hall_id: Optional[str] = None
+    hotel_id: Optional[str] = None  # legacy alias
+    room_id: Optional[str] = None   # legacy alias
+    event_type: Optional[str] = None
     check_in: datetime
     check_out: datetime
     guests: int

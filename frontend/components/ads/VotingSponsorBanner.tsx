@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { adsApi } from '@/lib/api';
 import type { AdCampaign } from '@/types';
-import { ExternalLink, Award } from 'lucide-react';
+import { ExternalLink, Award } from '@/lib/icons';
 
 export default function VotingSponsorBanner() {
   const [sponsorAd, setSponsorAd] = useState<AdCampaign | null>(null);

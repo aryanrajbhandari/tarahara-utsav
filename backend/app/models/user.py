@@ -8,7 +8,8 @@ import pymongo
 class UserRole(str, Enum):
     customer = "customer"
     admin = "admin"
-    hotel_owner = "hotel_owner"
+    palace_owner = "palace_owner"
+    hotel_owner = "hotel_owner"  # legacy alias
 
 class User(Document):
     email: EmailStr

@@ -67,11 +67,11 @@ async def register(body: RegisterRequest, request: Request):
         raise HTTPException(status_code=400, detail="Cannot register as admin role")
 
     is_approved = True
-    if target_role == UserRole.hotel_owner:
+    if target_role in (UserRole.palace_owner, UserRole.hotel_owner):
         if not body.pan_doc_url or not body.nagarikta_doc_url:
             raise HTTPException(
                 status_code=400,
-                detail="Scanned PAN certificate photo and Nagarikta/NID photo are required for Hotel Owners."
+                detail="Scanned PAN certificate photo and Nagarikta/NID photo are required for Party Palace & Banquet Owners."
             )
         is_approved = False  # requires main admin approval
 

@@ -4,6 +4,7 @@
  */
 
 import axios, { AxiosInstance, AxiosRequestConfig, InternalAxiosRequestConfig } from 'axios';
+import type { AppConfig } from '@/types';
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
 
@@ -115,18 +116,19 @@ export const authApi = {
   verifyEmail: (token: string) => api.post('/auth/verify-email', { token }),
 };
 
-export const hotelsApi = {
-  getStatus: () => api.get<{ is_hotel_section_enabled: boolean }>('/hotels/status/enabled'),
-  list: (params?: Record<string, unknown>) => api.get('/hotels', { params }),
+export const palacesApi = {
+  getStatus: () => api.get<{ is_party_palace_section_enabled: boolean; is_hotel_section_enabled?: boolean }>('/palaces/status/enabled'),
+  list: (params?: Record<string, unknown>) => api.get('/palaces', { params }),
   search: (q: string, params?: Record<string, unknown>) =>
-    api.get('/hotels/search', { params: { q, ...params } }),
-  get: (slug: string) => api.get(`/hotels/${slug}`),
-  availability: (hotelId: string, params: Record<string, unknown>) =>
-    api.get(`/hotels/${hotelId}/availability`, { params }),
-  create: (data: unknown) => api.post('/hotels', data),
-  update: (id: string, data: unknown) => api.patch(`/hotels/${id}`, data),
-  delete: (id: string) => api.delete(`/hotels/${id}`),
+    api.get('/palaces/search', { params: { q, ...params } }),
+  get: (slug: string) => api.get(`/palaces/${slug}`),
+  availability: (palaceId: string, params: Record<string, unknown>) =>
+    api.get(`/palaces/${palaceId}/availability`, { params }),
+  create: (data: unknown) => api.post('/palaces', data),
+  update: (id: string, data: unknown) => api.patch(`/palaces/${id}`, data),
+  delete: (id: string) => api.delete(`/palaces/${id}`),
 };
+export const hotelsApi = palacesApi; // Backward-compatible alias
 
 export const bookingsApi = {
   create: (data: unknown) => api.post('/bookings', data),
@@ -214,32 +216,49 @@ export const votingApi = {
   castVote: (contestantId: string, quantity: number = 1) => api.post(`/voting/${contestantId}/vote`, null, { params: { quantity } }),
 };
 
-export const roomsApi = {
-  list: (params?: Record<string, unknown>) => api.get('/rooms', { params }),
-  get: (id: string) => api.get(`/rooms/${id}`),
-  create: (data: unknown) => api.post('/admin/rooms', data),
-  update: (id: string, data: unknown) => api.patch(`/admin/rooms/${id}`, data),
-  delete: (id: string) => api.delete(`/admin/rooms/${id}`),
-  adminListRoomsForHotel: (hotelId: string) => api.get(`/admin/hotels/${hotelId}/rooms`),
-  adminCreate: (data: unknown) => api.post('/admin/rooms', data),
-  adminUpdate: (id: string, data: unknown) => api.patch(`/admin/rooms/${id}`, data),
-  adminDelete: (id: string) => api.delete(`/admin/rooms/${id}`),
+export const banquetHallsApi = {
+  list: (params?: Record<string, unknown>) => api.get('/banquet-halls', { params }),
+  get: (id: string) => api.get(`/banquet-halls/${id}`),
+  create: (data: unknown) => api.post('/banquet-halls', data),
+  update: (id: string, data: unknown) => api.patch(`/banquet-halls/${id}`, data),
+  delete: (id: string) => api.delete(`/banquet-halls/${id}`),
+  adminListHallsForPalace: (palaceId: string) => api.get(`/admin/palaces/${palaceId}/halls`),
+  adminListRoomsForHotel: (hotelId: string) => api.get(`/admin/palaces/${hotelId}/halls`),
+  adminCreate: (data: unknown) => api.post('/admin/halls', data),
+  adminUpdate: (id: string, data: unknown) => api.patch(`/admin/halls/${id}`, data),
+  adminDelete: (id: string) => api.delete(`/admin/halls/${id}`),
 };
+export const roomsApi = banquetHallsApi; // Backward-compatible alias
 
 
 export const adminApi = {
-  getConfig: () => api.get<{ is_hotel_section_enabled: boolean }>('/admin/config'),
-  updateConfig: (data: { is_hotel_section_enabled: boolean }) => api.patch('/admin/config', data),
+  getConfig: () => api.get<AppConfig>('/admin/config'),
+  updateConfig: (data: Partial<AppConfig>) => api.patch<AppConfig>('/admin/config', data),
   dashboard: () => api.get('/admin/dashboard'),
   monthlyRevenue: (months?: number) => api.get('/admin/analytics/revenue/monthly', { params: { months } }),
-  topProperties: (limit?: number) => api.get('/admin/analytics/top-properties', { params: { limit } }),
-  // Hotels CRUD
-  listHotels: (params?: Record<string, unknown>) => api.get('/admin/hotels', { params }),
-  getHotel: (id: string) => api.get(`/admin/hotels/${id}`),
-  createHotel: (data: unknown) => api.post('/admin/hotels', data),
-  updateHotel: (id: string, data: unknown) => api.patch(`/admin/hotels/${id}`, data),
-  deleteHotel: (id: string) => api.delete(`/admin/hotels/${id}`),
-  toggleHotelFeatured: (id: string) => api.patch(`/admin/hotels/${id}/feature`),
+  topPalaces: (limit?: number) => api.get('/admin/analytics/top-palaces', { params: { limit } }),
+  topProperties: (limit?: number) => api.get('/admin/analytics/top-palaces', { params: { limit } }),
+  // Party Palaces CRUD
+  listPalaces: (params?: Record<string, unknown>) => api.get('/admin/palaces', { params }),
+  getPalace: (id: string) => api.get(`/admin/palaces/${id}`),
+  createPalace: (data: unknown) => api.post('/admin/palaces', data),
+  updatePalace: (id: string, data: unknown) => api.patch(`/admin/palaces/${id}`, data),
+  deletePalace: (id: string) => api.delete(`/admin/palaces/${id}`),
+  togglePalaceFeatured: (id: string) => api.patch(`/admin/palaces/${id}/feature`),
+  // Palace Banquet Halls CRUD
+  listHallsForPalace: (palaceId: string) => api.get(`/admin/palaces/${palaceId}/halls`),
+  getHall: (id: string) => api.get(`/admin/halls/${id}`),
+  createHall: (data: unknown) => api.post('/admin/halls', data),
+  updateHall: (id: string, data: unknown) => api.patch(`/admin/halls/${id}`, data),
+  deleteHall: (id: string) => api.delete(`/admin/halls/${id}`),
+  // Hotels & Rooms backward compatibility aliases
+  listHotels: (params?: Record<string, unknown>) => api.get('/admin/palaces', { params }),
+  getHotel: (id: string) => api.get(`/admin/palaces/${id}`),
+  createHotel: (data: unknown) => api.post('/admin/palaces', data),
+  updateHotel: (id: string, data: unknown) => api.patch(`/admin/palaces/${id}`, data),
+  deleteHotel: (id: string) => api.delete(`/admin/palaces/${id}`),
+  toggleHotelFeatured: (id: string) => api.patch(`/admin/palaces/${id}/feature`),
+  listRoomsForHotel: (hotelId: string) => api.get(`/admin/palaces/${hotelId}/halls`),
   // Events CRUD
   listEvents: (params?: Record<string, unknown>) => api.get('/admin/events', { params }),
   getEvent: (id: string) => api.get(`/admin/events/${id}`),
@@ -279,7 +298,7 @@ export const adminApi = {
   createAd: (data: unknown) => api.post('/ads/admin/create', data),
   updateAd: (id: string, data: unknown) => api.patch(`/ads/admin/${id}`, data),
   deleteAd: (id: string) => api.delete(`/ads/admin/${id}`),
-  uploadImage: (file: File, context: string = 'hotel') => {
+  uploadImage: (file: File, context: string = 'palace') => {
     const formData = new FormData();
     formData.append('file', file);
     return api.post('/upload/image', formData, {

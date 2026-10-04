@@ -7,18 +7,18 @@ import PromotionalModal from '@/components/shared/PromotionalModal';
 
 export const metadata: Metadata = {
   title: {
-    default: 'KrazyNepal — Luxury Stays, Cultural Events & Curated Boutique',
+    default: 'KrazyNepal — Grand Party Palaces, Cultural Events & Celebrations',
     template: '%s | KrazyNepal',
   },
   description:
-    'Experience world-class hospitality, extraordinary suites, unforgettable events, and curated artisanal products — inspired by the global luxury resort standard.',
-  keywords: ['luxury hotel booking', 'crockfords', 'resort stays', 'events', 'nepal', 'travel', 'krazynepal'],
+    'Experience premier party palaces, banquet halls, unforgettable celebrations, live voting contests, and curated artisanal boutique products.',
+  keywords: ['party palace booking', 'banquet hall nepal', 'wedding venues', 'cultural events', 'voting contest', 'krazynepal'],
   openGraph: {
     type:     'website',
     locale:   'en_US',
     url:      'https://krazynepal.com',
-    title:    'KrazyNepal — Resort & Experiences',
-    description: 'Luxury Stays, Cultural Events & Curated Boutique',
+    title:    'KrazyNepal — Grand Party Palaces & Celebrations',
+    description: 'Premier Party Palaces, Cultural Events & Curated Boutique',
     siteName: 'KrazyNepal',
   },
 };

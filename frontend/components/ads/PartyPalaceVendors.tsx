@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { adsApi } from '@/lib/api';
 import type { AdCampaign } from '@/types';
-import { MessageCircle, Phone, ExternalLink, Sparkles, Tag } from 'lucide-react';
+import { MessageCircle, Phone, ExternalLink, Sparkles, Tag } from '@/lib/icons';
 
 interface Props {
   venueName?: string;

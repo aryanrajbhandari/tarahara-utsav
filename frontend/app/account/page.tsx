@@ -86,7 +86,7 @@ export default function AccountDashboardPage() {
             </div>
 
             <div className="flex items-center gap-3">
-              {(user?.role === 'admin' || user?.role === 'hotel_owner') && (
+              {(user?.role === 'admin' || user?.role === 'palace_owner' || user?.role === 'hotel_owner') && (
                 <Link
                   href="/admin"
                   className="btn-resort-dark py-2.5 px-4 text-[10px]"

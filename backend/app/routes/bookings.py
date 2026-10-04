@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 from beanie import PydanticObjectId
 
 from app.models.booking import Booking, BookingStatus
-from app.models.hotel import Room, Hotel
+from app.models.palace import BanquetHall, PartyPalace, Room, Hotel
 from app.models.payment import Payment, PaymentStatus
 from app.models.user import UserRole
 from app.auth.dependencies import get_current_user
@@ -19,7 +19,7 @@ PENDING_BOOKING_TTL_MINUTES = 30
 # ── Stale Booking Cleanup ─────────────────────────────────────────────────────
 
 async def expire_stale_pending_bookings() -> int:
-    """Cancel pending bookings older than TTL and release claimed room nights."""
+    """Cancel pending bookings older than TTL and release claimed event dates."""
     cutoff = datetime.now(timezone.utc) - timedelta(minutes=PENDING_BOOKING_TTL_MINUTES)
     stale = await Booking.find(
         Booking.status == BookingStatus.pending,
@@ -35,18 +35,22 @@ async def expire_stale_pending_bookings() -> int:
             (b.check_in + timedelta(days=i)).date().isoformat()
             for i in range(b.nights)
         ]
-        await Room.get_motor_collection().update_one(
-            {"_id": PydanticObjectId(b.room_id)},
-            {"$pullAll": {"booked_nights": nights_list}},
-        )
+        target_id = b.hall_id or b.room_id
+        if target_id:
+            await BanquetHall.get_motor_collection().update_one(
+                {"_id": PydanticObjectId(target_id)},
+                {"$pullAll": {"booked_nights": nights_list}},
+            )
     return len(stale)
 
 
 class BookingCreate(BaseModel):
-    room_id: str
+    hall_id: Optional[str] = None
+    room_id: Optional[str] = None  # backward-compatible alias
+    event_type: Optional[str] = None
     check_in: str
     check_out: str
-    guests: int = Field(..., ge=1, le=20, description="Guests count must be between 1 and 20")
+    guests: int = Field(..., ge=1, le=5000, description="Guests count must be between 1 and 5000")
     special_requests: Optional[str] = None
 
 
@@ -60,12 +64,13 @@ async def create_booking(
     request: Request,
     user=Depends(get_current_user),
 ):
-    from app.utils.helpers import is_hotel_module_enabled
-    if not await is_hotel_module_enabled():
-        raise HTTPException(status_code=400, detail="Hotel booking module is temporarily disabled")
+    from app.utils.helpers import is_palace_module_enabled
+    if not await is_palace_module_enabled():
+        raise HTTPException(status_code=400, detail="Party palace booking module is temporarily disabled")
 
-    if body.guests < 1 or body.guests > 20:
-        raise HTTPException(status_code=400, detail="Number of guests must be between 1 and 20")
+    target_hall_id = body.hall_id or body.room_id
+    if not target_hall_id:
+        raise HTTPException(status_code=400, detail="Banquet hall or space selection is required")
 
     check_in_dt = datetime.fromisoformat(body.check_in)
     check_out_dt = datetime.fromisoformat(body.check_out)
@@ -76,49 +81,48 @@ async def create_booking(
     if check_in_dt.date() < datetime.now(timezone.utc).date():
         raise HTTPException(status_code=400, detail="Check-in cannot be in the past")
 
-    room = await Room.get(body.room_id)
-    if not room or not room.is_available:
-        raise HTTPException(status_code=404, detail="Room not found or unavailable")
-
-    if room.max_guests < body.guests:
-        raise HTTPException(status_code=400, detail=f"Room supports max {room.max_guests} guests")
+    hall = await BanquetHall.get(target_hall_id)
+    if not hall or not hall.is_available:
+        raise HTTPException(status_code=404, detail="Banquet hall or celebration space not found or unavailable")
 
     # ── Double-booking prevention (fast pre-check) ───────────────────────────
     conflict = await Booking.find_one({
-        "room_id": body.room_id,
+        "$or": [{"hall_id": target_hall_id}, {"room_id": target_hall_id}],
         "status": {"$in": [BookingStatus.confirmed, BookingStatus.pending]},
         "check_in": {"$lt": check_out_dt},
         "check_out": {"$gt": check_in_dt},
     })
     if conflict:
-        raise HTTPException(status_code=409, detail="Room not available for selected dates")
+        raise HTTPException(status_code=409, detail="Venue space not available for selected dates")
 
-    nights = (check_out_dt - check_in_dt).days
-    if nights <= 0:
-        raise HTTPException(status_code=400, detail="Check-out must be after check-in")
+    nights = max(1, (check_out_dt - check_in_dt).days)
 
-    # ── Atomic claim of the nights on the room document ─────────────────────
+    # ── Atomic claim of the event dates on the hall document ─────────────────
     nights_list = [d.date().isoformat() for d in (
         check_in_dt + timedelta(days=i) for i in range(nights)
     )]
-    claimed = await Room.get_motor_collection().find_one_and_update(
-        {"_id": room.id, "booked_nights": {"$nin": nights_list}},
+    claimed = await BanquetHall.get_motor_collection().find_one_and_update(
+        {"_id": hall.id, "booked_nights": {"$nin": nights_list}},
         {"$push": {"booked_nights": {"$each": nights_list}}},
     )
     if not claimed:
-        raise HTTPException(status_code=409, detail="Room not available for selected dates")
+        raise HTTPException(status_code=409, detail="Venue space not available for selected dates")
 
-    total_price = round(room.base_price * nights, 2)
+    total_price = round(hall.base_price * nights, 2)
+    palace_id = getattr(hall, "palace_id", getattr(hall, "hotel_id", None))
 
     booking = Booking(
         user_id=str(user.id),
-        hotel_id=room.hotel_id,
-        room_id=body.room_id,
+        palace_id=palace_id,
+        hall_id=target_hall_id,
+        hotel_id=palace_id,
+        room_id=target_hall_id,
+        event_type=body.event_type,
         check_in=check_in_dt,
         check_out=check_out_dt,
         guests=body.guests,
         nights=nights,
-        base_price=room.base_price,
+        base_price=hall.base_price,
         total_price=total_price,
         special_requests=body.special_requests,
     )
@@ -142,13 +146,20 @@ async def my_bookings(user=Depends(get_current_user)):
     result = []
     for b in bookings:
         d = b.model_dump(by_alias=True)
-        hotel = await Hotel.get(b.hotel_id)
-        room = await Room.get(b.room_id)
-        d["hotel_name"] = hotel.name if hotel else "Hotel"
-        d["hotel_image"] = hotel.cover_image or (hotel.images[0] if hotel and hotel.images else None)
-        d["hotel_city"] = hotel.address.get("city", "Kathmandu") if hotel and isinstance(hotel.address, dict) else "Kathmandu"
-        d["room_name"] = room.name if room else "Room"
-        d["room_number"] = room.room_number if room else "—"
+        palace_id = b.palace_id or b.hotel_id
+        hall_id = b.hall_id or b.room_id
+        palace = await PartyPalace.get(palace_id) if palace_id else None
+        hall = await BanquetHall.get(hall_id) if hall_id else None
+        d["palace_name"] = palace.name if palace else "Party Palace"
+        d["hotel_name"] = d["palace_name"]
+        d["venue_name"] = d["palace_name"]
+        d["palace_image"] = palace.cover_image or (palace.images[0] if palace and palace.images else None)
+        d["hotel_image"] = d["palace_image"]
+        d["palace_city"] = palace.address.get("city", "Kathmandu") if palace and isinstance(palace.address, dict) else "Kathmandu"
+        d["hotel_city"] = d["palace_city"]
+        d["hall_name"] = hall.name if hall else "Banquet Hall"
+        d["room_name"] = d["hall_name"]
+        d["hall_type"] = hall.type if hall else "Celebration Space"
         result.append(d)
 
     return {"data": result}
@@ -192,15 +203,17 @@ async def cancel_booking(
     booking.updated_at = datetime.now(timezone.utc)
     await booking.save()
 
-    # Release the claimed nights so the room becomes bookable again
+    # Release the claimed event dates so the hall becomes bookable again
     nights_list = [
         (booking.check_in + timedelta(days=i)).date().isoformat()
         for i in range(booking.nights)
     ]
-    await Room.get_motor_collection().update_one(
-        {"_id": PydanticObjectId(booking.room_id)},
-        {"$pullAll": {"booked_nights": nights_list}},
-    )
+    target_id = booking.hall_id or booking.room_id
+    if target_id:
+        await BanquetHall.get_motor_collection().update_one(
+            {"_id": PydanticObjectId(target_id)},
+            {"$pullAll": {"booked_nights": nights_list}},
+        )
 
     await log_action(str(user.id), "cancel_booking", "booking", booking_id, request)
 

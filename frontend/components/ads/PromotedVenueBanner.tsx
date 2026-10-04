@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { adsApi } from '@/lib/api';
 import type { AdCampaign } from '@/types';
-import { Sparkles, ArrowRight } from 'lucide-react';
+import { Sparkles, ArrowRight } from '@/lib/icons';
 import Link from 'next/link';
 
 export default function PromotedVenueBanner() {

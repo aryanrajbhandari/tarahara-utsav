@@ -3,9 +3,9 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { hotelsApi, eventsApi, productsApi, votingApi } from '@/lib/api';
-import type { Hotel, Event, Product } from '@/types';
-import HotelCard from '@/components/hotels/HotelCard';
+import { palacesApi, eventsApi, productsApi, votingApi } from '@/lib/api';
+import type { PartyPalace, Event, Product } from '@/types';
+import { PartyPalaceCard } from '@/components/hotels/HotelCard';
 import EventCard from '@/components/events/EventCard';
 import ProductCard from '@/components/shop/ProductCard';
 import SearchBox from '@/components/shared/SearchBox';
@@ -31,7 +31,7 @@ export default function HomePage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [campaigns, setCampaigns] = useState<any[]>([]);
   const [events, setEvents] = useState<Event[]>([]);
-  const [venues, setVenues] = useState<Hotel[]>([]);
+  const [venues, setVenues] = useState<PartyPalace[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -39,7 +39,7 @@ export default function HomePage() {
       productsApi.list({ featured: true, limit: 4 }),
       votingApi.list({ is_active: true }),
       eventsApi.list({ upcoming: true, limit: 3 }),
-      hotelsApi.list({ featured: true, limit: 4 }),
+      palacesApi.list({ featured: true, limit: 4 }),
     ])
       .then(([p, v, e, h]) => {
         setProducts(p.data.data ?? []);
@@ -361,7 +361,7 @@ export default function HomePage() {
                   whileInView="visible"
                   viewport={{ once: true }}
                 >
-                  <HotelCard hotel={v} />
+                  <PartyPalaceCard hotel={v} />
                 </motion.div>
               ))}
             </div>

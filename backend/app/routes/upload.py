@@ -12,7 +12,8 @@ from app.auth.dependencies import get_current_user, get_admin_user
 from app.utils.helpers import log_action
 from app.models.user import UserRole
 
-HOTEL_OWNER_CONTEXTS = {"hotel", "room"}
+PALACE_OWNER_CONTEXTS = {"palace", "hall", "hotel", "room"}
+HOTEL_OWNER_CONTEXTS = PALACE_OWNER_CONTEXTS
 
 router = APIRouter()
 
@@ -37,8 +38,10 @@ ALLOWED_TYPES      = {"image/jpeg", "image/png", "image/webp"}
 ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 MAX_SIZE_BYTES     = 5 * 1024 * 1024   # 5 MB
 FOLDER_MAP         = {
-    "hotel":   "krazynepal/hotels",
-    "room":    "krazynepal/rooms",
+    "palace":  "krazynepal/palaces",
+    "hall":    "krazynepal/halls",
+    "hotel":   "krazynepal/palaces",
+    "room":    "krazynepal/halls",
     "event":   "krazynepal/events",
     "product": "krazynepal/products",
     "avatar":  "krazynepal/avatars",
@@ -132,19 +135,20 @@ async def _upload_to_cloudinary(file: UploadFile, folder: str, public_id: Option
 @router.post("/image", summary="Upload a single image")
 async def upload_image(
     file:       UploadFile         = File(...),
-    context:    str                = Query("hotel", description="hotel|room|event|product|avatar"),
+    context:    str                = Query("palace", description="palace|hall|event|product|avatar|hotel|room"),
     public_id:  Optional[str]      = Query(None),
     request:    Request            = None,
     user                           = Depends(get_current_user),
 ):
     _validate_file(file)
-    # Admins can upload any context; hotel owners can upload hotel/room images; everyone can upload avatars
-    if context not in ("avatar",) and user.role not in (UserRole.admin, UserRole.hotel_owner):
-        raise HTTPException(403, "Only admins or hotel owners can upload images in this context")
-    if context in HOTEL_OWNER_CONTEXTS and user.role == UserRole.hotel_owner:
-        pass  # hotel_owner is authorised for hotel/room contexts
-    elif context not in ("avatar",) and user.role == UserRole.hotel_owner:
-        raise HTTPException(403, "Hotel owners can only upload images for hotels or rooms")
+    # Admins can upload any context; palace/hotel owners can upload palace/hall images; everyone can upload avatars
+    is_owner = user.role in (UserRole.palace_owner, UserRole.hotel_owner)
+    if context not in ("avatar",) and user.role != UserRole.admin and not is_owner:
+        raise HTTPException(403, "Only admins or palace owners can upload images in this context")
+    if context in PALACE_OWNER_CONTEXTS and is_owner:
+        pass  # palace_owner is authorised for palace/hall contexts
+    elif context not in ("avatar",) and is_owner:
+        raise HTTPException(403, "Palace owners can only upload images for party palaces or banquet halls")
     folder = FOLDER_MAP.get(context, "krazynepal/misc")
     result = await _upload_to_cloudinary(file, folder, public_id)
     await log_action(str(user.id), "upload_image", context, result["public_id"], request)
@@ -154,19 +158,20 @@ async def upload_image(
 @router.post("/images", summary="Upload multiple images (max 10)")
 async def upload_multiple(
     files:   List[UploadFile] = File(...),
-    context: str              = Query("hotel"),
+    context: str              = Query("palace"),
     request: Request          = None,
     user                      = Depends(get_current_user),
 ):
     if len(files) > 10:
         raise HTTPException(400, "Maximum 10 images per request")
 
-    if context not in ("avatar",) and user.role not in (UserRole.admin, UserRole.hotel_owner):
-        raise HTTPException(403, "Only admins or hotel owners can upload images in this context")
-    if context in HOTEL_OWNER_CONTEXTS and user.role == UserRole.hotel_owner:
-        pass  # hotel_owner is authorised for hotel/room contexts
-    elif context not in ("avatar",) and user.role == UserRole.hotel_owner:
-        raise HTTPException(403, "Hotel owners can only upload images for hotels or rooms")
+    is_owner = user.role in (UserRole.palace_owner, UserRole.hotel_owner)
+    if context not in ("avatar",) and user.role != UserRole.admin and not is_owner:
+        raise HTTPException(403, "Only admins or palace owners can upload images in this context")
+    if context in PALACE_OWNER_CONTEXTS and is_owner:
+        pass  # palace_owner is authorised for palace/hall contexts
+    elif context not in ("avatar",) and is_owner:
+        raise HTTPException(403, "Palace owners can only upload images for party palaces or banquet halls")
     folder  = FOLDER_MAP.get(context, "krazynepal/misc")
     for f in files:
         _validate_file(f)

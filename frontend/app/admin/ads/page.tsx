@@ -20,7 +20,7 @@ import {
   ExternalLink,
   UploadCloud,
   X,
-} from 'lucide-react';
+} from '@/lib/icons';
 import ConfirmDialog from '@/components/shared/ConfirmDialog';
 import EmptyState from '@/components/shared/EmptyState';
 
@@ -346,6 +346,7 @@ export default function AdminAdsPage() {
         ) : ads.length === 0 ? (
           <div className="p-12 text-center">
             <EmptyState
+              icon={<Megaphone className="w-6 h-6 text-amber-600" />}
               title="No Ad Campaigns Found"
               description="Get started by creating a sponsored wedding vendor ad or a promoted party palace spotlight."
               actionLabel="Create Ad Campaign"
@@ -785,9 +786,10 @@ export default function AdminAdsPage() {
         isOpen={Boolean(deletingId)}
         title="Delete Ad Campaign"
         message="Are you sure you want to delete this advertising campaign? This will permanently remove its tracking history and stop displaying it across the platform."
-        confirmLabel="Delete Campaign"
+        confirmText="Delete Campaign"
+        isDestructive={true}
         onConfirm={handleDelete}
-        onCancel={() => setDeletingId(null)}
+        onClose={() => setDeletingId(null)}
       />
     </div>
   );

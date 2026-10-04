@@ -26,7 +26,7 @@ function PendingApprovalContent() {
           Account Under Review
         </h1>
         <p className="text-stone-500 text-sm leading-relaxed">
-          Your Hotel Owner registration is currently pending validation by the Super Admin.
+          Your Party Palace &amp; Venue Owner registration is currently pending validation by the Super Admin.
         </p>
       </div>
 

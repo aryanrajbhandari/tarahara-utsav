@@ -13,9 +13,9 @@ export default function TermsPage() {
           </p>
           <h2 className="font-serif text-xl font-light text-stone-900 pt-2">Bookings &amp; tickets</h2>
           <p>
-            Hotel bookings and event tickets are subject to availability. Once a payment is confirmed you will
+            Party palace, banquet hall, and event bookings and tickets are subject to availability. Once a payment is confirmed you will
             receive a confirmation and, for events, a QR ticket valid for entry. Cancellation policies vary by
-            property and are shown before you confirm a booking.
+            venue and are shown before you confirm a booking.
           </p>
           <h2 className="font-serif text-xl font-light text-stone-900 pt-2">Orders &amp; shipping</h2>
           <p>

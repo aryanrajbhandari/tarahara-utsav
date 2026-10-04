@@ -312,7 +312,8 @@ async def send_password_reset_email(email: str, name: str, token: str):
 
 async def send_booking_confirmation(email: str, name: str, booking: dict):
     booking_id = html.escape(str(booking.get("id", "—")))
-    hotel = html.escape(str(booking.get("hotel_name", "Your Hotel")))
+    venue = html.escape(str(booking.get("hotel_name") or booking.get("venue_name") or booking.get("palace_name") or "Celebration Venue"))
+    hall = html.escape(str(booking.get("room_name") or booking.get("hall_name") or "Banquet Hall / Space"))
     check_in = html.escape(str(booking.get("check_in", "—")))
     check_out = html.escape(str(booking.get("check_out", "—")))
     nights = html.escape(str(booking.get("nights", "—")))
@@ -321,8 +322,8 @@ async def send_booking_confirmation(email: str, name: str, booking: dict):
     safe_name = html.escape(name)
 
     content = f"""
-      <h2 style="margin:0 0 8px;color:#1c1917;font-size:24px;font-weight:300;">Booking Confirmed! 🏨</h2>
-      <p style="margin:0 0 24px;color:#78716c;font-size:15px;">Hi <strong>{safe_name}</strong>, your stay is booked. Here are your details:</p>
+      <h2 style="margin:0 0 8px;color:#1c1917;font-size:24px;font-weight:300;">Venue Reservation Confirmed! 🏛️</h2>
+      <p style="margin:0 0 24px;color:#78716c;font-size:15px;">Hi <strong>{safe_name}</strong>, your celebration booking at <strong>{venue}</strong> has been confirmed.</p>
 
       <table width="100%" cellpadding="12" cellspacing="0"
              style="background:#fafaf9;border-radius:12px;border:1px solid #e7e5e4;margin-bottom:24px;">
@@ -331,36 +332,35 @@ async def send_booking_confirmation(email: str, name: str, booking: dict):
           <td style="color:#1c1917;font-size:13px;font-weight:600;border-bottom:1px solid #e7e5e4;text-align:right;">{booking_id}</td>
         </tr>
         <tr>
-          <td style="color:#a8a29e;font-size:12px;font-weight:600;text-transform:uppercase;border-bottom:1px solid #e7e5e4;">Hotel</td>
-          <td style="color:#1c1917;font-size:13px;border-bottom:1px solid #e7e5e4;text-align:right;">{hotel}</td>
+          <td style="color:#a8a29e;font-size:12px;font-weight:600;text-transform:uppercase;border-bottom:1px solid #e7e5e4;">Party Palace / Venue</td>
+          <td style="color:#1c1917;font-size:13px;border-bottom:1px solid #e7e5e4;text-align:right;">{venue}</td>
         </tr>
         <tr>
-          <td style="color:#a8a29e;font-size:12px;font-weight:600;text-transform:uppercase;border-bottom:1px solid #e7e5e4;">Check-In</td>
-          <td style="color:#1c1917;font-size:13px;border-bottom:1px solid #e7e5e4;text-align:right;">{check_in}</td>
+          <td style="color:#a8a29e;font-size:12px;font-weight:600;text-transform:uppercase;border-bottom:1px solid #e7e5e4;">Hall / Space</td>
+          <td style="color:#1c1917;font-size:13px;border-bottom:1px solid #e7e5e4;text-align:right;">{hall}</td>
         </tr>
         <tr>
-          <td style="color:#a8a29e;font-size:12px;font-weight:600;text-transform:uppercase;border-bottom:1px solid #e7e5e4;">Check-Out</td>
-          <td style="color:#1c1917;font-size:13px;border-bottom:1px solid #e7e5e4;text-align:right;">{check_out}</td>
+          <td style="color:#a8a29e;font-size:12px;font-weight:600;text-transform:uppercase;border-bottom:1px solid #e7e5e4;">Event Date(s)</td>
+          <td style="color:#1c1917;font-size:13px;border-bottom:1px solid #e7e5e4;text-align:right;">{check_in} to {check_out}</td>
         </tr>
         <tr>
-          <td style="color:#a8a29e;font-size:12px;font-weight:600;text-transform:uppercase;border-bottom:1px solid #e7e5e4;">Duration</td>
-          <td style="color:#1c1917;font-size:13px;border-bottom:1px solid #e7e5e4;text-align:right;">{nights} night(s) · {guests} guest(s)</td>
+          <td style="color:#a8a29e;font-size:12px;font-weight:600;text-transform:uppercase;border-bottom:1px solid #e7e5e4;">Duration & Capacity</td>
+          <td style="color:#1c1917;font-size:13px;border-bottom:1px solid #e7e5e4;text-align:right;">{nights} day(s) · {guests} guests</td>
         </tr>
         <tr>
-          <td style="color:#a8a29e;font-size:12px;font-weight:600;text-transform:uppercase;">Total Paid</td>
+          <td style="color:#a8a29e;font-size:12px;font-weight:600;text-transform:uppercase;">Total Amount</td>
           <td style="color:#fbbf24;font-size:15px;font-weight:700;text-align:right;">Rs. {total}</td>
         </tr>
       </table>
 
       <p style="margin:0;color:#78716c;font-size:13px;line-height:1.7;">
-        We look forward to hosting you. If you have any special requests or need assistance,
-        please don't hesitate to contact the hotel directly.
+        We look forward to hosting your special celebration. If you need catering coordination, decoration adjustments, or stage management, please contact the venue manager directly.
       </p>
     """
 
     await _send_email(
         to=email,
-        subject=f"🏨 Booking Confirmed — {hotel}",
+        subject=f"🏛️ Booking Confirmed — {venue}",
         html=_base_template(content),
         recipient_name=safe_name,
     )
@@ -426,12 +426,14 @@ async def send_ticket_confirmation(email: str, name: str, ticket: dict):
     )
 
 
-# ── Hotel module guard ────────────────────────────────────────────────────────
+# ── Party Palace & Venue module guard ─────────────────────────────────────────
 
-async def is_hotel_module_enabled() -> bool:
-    """Check whether the hotel booking section is globally enabled."""
+async def is_palace_module_enabled() -> bool:
+    """Check whether the party palace & banquet booking section is globally enabled."""
     from app.models.core import AppConfig
     config = await AppConfig.find_one()
     if not config:
         return True
-    return config.is_hotel_section_enabled
+    return getattr(config, 'is_party_palace_section_enabled', getattr(config, 'is_hotel_section_enabled', True))
+
+is_hotel_module_enabled = is_palace_module_enabled  # backward-compatible alias

@@ -16,14 +16,14 @@ const MENU = [
   {
     group: 'Manage',
     items: [
-      { label: 'Bookings',   href: '/admin/bookings',   icon: '📅' },
-      { label: 'Hotels',     href: '/admin/hotels',     icon: '🏨' },
-      { label: 'Rooms',      href: '/admin/rooms',      icon: '🛏' },
-      { label: 'Events',     href: '/admin/events',     icon: '🎟' },
-      { label: 'Voting',     href: '/admin/voting',     icon: '🏆' },
-      { label: 'Products',   href: '/admin/products',   icon: '📦' },
-      { label: 'Orders',     href: '/admin/orders',     icon: '🛍' },
-      { label: 'Ads & Sponsors', href: '/admin/ads',    icon: '📢' },
+      { label: 'Bookings',      href: '/admin/bookings',      icon: '📅' },
+      { label: 'Party Palaces', href: '/admin/party-palaces', icon: '🏛️' },
+      { label: 'Banquet Halls', href: '/admin/banquet-halls', icon: '🎪' },
+      { label: 'Events',        href: '/admin/events',        icon: '🎟' },
+      { label: 'Voting',        href: '/admin/voting',        icon: '🏆' },
+      { label: 'Products',      href: '/admin/products',      icon: '📦' },
+      { label: 'Orders',        href: '/admin/orders',        icon: '🛍' },
+      { label: 'Ads & Sponsors', href: '/admin/ads',          icon: '📢' },
     ],
   },
   {
@@ -46,11 +46,15 @@ const MENU = [
 
 const isPathAllowed = (path: string, role?: string) => {
   if (role === 'admin') return true;
-  if (role === 'hotel_owner') {
+  if (role === 'palace_owner' || role === 'hotel_owner') {
     return (
-      ['/admin/bookings', '/admin/hotels', '/admin/rooms'].some(
-        (p) => path === p || path.startsWith(p + '/')
-      ) || path === '/admin'
+      [
+        '/admin/bookings',
+        '/admin/party-palaces',
+        '/admin/banquet-halls',
+        '/admin/hotels',
+        '/admin/rooms',
+      ].some((p) => path === p || path.startsWith(p + '/')) || path === '/admin'
     );
   }
   return false;
@@ -69,7 +73,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   useEffect(() => {
     if (!mounted) return;
-    if (!isAuthenticated || (user?.role !== 'admin' && user?.role !== 'hotel_owner')) {
+    if (!isAuthenticated || (user?.role !== 'admin' && user?.role !== 'palace_owner' && user?.role !== 'hotel_owner')) {
       router.replace('/login?redirect=/admin');
       return;
     }
@@ -86,7 +90,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     );
   }
 
-  if (!isAuthenticated || (user?.role !== 'admin' && user?.role !== 'hotel_owner')) return null;
+  if (!isAuthenticated || (user?.role !== 'admin' && user?.role !== 'palace_owner' && user?.role !== 'hotel_owner')) return null;
 
   // Filter menu based on allowed paths for the current user's role
   const filteredMenu = MENU.map((section) => {
@@ -110,7 +114,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <p className="px-4 pb-4 mb-2 border-b border-white/5 font-serif text-sm text-amber-400 tracking-wide flex justify-between items-center">
             <span>KrazyNepal</span>
             <span className="text-[9px] uppercase tracking-wider text-amber-400/60 font-sans border border-amber-400/20 px-1.5 py-0.5 rounded bg-amber-400/5">
-              {user?.role === 'admin' ? 'Admin' : 'Owner'}
+              {user?.role === 'admin' ? 'Admin' : 'Venue Owner'}
             </span>
           </p>
 

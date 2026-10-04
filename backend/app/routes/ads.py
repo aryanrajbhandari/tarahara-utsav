@@ -60,6 +60,18 @@ async def get_active_ads(
     category: Optional[str] = Query(None, description="Vendor category for palace_vendor"),
     limit: int = Query(10, ge=1, le=50),
 ):
+    from app.models.core import AppConfig
+    config = await AppConfig.find_one()
+    if config:
+        if not config.is_ads_enabled:
+            return {"ads": []}
+        if placement == "palace_vendor" and not config.is_party_palace_vendors_enabled:
+            return {"ads": []}
+        if placement == "palace_boost" and not config.is_promoted_venues_enabled:
+            return {"ads": []}
+        if placement == "voting_sponsor" and not config.is_voting_sponsors_enabled:
+            return {"ads": []}
+
     now = datetime.now(timezone.utc)
     query = (AdCampaign.is_active == True) & (AdCampaign.start_date <= now) & (AdCampaign.end_date >= now)
 

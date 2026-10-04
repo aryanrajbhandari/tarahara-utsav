@@ -5,12 +5,12 @@ import { usePathname } from 'next/navigation';
 
 const FOOTER_SECTIONS = [
   {
-    title: 'Accommodations',
+    title: 'Celebration Venues',
     links: [
-      { label: 'All Stays & Suites', href: '/hotels' },
-      { label: 'Boutique Villas', href: '/hotels?type=Villa' },
-      { label: 'Heritage Resorts', href: '/hotels?type=Resort' },
-      { label: 'Luxury Residences', href: '/hotels?type=Luxury' },
+      { label: 'Party Palaces & Banquets', href: '/hotels' },
+      { label: 'Grand Banquet Halls', href: '/hotels?type=Banquet+Hall' },
+      { label: 'Marriage Palaces & Mandaps', href: '/hotels?type=Marriage+Palace' },
+      { label: 'Open Celebration Lawns', href: '/hotels?type=Open+Celebration+Lawn' },
     ],
   },
   {
@@ -19,7 +19,7 @@ const FOOTER_SECTIONS = [
       { label: 'Upcoming Festivals', href: '/events' },
       { label: 'Live Concerts & Arts', href: '/events?category=Music' },
       { label: 'Community Voting', href: '/voting' },
-      { label: 'Curated Boutique', href: '/shop' },
+      { label: 'Artisan Boutique', href: '/shop' },
     ],
   },
   {
@@ -28,14 +28,14 @@ const FOOTER_SECTIONS = [
       { label: 'My Bookings', href: '/account/bookings' },
       { label: 'Digital Passes', href: '/account/tickets' },
       { label: 'Order History', href: '/account/orders' },
-      { label: 'Guest Profile', href: '/account/profile' },
+      { label: 'Host Profile', href: '/account/profile' },
     ],
   },
   {
-    title: 'The Resort',
+    title: 'About KrazyNepal',
     links: [
       { label: 'Our Story', href: '/about' },
-      { label: 'Concierge Desk', href: '/contact' },
+      { label: 'Celebration Support', href: '/contact' },
       { label: 'Privacy Policy', href: '/privacy' },
       { label: 'Terms of Service', href: '/terms' },
     ],
@@ -56,13 +56,13 @@ export default function Footer() {
         <div className="pb-16 mb-16 border-b border-white/10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-end">
           <div className="lg:col-span-7 space-y-4">
             <span className="text-[10px] sm:text-[11px] uppercase tracking-[0.25em] font-medium text-[#C5A059] block">
-              The Luxury Hospitality Standard
+              The Premier Celebration &amp; Cultural Standard
             </span>
             <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-light text-white leading-tight">
-              An unforgettable sanctuary of culture, leisure, and celebration.
+              An unforgettable sanctuary of festivals, celebration venues, and community.
             </h2>
             <p className="text-white/60 text-xs sm:text-sm font-light leading-relaxed max-w-xl">
-              Inspired by the world-renowned editorial standard of Resorts World Genting and Crockfords, Krazy Nepal brings together world-class accommodation, vibrant festivals, and bespoke regional treasures.
+              Krazy Nepal brings together grand party palaces and banquet halls, vibrant community festivals, transparent public voting, and handcrafted regional treasures.
             </p>
           </div>
 
@@ -71,7 +71,7 @@ export default function Footer() {
               The Krazy Nepal Gazette
             </p>
             <p className="text-white/50 text-xs font-light mb-4">
-              Receive curated seasonal offerings, private invitations, and priority booking notices.
+              Receive wedding venue promotions, festival lineups, and priority reservation notices.
             </p>
             <form onSubmit={(e) => e.preventDefault()} className="flex gap-2">
               <input
@@ -98,11 +98,11 @@ export default function Footer() {
                 KRAZY NEPAL
               </span>
               <span className="text-[9px] tracking-[0.25em] uppercase text-[#C5A059] font-medium">
-                Resort &amp; Experiences
+                Celebrations &amp; Festivals
               </span>
             </Link>
             <p className="text-white/50 text-xs font-light leading-relaxed max-w-xs">
-              Nepal's premier luxury destination platform. Verified suites, QR ticketing, and artisanal regional goods.
+              Nepal's premier celebration and event platform. Verified banquet halls, party palaces, festival ticketing, and artisanal crafts.
             </p>
             <div className="pt-2 flex items-center gap-3">
               {['Facebook', 'Instagram', 'X', 'LinkedIn'].map((network) => (
@@ -141,7 +141,7 @@ export default function Footer() {
         {/* Bottom Bar: Copyright & Legal */}
         <div className="pt-8 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-white/40 font-light">
           <p>
-            © {new Date().getFullYear()} Krazy Nepal Resort &amp; Experiences. All rights reserved.
+            © {new Date().getFullYear()} Krazy Nepal Celebrations &amp; Festivals. All rights reserved.
           </p>
           <div className="flex items-center gap-6 text-[11px] tracking-wider uppercase">
             <Link href="/privacy" className="hover:text-white/80 transition-colors">
@@ -153,7 +153,7 @@ export default function Footer() {
             </Link>
             <span className="text-white/20">·</span>
             <Link href="/contact" className="hover:text-white/80 transition-colors">
-              Concierge
+              Venue Helpdesk
             </Link>
           </div>
         </div>

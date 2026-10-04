@@ -23,7 +23,7 @@ import re
 from beanie import PydanticObjectId
 
 from app.models.user import User, UserRole
-from app.models.hotel import Hotel, Room
+from app.models.palace import PartyPalace, BanquetHall, Hotel, Room
 from app.models.booking import Booking, BookingStatus
 from app.models.event import Event, Ticket
 from app.models.ecommerce import Product, Order, OrderStatus
@@ -49,38 +49,45 @@ def _require_super_admin(admin):
 
 
 def _is_owner(admin) -> bool:
-    """Return True if caller is a hotel owner (not a super admin)."""
-    return admin.role == UserRole.hotel_owner
+    """Return True if caller is a party palace owner (not a super admin)."""
+    return admin.role in (UserRole.palace_owner, UserRole.hotel_owner)
 
 
-async def _verify_hotel_ownership(hotel_id: str, admin) -> "Hotel":
-    """Fetch hotel and raise 403 if the hotel_owner does not own it."""
-    hotel = await Hotel.get(hotel_id)
-    if not hotel:
-        raise HTTPException(404, "Hotel not found")
-    if _is_owner(admin) and hotel.owner_id != str(admin.id):
-        raise HTTPException(403, "You do not have permission to manage this hotel")
-    return hotel
+async def _verify_palace_ownership(palace_id: str, admin) -> PartyPalace:
+    """Fetch party palace and raise 403 if the palace owner does not own it."""
+    palace = await PartyPalace.get(palace_id)
+    if not palace:
+        raise HTTPException(404, "Party palace not found")
+    if _is_owner(admin) and palace.owner_id != str(admin.id):
+        raise HTTPException(403, "You do not have permission to manage this party palace")
+    return palace
+
+_verify_hotel_ownership = _verify_palace_ownership
 
 
-async def _verify_room_ownership(room_id: str, admin) -> "Room":
-    """Fetch room and raise 403 if the hotel_owner does not own the parent hotel."""
-    room = await Room.get(room_id)
-    if not room:
-        raise HTTPException(404, "Room not found")
+async def _verify_hall_ownership(hall_id: str, admin) -> BanquetHall:
+    """Fetch banquet hall and raise 403 if the palace owner does not own the parent palace."""
+    hall = await BanquetHall.get(hall_id)
+    if not hall:
+        raise HTTPException(404, "Banquet hall not found")
     if _is_owner(admin):
-        hotel = await Hotel.get(room.hotel_id)
-        if not hotel or hotel.owner_id != str(admin.id):
-            raise HTTPException(403, "You do not have permission to manage this room")
-    return room
+        palace_id = getattr(hall, "palace_id", getattr(hall, "hotel_id", None))
+        palace = await PartyPalace.get(palace_id) if palace_id else None
+        if not palace or palace.owner_id != str(admin.id):
+            raise HTTPException(403, "You do not have permission to manage this banquet hall")
+    return hall
+
+_verify_room_ownership = _verify_hall_ownership
 
 
-async def _get_owned_hotel_ids(admin) -> Optional[List[str]]:
-    """Return list of hotel IDs owned by this user. None means all (super admin)."""
+async def _get_owned_palace_ids(admin) -> Optional[List[str]]:
+    """Return list of party palace IDs owned by this user. None means all (super admin)."""
     if not _is_owner(admin):
         return None
-    hotels = await Hotel.find({"owner_id": str(admin.id)}).to_list()
-    return [str(h.id) for h in hotels]
+    palaces = await PartyPalace.find({"owner_id": str(admin.id)}).to_list()
+    return [str(p.id) for p in palaces]
+
+_get_owned_hotel_ids = _get_owned_palace_ids
 
 
 # =============================================================================
@@ -94,18 +101,18 @@ async def dashboard(admin=Depends(get_admin_or_owner_user)):
     last_som = (som - timedelta(days=1)).replace(day=1)
     db = get_db()
 
-    # For hotel owners, scope all queries to their owned hotels only
-    owned_ids = await _get_owned_hotel_ids(admin)
+    # For palace owners, scope all queries to their owned party palaces only
+    owned_ids = await _get_owned_palace_ids(admin)
 
     def _booking_match(since, extra=None):
         q = {"status": "confirmed", "created_at": {"$gte": since}}
         if owned_ids is not None:
-            q["hotel_id"] = {"$in": owned_ids}
+            q["$or"] = [{"palace_id": {"$in": owned_ids}}, {"hotel_id": {"$in": owned_ids}}]
         if extra:
             q.update(extra)
         return q
 
-    async def hotel_revenue(since):
+    async def palace_revenue(since):
         r = await db["bookings"].aggregate([
             {"$match": _booking_match(since)},
             {"$group": {"_id": None, "total": {"$sum": "$total_price"}}},
@@ -114,20 +121,20 @@ async def dashboard(admin=Depends(get_admin_or_owner_user)):
 
     async def order_revenue(since):
         if owned_ids is not None:
-            return 0.0  # Hotel owners don't see e-commerce revenue
+            return 0.0  # Palace owners don't see e-commerce revenue
         r = await db["orders"].aggregate([
             {"$match": {"status": {"$in": ["confirmed", "delivered"]}, "created_at": {"$gte": since}}},
             {"$group": {"_id": None, "total": {"$sum": "$total"}}},
         ]).to_list(1)
         return r[0]["total"] if r else 0.0
 
-    hotel_rev_cur  = await hotel_revenue(som)
-    hotel_rev_prev = await hotel_revenue(last_som)
-    order_rev_cur  = await order_revenue(som)
-    order_rev_prev = await order_revenue(last_som)
+    palace_rev_cur  = await palace_revenue(som)
+    palace_rev_prev = await palace_revenue(last_som)
+    order_rev_cur   = await order_revenue(som)
+    order_rev_prev  = await order_revenue(last_som)
 
-    total_cur  = hotel_rev_cur + order_rev_cur
-    total_prev = hotel_rev_prev + order_rev_prev
+    total_cur  = palace_rev_cur + order_rev_cur
+    total_prev = palace_rev_prev + order_rev_prev
 
     def pct(cur, prev):
         if prev == 0:
@@ -137,34 +144,38 @@ async def dashboard(admin=Depends(get_admin_or_owner_user)):
     booking_q_cur  = {"created_at": {"$gte": som}}
     booking_q_prev = {"created_at": {"$gte": last_som, "$lt": som}}
     if owned_ids is not None:
-        booking_q_cur["hotel_id"]  = {"$in": owned_ids}
-        booking_q_prev["hotel_id"] = {"$in": owned_ids}
+        booking_q_cur["$or"]  = [{"palace_id": {"$in": owned_ids}}, {"hotel_id": {"$in": owned_ids}}]
+        booking_q_prev["$or"] = [{"palace_id": {"$in": owned_ids}}, {"hotel_id": {"$in": owned_ids}}]
 
     bookings_cur  = await Booking.find(booking_q_cur).count()
     bookings_prev = await Booking.find(booking_q_prev).count()
 
     base = {
         "bookings_this_month": bookings_cur,
-        "hotel_revenue":       round(hotel_rev_cur, 2),
+        "palace_revenue":      round(palace_rev_cur, 2),
+        "hotel_revenue":       round(palace_rev_cur, 2),  # alias
         "total_revenue":       round(total_cur, 2),
         "revenue_change_pct":  pct(total_cur, total_prev),
         "booking_change_pct":  pct(bookings_cur, bookings_prev),
     }
 
     if owned_ids is not None:
-        # Hotel owner scoped dashboard — no platform-wide data
-        base["total_hotels"] = len(owned_ids)
+        # Palace owner scoped dashboard
+        base["total_palaces"] = len(owned_ids)
+        base["total_hotels"]  = len(owned_ids)
         return base
 
     # Super Admin — full platform view
+    active_palaces_count = await PartyPalace.find({"is_active": True}).count()
     base.update({
-        "total_users":     await User.count(),
-        "total_hotels":    await Hotel.find({"is_active": True}).count(),
-        "total_events":    await Event.find({"is_active": True}).count(),
-        "total_products":  await Product.find({"is_active": True}).count(),
+        "total_users":        await User.count(),
+        "total_palaces":      active_palaces_count,
+        "total_hotels":       active_palaces_count,  # alias
+        "total_events":       await Event.find({"is_active": True}).count(),
+        "total_products":     await Product.find({"is_active": True}).count(),
         "tickets_this_month": await Ticket.find({"created_at": {"$gte": som}}).count(),
         "orders_this_month":  await Order.find({"created_at": {"$gte": som}}).count(),
-        "order_revenue":   round(order_rev_cur, 2),
+        "order_revenue":      round(order_rev_cur, 2),
     })
     return base
 
@@ -186,9 +197,12 @@ async def monthly_revenue(months: int = Query(12, le=24), admin=Depends(get_admi
             {"$limit": months},
         ]
 
+    palace_bookings = await db["bookings"].aggregate(
+        rev_pipe("bookings", ["confirmed"], "total_price")).to_list(None)
+
     return {
-        "hotel_bookings": await db["bookings"].aggregate(
-            rev_pipe("bookings", ["confirmed"], "total_price")).to_list(None),
+        "palace_bookings": palace_bookings,
+        "hotel_bookings":  palace_bookings,  # alias
         "shop_orders":    await db["orders"].aggregate(
             rev_pipe("orders", ["confirmed", "delivered"], "total")).to_list(None),
         "event_tickets":  await db["tickets"].aggregate([
@@ -203,28 +217,33 @@ async def monthly_revenue(months: int = Query(12, le=24), admin=Depends(get_admi
     }
 
 
-@router.get("/analytics/top-properties", summary="Top hotels by revenue")
+@router.get("/analytics/top-palaces", summary="Top party palaces by revenue")
+@router.get("/analytics/top-properties", summary="Top party palaces by revenue (alias)")
 async def top_properties(limit: int = Query(5, le=20), admin=Depends(get_admin_or_owner_user)):
     _require_super_admin(admin)
     db = get_db()
     pipeline = [
         {"$match": {"status": "confirmed"}},
         {"$group": {
-            "_id":      "$hotel_id",
+            "_id":      {"$ifNull": ["$palace_id", "$hotel_id"]},
             "bookings": {"$sum": 1},
             "revenue":  {"$sum": "$total_price"},
             "avg_stay": {"$avg": "$nights"},
         }},
         {"$sort": {"revenue": -1}},
         {"$limit": limit},
+        {"$lookup": {"from": "party_palaces", "localField": "_id", "foreignField": "_id", "as": "palace"}},
         {"$lookup": {"from": "hotels", "localField": "_id", "foreignField": "_id", "as": "hotel"}},
+        {"$unwind": {"path": "$palace", "preserveNullAndEmptyArrays": True}},
         {"$unwind": {"path": "$hotel", "preserveNullAndEmptyArrays": True}},
         {"$project": {
-            "hotel_name": "$hotel.name",
-            "hotel_type": "$hotel.type",
-            "bookings":   1,
-            "revenue":    1,
-            "avg_stay":   {"$round": ["$avg_stay", 1]},
+            "palace_name": {"$ifNull": ["$palace.name", "$hotel.name"]},
+            "hotel_name":  {"$ifNull": ["$palace.name", "$hotel.name"]},
+            "venue_type":  {"$ifNull": ["$palace.type", "$hotel.type"]},
+            "hotel_type":  {"$ifNull": ["$palace.type", "$hotel.type"]},
+            "bookings":    1,
+            "revenue":     1,
+            "avg_stay":    {"$round": ["$avg_stay", 1]},
         }},
     ]
     return {"data": await db["bookings"].aggregate(pipeline).to_list(None)}
@@ -263,42 +282,52 @@ async def occupancy_report(admin=Depends(get_admin_or_owner_user)):
 
 
 # =============================================================================
-# SECTION 2 — HOTEL MANAGEMENT
+# SECTION 2 — PARTY PALACE MANAGEMENT
 # =============================================================================
 
-class HotelAdminCreate(BaseModel):
+class PalaceAdminCreate(BaseModel):
     name: str
     description: str
     address: dict
-    type: str
+    type: str = "Party Palace"
     amenities: List[str] = []
     images: List[str] = []
     cover_image: Optional[str] = None
     sku: Optional[str] = None
-    star_rating: int = 3
-    check_in_time: str = "14:00"
-    check_out_time: str = "11:00"
+    capacity: int = 500
+    event_start_time: str = "09:00 AM"
+    event_end_time: str = "11:00 PM"
+    catering_policy: str = "In-house & Outside Catering Permitted"
     policies: dict = {}
     is_featured: bool = False
+    is_active: bool = True
 
-class HotelAdminUpdate(BaseModel):
+HotelAdminCreate = PalaceAdminCreate
+
+
+class PalaceAdminUpdate(BaseModel):
     name: Optional[str] = None
     description: Optional[str] = None
+    address: Optional[dict] = None
     type: Optional[str] = None
     amenities: Optional[List[str]] = None
     images: Optional[List[str]] = None
     cover_image: Optional[str] = None
     sku: Optional[str] = None
-    star_rating: Optional[int] = None
-    check_in_time: Optional[str] = None
-    check_out_time: Optional[str] = None
+    capacity: Optional[int] = None
+    event_start_time: Optional[str] = None
+    event_end_time: Optional[str] = None
+    catering_policy: Optional[str] = None
     policies: Optional[dict] = None
     is_active: Optional[bool] = None
     is_featured: Optional[bool] = None
 
+HotelAdminUpdate = PalaceAdminUpdate
 
-@router.get("/hotels", summary="List all hotels (admin)")
-async def admin_list_hotels(
+
+@router.get("/palaces", summary="List all party palaces (admin)")
+@router.get("/hotels", summary="List all party palaces (admin alias)")
+async def admin_list_palaces(
     type: Optional[str]        = None,
     is_active: Optional[bool]  = None,
     is_featured: Optional[bool] = None,
@@ -307,103 +336,136 @@ async def admin_list_hotels(
     admin=Depends(get_admin_or_owner_user),
 ):
     query: dict = {}
-    # Hotel owners only see their own hotels
+    # Palace owners only see their own party palaces
     if _is_owner(admin):
         query["owner_id"] = str(admin.id)
-    if type:                    query["type"]       = type
-    if is_active is not None:   query["is_active"]  = is_active
-    if is_featured is not None: query["is_featured"] = is_featured
+    if type and type != "All":   query["type"]       = type
+    if is_active is not None:    query["is_active"]  = is_active
+    if is_featured is not None:  query["is_featured"] = is_featured
 
-    hotels = (
-        await Hotel.find(query)
+    palaces = (
+        await PartyPalace.find(query)
         .sort([("created_at", -1)])
         .skip((page - 1) * limit)
         .limit(limit)
         .to_list()
     )
-    total = await Hotel.find(query).count()
-    return {"data": [h.model_dump(by_alias=True) for h in hotels], "total": total, "page": page}
+    total = await PartyPalace.find(query).count()
+    return {"data": [p.model_dump(by_alias=True) for p in palaces], "total": total, "page": page}
+
+admin_list_hotels = admin_list_palaces
 
 
-@router.post("/hotels", status_code=201, summary="Create hotel")
-async def admin_create_hotel(body: HotelAdminCreate, request: Request, admin=Depends(get_admin_or_owner_user)):
+@router.post("/palaces", status_code=201, summary="Create party palace")
+@router.post("/hotels", status_code=201, summary="Create party palace (admin alias)")
+async def admin_create_palace(body: PalaceAdminCreate, request: Request, admin=Depends(get_admin_or_owner_user)):
     from app.utils.helpers import slugify
-    hotel_data = body.model_dump()
-    # Assign hotel to the calling user; super admin owns the hotel as platform property (owner_id=None by default)
+    from app.utils.sku import generate_unique_sku
+
+    palace_data = body.model_dump()
+    if not palace_data.get("sku"):
+        palace_data["sku"] = await generate_unique_sku("PAL", PartyPalace)
+
+    # Assign palace to calling user; super admin owns as platform property (owner_id=None by default)
     if _is_owner(admin):
-        hotel_data["owner_id"] = str(admin.id)
-        hotel_data["is_active"] = False  # Requires main admin approval
-    hotel = Hotel(**hotel_data, slug=slugify(body.name))
-    await hotel.insert()
-    await log_action(str(admin.id), "create_hotel", "hotel", str(hotel.id), request)
-    return hotel.model_dump(by_alias=True)
+        palace_data["owner_id"] = str(admin.id)
+        palace_data["is_active"] = False  # Requires super admin approval
+
+    palace = PartyPalace(**palace_data, slug=slugify(body.name))
+    await palace.insert()
+    await log_action(str(admin.id), "create_party_palace", "palace", str(palace.id), request)
+    return palace.model_dump(by_alias=True)
+
+admin_create_hotel = admin_create_palace
 
 
-@router.get("/hotels/{hotel_id}", summary="Hotel detail with rooms")
-async def admin_get_hotel(hotel_id: str, admin=Depends(get_admin_or_owner_user)):
-    hotel = await _verify_hotel_ownership(hotel_id, admin)
-    rooms = await Room.find(Room.hotel_id == hotel_id).to_list()
-    return {**hotel.model_dump(by_alias=True), "rooms": [r.model_dump(by_alias=True) for r in rooms]}
+@router.get("/palaces/{palace_id}", summary="Party palace detail with banquet halls")
+@router.get("/hotels/{palace_id}", summary="Party palace detail with banquet halls (admin alias)")
+async def admin_get_palace(palace_id: str, admin=Depends(get_admin_or_owner_user)):
+    palace = await _verify_palace_ownership(palace_id, admin)
+    halls = await BanquetHall.find(BanquetHall.palace_id == palace_id).to_list()
+    hall_dicts = [h.model_dump(by_alias=True) for h in halls]
+    return {
+        **palace.model_dump(by_alias=True),
+        "halls": hall_dicts,
+        "rooms": hall_dicts,  # backward compatibility
+    }
+
+admin_get_hotel = admin_get_palace
 
 
-@router.patch("/hotels/{hotel_id}", summary="Update hotel")
-async def admin_update_hotel(hotel_id: str, body: HotelAdminUpdate, request: Request, admin=Depends(get_admin_or_owner_user)):
-    hotel = await _verify_hotel_ownership(hotel_id, admin)
+@router.patch("/palaces/{palace_id}", summary="Update party palace")
+@router.patch("/hotels/{palace_id}", summary="Update party palace (admin alias)")
+async def admin_update_palace(palace_id: str, body: PalaceAdminUpdate, request: Request, admin=Depends(get_admin_or_owner_user)):
+    palace = await _verify_palace_ownership(palace_id, admin)
     updates = body.model_dump(exclude_none=True)
-    # Hotel owners cannot change is_featured (only super admin)
+    # Palace owners cannot change is_featured (only super admin)
     if _is_owner(admin):
         updates.pop("is_featured", None)
     for k, v in updates.items():
-        setattr(hotel, k, v)
-    hotel.updated_at = datetime.now(timezone.utc)
-    await hotel.save()
-    await log_action(str(admin.id), "update_hotel", "hotel", hotel_id, request, updates)
-    return hotel.model_dump(by_alias=True)
+        setattr(palace, k, v)
+    palace.updated_at = datetime.now(timezone.utc)
+    await palace.save()
+    await log_action(str(admin.id), "update_party_palace", "palace", palace_id, request, updates)
+    return palace.model_dump(by_alias=True)
+
+admin_update_hotel = admin_update_palace
 
 
-@router.delete("/hotels/{hotel_id}", summary="Deactivate hotel")
-async def admin_delete_hotel(hotel_id: str, request: Request, admin=Depends(get_admin_or_owner_user)):
-    hotel = await _verify_hotel_ownership(hotel_id, admin)
-    hotel.is_active = False
-    hotel.updated_at = datetime.now(timezone.utc)
-    await hotel.save()
-    await log_action(str(admin.id), "delete_hotel", "hotel", hotel_id, request)
-    return {"message": "Hotel deactivated"}
+@router.delete("/palaces/{palace_id}", summary="Deactivate party palace")
+@router.delete("/hotels/{palace_id}", summary="Deactivate party palace (admin alias)")
+async def admin_delete_palace(palace_id: str, request: Request, admin=Depends(get_admin_or_owner_user)):
+    palace = await _verify_palace_ownership(palace_id, admin)
+    palace.is_active = False
+    palace.updated_at = datetime.now(timezone.utc)
+    await palace.save()
+    await log_action(str(admin.id), "delete_party_palace", "palace", palace_id, request)
+    return {"message": "Party palace deactivated"}
+
+admin_delete_hotel = admin_delete_palace
 
 
-@router.patch("/hotels/{hotel_id}/feature", summary="Toggle hotel featured")
-async def admin_feature_hotel(hotel_id: str, request: Request, admin=Depends(get_admin_or_owner_user)):
-    _require_super_admin(admin)  # Only super admin can feature hotels
-    hotel = await Hotel.get(hotel_id)
-    if not hotel:
-        raise HTTPException(404, "Hotel not found")
-    hotel.is_featured = not hotel.is_featured
-    hotel.updated_at = datetime.now(timezone.utc)
-    await hotel.save()
-    return {"hotel_id": hotel_id, "is_featured": hotel.is_featured}
+@router.patch("/palaces/{palace_id}/feature", summary="Toggle party palace featured")
+@router.patch("/hotels/{palace_id}/feature", summary="Toggle party palace featured (admin alias)")
+async def admin_feature_palace(palace_id: str, request: Request, admin=Depends(get_admin_or_owner_user)):
+    _require_super_admin(admin)  # Only super admin can feature party palaces
+    palace = await PartyPalace.get(palace_id)
+    if not palace:
+        raise HTTPException(404, "Party palace not found")
+    palace.is_featured = not palace.is_featured
+    palace.updated_at = datetime.now(timezone.utc)
+    await palace.save()
+    return {"palace_id": palace_id, "is_featured": palace.is_featured, "hotel_id": palace_id}
+
+admin_feature_hotel = admin_feature_palace
 
 
 # =============================================================================
-# SECTION 3 — ROOM MANAGEMENT
+# SECTION 3 — BANQUET HALL & SPACE MANAGEMENT
 # =============================================================================
 
-class RoomCreate(BaseModel):
-    hotel_id: str
+class HallAdminCreate(BaseModel):
+    palace_id: Optional[str] = None
+    hotel_id: Optional[str] = None  # backward-compatible alias
     name: str
-    room_number: str
-    type: str
+    hall_number: Optional[str] = None
+    type: str = "Grand Banquet Hall"
     description: str
     amenities: List[str] = []
     images: List[str] = []
-    max_guests: int = 2
+    max_guests: int = 250
     base_price: float
     weekend_price: Optional[float] = None
     size_sqm: Optional[float] = None
-    bed_type: Optional[str] = None
-    floor: Optional[int] = None
+    shift_type: Optional[str] = "Full Day"
 
-class RoomUpdate(BaseModel):
+RoomCreate = HallAdminCreate
+
+
+class HallAdminUpdate(BaseModel):
     name: Optional[str] = None
+    hall_number: Optional[str] = None
+    type: Optional[str] = None
     description: Optional[str] = None
     amenities: Optional[List[str]] = None
     images: Optional[List[str]] = None
@@ -411,51 +473,73 @@ class RoomUpdate(BaseModel):
     base_price: Optional[float] = None
     weekend_price: Optional[float] = None
     size_sqm: Optional[float] = None
-    bed_type: Optional[str] = None
+    shift_type: Optional[str] = None
     is_available: Optional[bool] = None
 
-
-@router.get("/hotels/{hotel_id}/rooms", summary="List rooms for a hotel")
-async def admin_list_rooms(hotel_id: str, admin=Depends(get_admin_or_owner_user)):
-    await _verify_hotel_ownership(hotel_id, admin)
-    rooms = await Room.find(Room.hotel_id == hotel_id).to_list()
-    return {"data": [r.model_dump(by_alias=True) for r in rooms], "total": len(rooms)}
+RoomUpdate = HallAdminUpdate
 
 
-@router.post("/rooms", status_code=201, summary="Create room")
-async def admin_create_room(body: RoomCreate, request: Request, admin=Depends(get_admin_or_owner_user)):
-    # Verify the hotel exists and belongs to this user
-    await _verify_hotel_ownership(body.hotel_id, admin)
-    room = Room(**body.model_dump())
-    await room.insert()
-    await log_action(str(admin.id), "create_room", "room", str(room.id), request)
-    return room.model_dump(by_alias=True)
+@router.get("/palaces/{palace_id}/halls", summary="List banquet halls for a palace")
+@router.get("/hotels/{palace_id}/rooms", summary="List banquet halls for a palace (admin alias)")
+async def admin_list_halls(palace_id: str, admin=Depends(get_admin_or_owner_user)):
+    await _verify_palace_ownership(palace_id, admin)
+    halls = await BanquetHall.find(BanquetHall.palace_id == palace_id).to_list()
+    return {"data": [h.model_dump(by_alias=True) for h in halls], "total": len(halls)}
+
+admin_list_rooms = admin_list_halls
 
 
-@router.get("/rooms/{room_id}", summary="Get room detail")
-async def admin_get_room(room_id: str, admin=Depends(get_admin_or_owner_user)):
-    room = await _verify_room_ownership(room_id, admin)
-    return room.model_dump(by_alias=True)
+@router.post("/halls", status_code=201, summary="Create banquet hall")
+@router.post("/rooms", status_code=201, summary="Create banquet hall (admin alias)")
+async def admin_create_hall(body: HallAdminCreate, request: Request, admin=Depends(get_admin_or_owner_user)):
+    target_palace_id = body.palace_id or body.hotel_id
+    if not target_palace_id:
+        raise HTTPException(400, "Palace ID is required")
+    await _verify_palace_ownership(target_palace_id, admin)
+
+    data = body.model_dump()
+    data["palace_id"] = target_palace_id
+    hall = BanquetHall(**data)
+    await hall.insert()
+    await log_action(str(admin.id), "create_banquet_hall", "hall", str(hall.id), request)
+    return hall.model_dump(by_alias=True)
+
+admin_create_room = admin_create_hall
 
 
-@router.patch("/rooms/{room_id}", summary="Update room")
-async def admin_update_room(room_id: str, body: RoomUpdate, request: Request, admin=Depends(get_admin_or_owner_user)):
-    room = await _verify_room_ownership(room_id, admin)
+@router.get("/halls/{hall_id}", summary="Get banquet hall detail")
+@router.get("/rooms/{hall_id}", summary="Get banquet hall detail (admin alias)")
+async def admin_get_hall(hall_id: str, admin=Depends(get_admin_or_owner_user)):
+    hall = await _verify_hall_ownership(hall_id, admin)
+    return hall.model_dump(by_alias=True)
+
+admin_get_room = admin_get_hall
+
+
+@router.patch("/halls/{hall_id}", summary="Update banquet hall")
+@router.patch("/rooms/{hall_id}", summary="Update banquet hall (admin alias)")
+async def admin_update_hall(hall_id: str, body: HallAdminUpdate, request: Request, admin=Depends(get_admin_or_owner_user)):
+    hall = await _verify_hall_ownership(hall_id, admin)
     updates = body.model_dump(exclude_none=True)
     for k, v in updates.items():
-        setattr(room, k, v)
-    await room.save()
-    await log_action(str(admin.id), "update_room", "room", room_id, request, updates)
-    return room.model_dump(by_alias=True)
+        setattr(hall, k, v)
+    await hall.save()
+    await log_action(str(admin.id), "update_banquet_hall", "hall", hall_id, request, updates)
+    return hall.model_dump(by_alias=True)
+
+admin_update_room = admin_update_hall
 
 
-@router.delete("/rooms/{room_id}", summary="Deactivate room")
-async def admin_delete_room(room_id: str, request: Request, admin=Depends(get_admin_or_owner_user)):
-    room = await _verify_room_ownership(room_id, admin)
-    room.is_available = False
-    await room.save()
-    await log_action(str(admin.id), "delete_room", "room", room_id, request)
-    return {"message": "Room deactivated"}
+@router.delete("/halls/{hall_id}", summary="Deactivate banquet hall")
+@router.delete("/rooms/{hall_id}", summary="Deactivate banquet hall (admin alias)")
+async def admin_delete_hall(hall_id: str, request: Request, admin=Depends(get_admin_or_owner_user)):
+    hall = await _verify_hall_ownership(hall_id, admin)
+    hall.is_available = False
+    await hall.save()
+    await log_action(str(admin.id), "delete_banquet_hall", "hall", hall_id, request)
+    return {"message": "Banquet hall deactivated"}
+
+admin_delete_room = admin_delete_hall
 
 
 # =============================================================================
@@ -465,6 +549,7 @@ async def admin_delete_room(room_id: str, request: Request, admin=Depends(get_ad
 @router.get("/bookings", summary="All bookings with filters")
 async def admin_list_bookings(
     status: Optional[str]    = None,
+    palace_id: Optional[str] = None,
     hotel_id: Optional[str]  = None,
     user_id: Optional[str]   = None,
     date_from: Optional[str] = None,
@@ -474,17 +559,18 @@ async def admin_list_bookings(
     admin=Depends(get_admin_or_owner_user),
 ):
     query: dict = {}
-    # Hotel owners only see bookings for their own hotels
+    target_palace_id = palace_id or hotel_id
+    # Palace owners only see bookings for their own party palaces
     if _is_owner(admin):
-        owned_ids = await _get_owned_hotel_ids(admin)
-        if hotel_id:
-            if hotel_id not in owned_ids:
-                raise HTTPException(403, "You do not have permission to view bookings for this hotel")
-            query["hotel_id"] = hotel_id
+        owned_ids = await _get_owned_palace_ids(admin)
+        if target_palace_id:
+            if target_palace_id not in owned_ids:
+                raise HTTPException(403, "You do not have permission to view bookings for this party palace")
+            query["$or"] = [{"palace_id": target_palace_id}, {"hotel_id": target_palace_id}]
         else:
-            query["hotel_id"] = {"$in": owned_ids}
-    elif hotel_id:
-        query["hotel_id"] = hotel_id
+            query["$or"] = [{"palace_id": {"$in": owned_ids}}, {"hotel_id": {"$in": owned_ids}}]
+    elif target_palace_id:
+        query["$or"] = [{"palace_id": target_palace_id}, {"hotel_id": target_palace_id}]
 
     if status:   query["status"]  = status
     if not _is_owner(admin) and user_id:
@@ -503,19 +589,24 @@ async def admin_list_bookings(
     )
     total = await Booking.find(query).count()
 
-    # Enrich each booking with hotel/room/guest names so hotel owners
+    # Enrich each booking with palace/hall/guest names so palace owners
     # can display guest info without needing access to GET /admin/users
     enriched = []
     for b in bookings:
         item = b.model_dump(by_alias=True)
-        # Resolve hotel name
-        h = await Hotel.get(b.hotel_id)
-        item["hotel_name"] = h.name if h else "Unknown Hotel"
-        # Resolve room name + number
-        r = await Room.get(b.room_id)
-        item["room_name"]   = r.name if r else "Unknown Room"
-        item["room_number"] = r.room_number if r else "—"
-        # Resolve guest info (only fetch user fields needed for display)
+        # Resolve palace name
+        p_id = b.palace_id or b.hotel_id
+        palace = await PartyPalace.get(p_id) if p_id else None
+        item["palace_name"] = palace.name if palace else "Unknown Palace"
+        item["hotel_name"]  = item["palace_name"]
+        item["venue_name"]  = item["palace_name"]
+        # Resolve hall name
+        h_id = b.hall_id or b.room_id
+        hall = await BanquetHall.get(h_id) if h_id else None
+        item["hall_name"]   = hall.name if hall else "Banquet Space"
+        item["room_name"]   = item["hall_name"]
+        item["room_number"] = getattr(hall, 'hall_number', '—') if hall else "—"
+        # Resolve guest info
         u = await User.get(b.user_id)
         item["guest_name"]  = f"{u.first_name} {u.last_name}" if u else f"User #{str(b.user_id)[-6:].upper()}"
         item["guest_email"] = u.email if u else "—"
@@ -529,10 +620,11 @@ async def admin_get_booking(booking_id: str, admin=Depends(get_admin_or_owner_us
     booking = await Booking.get(booking_id)
     if not booking:
         raise HTTPException(404, "Booking not found")
-    # Hotel owners can only see bookings for their own hotels
+    # Palace owners can only see bookings for their own party palaces
     if _is_owner(admin):
-        hotel = await Hotel.get(booking.hotel_id)
-        if not hotel or hotel.owner_id != str(admin.id):
+        p_id = booking.palace_id or booking.hotel_id
+        palace = await PartyPalace.get(p_id) if p_id else None
+        if not palace or palace.owner_id != str(admin.id):
             raise HTTPException(403, "You do not have permission to view this booking")
     return booking.model_dump(by_alias=True)
 
@@ -548,10 +640,11 @@ async def admin_update_booking_status(
     booking = await Booking.get(booking_id)
     if not booking:
         raise HTTPException(404, "Booking not found")
-    # Hotel owners can only manage bookings for their own hotels
+    # Palace owners can only manage bookings for their own party palaces
     if _is_owner(admin):
-        hotel = await Hotel.get(booking.hotel_id)
-        if not hotel or hotel.owner_id != str(admin.id):
+        p_id = booking.palace_id or booking.hotel_id
+        palace = await PartyPalace.get(p_id) if p_id else None
+        if not palace or palace.owner_id != str(admin.id):
             raise HTTPException(403, "You do not have permission to update this booking")
     try:
         booking.status = BookingStatus(status)
@@ -1245,7 +1338,7 @@ async def admin_audit_logs(
 # =============================================================================
 
 class FeaturedToggle(BaseModel):
-    target_type: str   # hotel | event | product
+    target_type: str   # palace | hotel | event | product
     target_id: str
     is_featured: bool
 
@@ -1253,7 +1346,7 @@ class FeaturedToggle(BaseModel):
 @router.post("/cms/feature", summary="Toggle featured for any resource")
 async def admin_toggle_featured(body: FeaturedToggle, request: Request, admin=Depends(get_admin_or_owner_user)):
     _require_super_admin(admin)
-    model_map = {"hotel": Hotel, "event": Event, "product": Product}
+    model_map = {"palace": PartyPalace, "hotel": PartyPalace, "event": Event, "product": Product}
     model = model_map.get(body.target_type)
     if not model:
         raise HTTPException(400, f"Unknown type '{body.target_type}'")
@@ -1269,11 +1362,13 @@ async def admin_toggle_featured(body: FeaturedToggle, request: Request, admin=De
 
 @router.get("/cms/featured", summary="All featured items across platform")
 async def admin_featured_items():
-    hotels   = await Hotel.find({"is_featured": True, "is_active": True}).to_list()
+    palaces  = await PartyPalace.find({"is_featured": True, "is_active": True}).to_list()
     events   = await Event.find({"is_featured": True, "is_active": True}).to_list()
     products = await Product.find({"is_featured": True, "is_active": True}).to_list()
+    palace_dicts = [p.model_dump(by_alias=True) for p in palaces]
     return {
-        "hotels":   [h.model_dump(by_alias=True) for h in hotels],
+        "palaces":  palace_dicts,
+        "hotels":   palace_dicts,
         "events":   [e.model_dump(by_alias=True) for e in events],
         "products": [p.model_dump(by_alias=True) for p in products],
     }
@@ -1284,7 +1379,14 @@ async def admin_featured_items():
 # =============================================================================
 
 class AppConfigUpdate(BaseModel):
-    is_hotel_section_enabled: bool
+    is_party_palace_section_enabled: Optional[bool] = None
+    is_hotel_section_enabled: Optional[bool] = None
+    is_ads_enabled: Optional[bool] = None
+    is_party_palace_vendors_enabled: Optional[bool] = None
+    is_promoted_venues_enabled: Optional[bool] = None
+    is_voting_sponsors_enabled: Optional[bool] = None
+    shipping_fee: Optional[float] = None
+    free_shipping_threshold: Optional[float] = None
 
 
 @router.get("/config", summary="Get global application configuration (Super Admin only)")
@@ -1292,7 +1394,7 @@ async def admin_get_config(admin=Depends(get_admin_or_owner_user)):
     _require_super_admin(admin)
     config = await AppConfig.find_one()
     if not config:
-        config = AppConfig(is_hotel_section_enabled=True)
+        config = AppConfig(is_party_palace_section_enabled=True, is_hotel_section_enabled=True)
         await config.insert()
     return config.model_dump(by_alias=True)
 
@@ -1302,12 +1404,20 @@ async def admin_update_config(body: AppConfigUpdate, request: Request, admin=Dep
     _require_super_admin(admin)
     config = await AppConfig.find_one()
     if not config:
-        config = AppConfig(is_hotel_section_enabled=body.is_hotel_section_enabled)
+        config = AppConfig()
         await config.insert()
-    else:
-        config.is_hotel_section_enabled = body.is_hotel_section_enabled
-        config.updated_at = datetime.now(timezone.utc)
-        await config.save()
+
+    update_data = {k: v for k, v in body.model_dump().items() if v is not None}
+    if "is_party_palace_section_enabled" in update_data:
+        update_data["is_hotel_section_enabled"] = update_data["is_party_palace_section_enabled"]
+    elif "is_hotel_section_enabled" in update_data:
+        update_data["is_party_palace_section_enabled"] = update_data["is_hotel_section_enabled"]
+
+    update_data["updated_at"] = datetime.now(timezone.utc)
+    for field, val in update_data.items():
+        setattr(config, field, val)
+
+    await config.save()
     await log_action(str(admin.id), "update_config", "system", "config", request)
     return config.model_dump(by_alias=True)
 

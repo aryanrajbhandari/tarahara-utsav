@@ -55,7 +55,8 @@ export default function RegisterPage() {
     if (form.password !== form.confirm) return toast.error('Passwords do not match');
     if (form.password.length < 8) return toast.error('Password must be at least 8 characters');
 
-    if (form.role === 'hotel_owner') {
+    const isOwner = form.role === 'palace_owner' || form.role === 'hotel_owner';
+    if (isOwner) {
       if (!form.pan_doc_url) return toast.error('Scanned PAN document photo is required');
       if (!form.nagarikta_doc_url) return toast.error('Scanned Nagarikta / NID document photo is required');
     }
@@ -68,8 +69,8 @@ export default function RegisterPage() {
         email: form.email,
         password: form.password,
         role: form.role,
-        pan_doc_url: form.role === 'hotel_owner' ? form.pan_doc_url : undefined,
-        nagarikta_doc_url: form.role === 'hotel_owner' ? form.nagarikta_doc_url : undefined,
+        pan_doc_url: isOwner ? form.pan_doc_url : undefined,
+        nagarikta_doc_url: isOwner ? form.nagarikta_doc_url : undefined,
       });
       setDone(true);
     } catch (err: any) {
@@ -188,23 +189,23 @@ export default function RegisterPage() {
                         : 'border-[#E6E1D8] bg-white text-stone-600 hover:border-stone-400'
                     }`}
                   >
-                    Guest / Traveler
+                    Guest / Client
                   </button>
                   <button
                     type="button"
-                    onClick={() => f('role', 'hotel_owner')}
+                    onClick={() => f('role', 'palace_owner')}
                     className={`py-2 text-xs uppercase tracking-wider font-semibold rounded-[2px] border transition-all ${
-                      form.role === 'hotel_owner'
+                      form.role === 'palace_owner' || form.role === 'hotel_owner'
                         ? 'bg-[#0E0F12] border-[#0E0F12] text-[#C5A059]'
                         : 'border-[#E6E1D8] bg-white text-stone-600 hover:border-stone-400'
                     }`}
                   >
-                    Residence Owner
+                    Palace Owner
                   </button>
                 </div>
               </div>
 
-              {form.role === 'hotel_owner' && (
+              {(form.role === 'palace_owner' || form.role === 'hotel_owner') && (
                 <div className="space-y-4 pt-3 border-t border-[#E6E1D8]">
                   <p className="text-xs text-[#8A1F2D] bg-[#8A1F2D]/5 border border-[#8A1F2D]/20 rounded-[2px] p-3 leading-relaxed">
                     📄 Please upload verified photos of your official <strong>PAN certificate</strong> and <strong>Nagarikta / NID</strong>.

@@ -109,7 +109,7 @@ export default function AdminCMSPage() {
       <div className="bg-stone-900 rounded-2xl p-5 shadow-inner">
         <p className="text-xs font-semibold uppercase tracking-wide text-amber-400 mb-3">Currently featured</p>
         <div className="flex flex-wrap gap-2">
-          {[...hotels.filter(h => h.is_featured).map(h => ({ label: h.name, type: 'Hotel' })),
+          {[...hotels.filter(h => h.is_featured).map(h => ({ label: h.name, type: 'Party Palace' })),
             ...events.filter(e => e.is_featured).map(e => ({ label: e.title, type: 'Event' })),
             ...products.filter(p => p.is_featured).map(p => ({ label: p.name, type: 'Product' })),
           ].map((item, i) => (
@@ -124,9 +124,9 @@ export default function AdminCMSPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-6">
-        <Section title="Hotels"   items={hotels}   type="hotel"   emoji="🏨" />
-        <Section title="Events"   items={events}   type="event"   emoji="🎟️" />
-        <Section title="Products" items={products} type="product" emoji="📦" />
+        <Section title="Party Palaces & Celebration Venues" items={hotels} type="hotel" emoji="🏛️" />
+        <Section title="Events & Festivals" items={events} type="event" emoji="🎟️" />
+        <Section title="Products & Crafts" items={products} type="product" emoji="📦" />
       </div>
     </div>
   );

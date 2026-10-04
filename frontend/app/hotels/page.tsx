@@ -31,7 +31,7 @@ function VenuesContent() {
   useEffect(() => {
     hotelsApi.getStatus()
       .then((res) => {
-        setIsVenuesEnabled(res.data.is_hotel_section_enabled);
+        setIsVenuesEnabled(res.data.is_party_palace_section_enabled ?? res.data.is_hotel_section_enabled ?? true);
       })
       .catch((err) => {
         console.error(err);

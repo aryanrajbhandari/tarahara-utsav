@@ -2,15 +2,15 @@
 
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import type { Hotel } from '@/types';
+import type { PartyPalace } from '@/types';
 
-export default function HotelCard({ hotel }: { hotel: Hotel }) {
-  const minPrice = hotel.rooms?.[0]?.base_price;
-  const maxGuests = hotel.rooms?.[0]?.max_guests || 250;
-  const location = `${hotel.address?.city ?? 'Kathmandu'}, ${hotel.address?.country ?? 'Nepal'}`;
+export default function HotelCard({ hotel }: { hotel: PartyPalace }) {
+  const minPrice = hotel.rooms?.[0]?.base_price || hotel.halls?.[0]?.base_price;
+  const maxGuests = hotel.capacity || hotel.rooms?.[0]?.max_guests || 250;
+  const location = `${hotel.address?.city ?? 'Tarahara'}, ${hotel.address?.country ?? 'Nepal'}`;
 
   // Map venue type or fallback
-  const venueType = hotel.type === 'Resort' ? 'Resort Venue' : hotel.type === 'Villa' ? 'Open Lawn & Hall' : 'Party Palace';
+  const venueType = hotel.type || 'Party Palace';
 
   return (
     <Link href={`/hotels/${hotel.slug}`} className="block h-full group">
@@ -93,3 +93,6 @@ export default function HotelCard({ hotel }: { hotel: Hotel }) {
     </Link>
   );
 }
+
+export const PartyPalaceCard = HotelCard;
+

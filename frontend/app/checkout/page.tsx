@@ -18,7 +18,7 @@ const PAYMENT_METHODS = [
     id: 'cod',
     label: 'Cash on Arrival / Delivery',
     icon: '💵',
-    desc: 'Settle in cash upon physical arrival at the resort estate or upon package delivery.',
+    desc: 'Settle in cash upon physical arrival at the venue or upon package delivery.',
   },
   {
     id: 'demo',
@@ -279,7 +279,7 @@ function CheckoutContent() {
               )}
               {method === 'cod' && (
                 <div className="bg-[#FAF8F5] border border-[#E6E1D8] p-4 text-xs text-stone-600 font-light rounded-[2px]">
-                  Payment will be accepted in cash upon physical arrival at the resort reception or upon carrier delivery.
+                  Payment will be accepted in cash upon physical arrival at the venue office or upon carrier delivery.
                 </div>
               )}
               {method === 'demo' && (

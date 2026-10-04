@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuthStore, useCartStore } from '@/lib/stores';
 import CartSidebar from '@/components/shared/CartSidebar';
-import { hotelsApi } from '@/lib/api';
+import { palacesApi } from '@/lib/api';
 
 // Three primary navigation categories as specified
 const NAV_LINKS = [
@@ -29,9 +29,9 @@ export default function Navbar() {
   const [isVenuesEnabled, setIsVenuesEnabled] = useState(true);
 
   useEffect(() => {
-    hotelsApi.getStatus()
+    palacesApi.getStatus()
       .then((res) => {
-        setIsVenuesEnabled(res.data.is_hotel_section_enabled);
+        setIsVenuesEnabled(res.data.is_party_palace_section_enabled ?? res.data.is_hotel_section_enabled ?? true);
       })
       .catch((err) => {
         console.error('Failed to fetch venue status:', err);
@@ -59,7 +59,7 @@ export default function Navbar() {
     return null;
   }
 
-  const isAdmin = user?.role === 'admin' || user?.role === 'hotel_owner';
+  const isAdmin = user?.role === 'admin' || user?.role === 'palace_owner' || user?.role === 'hotel_owner';
 
   const visibleLinks = NAV_LINKS.filter(
     (link) => link.href !== '/hotels' || isVenuesEnabled

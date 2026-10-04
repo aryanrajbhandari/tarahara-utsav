@@ -56,7 +56,7 @@ export default function AdminUsersPage() {
       if (selectedUser && (selectedUser.id ?? selectedUser._id) === userId) {
         setSelectedUser((prev: any) => ({ ...prev, is_approved: approved }));
       }
-      toast.success(`Hotel Owner account ${approved ? 'approved' : 'approval revoked'}.`);
+      toast.success(`Venue / Palace Owner account ${approved ? 'approved' : 'approval revoked'}.`);
     } catch (err) {
       toast.error('Failed to update approval status.');
       console.error(err);
@@ -78,7 +78,7 @@ export default function AdminUsersPage() {
       <div className="flex justify-between items-center">
         <div>
           <h1 className="font-serif text-3xl font-light text-stone-900">User Management</h1>
-          <p className="text-stone-400 text-xs mt-1">Moderate registered customers and hotel owners</p>
+          <p className="text-stone-400 text-xs mt-1">Moderate registered customers and party palace owners</p>
         </div>
       </div>
 
@@ -97,6 +97,7 @@ export default function AdminUsersPage() {
             <tbody className="divide-y divide-stone-100">
               {users.map((u) => {
                 const userId = u.id ?? u._id;
+                const isOwner = u.role === 'palace_owner' || u.role === 'hotel_owner';
                 return (
                   <tr key={userId} className="hover:bg-stone-50/50 transition-colors">
                     <td className="px-6 py-4">
@@ -110,11 +111,11 @@ export default function AdminUsersPage() {
                       <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${
                         u.role === 'admin'
                           ? 'bg-red-50 text-red-600 border border-red-100'
-                          : u.role === 'hotel_owner'
+                          : isOwner
                           ? 'bg-amber-50 text-amber-700 border border-amber-100'
                           : 'bg-stone-100 text-stone-600 border border-stone-200'
                       }`}>
-                        {u.role === 'hotel_owner' ? 'Hotel Owner' : u.role}
+                        {isOwner ? 'Palace Owner' : u.role}
                       </span>
                     </td>
                     <td className="px-6 py-4">
@@ -124,7 +125,7 @@ export default function AdminUsersPage() {
                         }`}>
                           {u.is_active ? 'Active' : 'Inactive'}
                         </span>
-                        {u.role === 'hotel_owner' && (
+                        {isOwner && (
                           <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
                             u.is_approved ? 'bg-green-50 text-green-700 border border-green-100' : 'bg-rose-50 text-rose-700 border border-rose-100'
                           }`}>
@@ -134,7 +135,7 @@ export default function AdminUsersPage() {
                       </div>
                     </td>
                     <td className="px-6 py-4 text-xs">
-                      {u.role === 'hotel_owner' ? (
+                      {isOwner ? (
                         u.pan_doc_url || u.nagarikta_doc_url ? (
                           <button
                             onClick={() => setSelectedUser(u)}
@@ -151,7 +152,7 @@ export default function AdminUsersPage() {
                     </td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex justify-end gap-2">
-                        {u.role === 'hotel_owner' && !u.is_approved && (
+                        {isOwner && !u.is_approved && (
                           <button
                             onClick={() => handleToggleApproval(u, true)}
                             disabled={updatingId === userId}

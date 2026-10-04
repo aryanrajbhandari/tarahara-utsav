@@ -13,9 +13,11 @@ from app.middleware.logging import LoggingMiddleware
 from app.middleware.security import SecurityHeadersMiddleware
 from app.config.settings import settings
 
-from app.routes.auth     import router as auth_router
-from app.routes.hotels   import router as hotels_router
-from app.routes.rooms    import router as rooms_router
+from app.routes.auth          import router as auth_router
+from app.routes.palaces       import router as palaces_router
+from app.routes.banquet_halls import router as banquet_halls_router
+hotels_router = palaces_router
+rooms_router = banquet_halls_router
 from app.routes.bookings import router as bookings_router
 from app.routes.events   import router as events_router
 from app.routes.tickets  import router as tickets_router
@@ -157,9 +159,11 @@ app.add_middleware(SecurityHeadersMiddleware)
 # ── Routes ──────────────────────────────────────────────────────────────────
 V1 = "/api/v1"
 
-app.include_router(auth_router,     prefix=f"{V1}/auth",     tags=["Auth"])
-app.include_router(hotels_router,   prefix=f"{V1}/hotels",   tags=["Hotels"])
-app.include_router(rooms_router,    prefix=f"{V1}/rooms",    tags=["Rooms"])
+app.include_router(auth_router,          prefix=f"{V1}/auth",          tags=["Auth"])
+app.include_router(palaces_router,        prefix=f"{V1}/palaces",       tags=["Party Palaces"])
+app.include_router(palaces_router,        prefix=f"{V1}/hotels",        tags=["Party Palaces"])
+app.include_router(banquet_halls_router,  prefix=f"{V1}/banquet-halls", tags=["Banquet Halls"])
+app.include_router(banquet_halls_router,  prefix=f"{V1}/rooms",         tags=["Banquet Halls"])
 app.include_router(bookings_router, prefix=f"{V1}/bookings", tags=["Bookings"])
 app.include_router(events_router,   prefix=f"{V1}/events",   tags=["Events"])
 app.include_router(tickets_router,  prefix=f"{V1}/tickets",  tags=["Tickets"])

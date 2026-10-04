@@ -14,7 +14,7 @@ export interface AuthUser {
   email: string;
   first_name: string;
   last_name: string;
-  role: 'customer' | 'admin' | 'hotel_owner';
+  role: 'customer' | 'admin' | 'palace_owner' | 'hotel_owner';
   avatar?: string;
   phone?: string;
 }

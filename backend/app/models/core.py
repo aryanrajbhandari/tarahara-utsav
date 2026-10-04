@@ -23,7 +23,12 @@ class AuditLog(Document):
         ]
 
 class AppConfig(Document):
-    is_hotel_section_enabled: bool = True
+    is_party_palace_section_enabled: bool = True
+    is_hotel_section_enabled: bool = True  # legacy alias
+    is_ads_enabled: bool = True
+    is_party_palace_vendors_enabled: bool = True
+    is_promoted_venues_enabled: bool = True
+    is_voting_sponsors_enabled: bool = True
     shipping_fee: float = 150.0
     free_shipping_threshold: float = 2000.0
     promo_modal: Optional[dict] = None

@@ -3,6 +3,8 @@
 
 from app.routes import (
     auth,
+    palaces,
+    banquet_halls,
     hotels,
     rooms,
     bookings,
@@ -15,6 +17,8 @@ from app.routes import (
     payments,
     reviews,
     upload,
+    voting,
+    ads,
 )
 
 __all__ = [

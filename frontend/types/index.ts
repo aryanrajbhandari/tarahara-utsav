@@ -8,13 +8,15 @@ export interface User {
   last_name: string;
   phone?: string;
   avatar?: string;
-  role: 'customer' | 'admin' | 'hotel_owner';
+  role: 'customer' | 'admin' | 'palace_owner' | 'hotel_owner';
   is_active: boolean;
   is_verified: boolean;
+  pan_doc_url?: string;
+  nagarikta_doc_url?: string;
   created_at: string;
 }
 
-// ── Hotels ────────────────────────────────────────────────────────────────────
+// ── Party Palaces & Banquet Halls ─────────────────────────────────────────────
 export interface Address {
   street: string;
   city: string;
@@ -24,33 +26,43 @@ export interface Address {
   latitude?: number;
   longitude?: number;
 }
+export type PalaceAddress = Address;
 
-export interface Hotel {
+export interface PartyPalace {
   id: string;
+  _id?: string;
   name: string;
   slug: string;
   description: string;
-  address: Address;
-  type: 'Luxury' | 'Boutique' | 'Resort' | 'Villa';
+  address: PalaceAddress;
+  type: 'Party Palace' | 'Banquet Hall' | 'Open Celebration Lawn' | 'Marriage Palace' | 'Convention Center' | string;
   amenities: string[];
   images: string[];
   cover_image?: string;
   sku?: string;
-  star_rating: number;
-  check_in_time: string;
-  check_out_time: string;
+  capacity: number;
+  event_start_time?: string;
+  event_end_time?: string;
+  catering_policy?: string;
+  policies?: Record<string, string>;
   is_active: boolean;
   is_featured: boolean;
   avg_rating: number;
   review_count: number;
-  rooms?: Room[];
+  owner_id?: string;
+  halls?: BanquetHall[];
+  rooms?: BanquetHall[]; // alias
 }
+export type Hotel = PartyPalace; // alias
 
-export interface Room {
+export interface BanquetHall {
   id: string;
-  hotel_id: string;
+  _id?: string;
+  palace_id: string;
+  hotel_id?: string; // alias
   name: string;
-  room_number: string;
+  hall_number?: string;
+  room_number?: string; // alias
   type: string;
   description: string;
   amenities: string[];
@@ -59,27 +71,38 @@ export interface Room {
   base_price: number;
   weekend_price?: number;
   size_sqm?: number;
-  bed_type?: string;
-  floor?: number;
+  shift_type?: string;
   is_available: boolean;
+  booked_dates?: string[];
 }
+export type Room = BanquetHall; // alias
 
 // ── Bookings ──────────────────────────────────────────────────────────────────
 export type BookingStatus = 'pending' | 'confirmed' | 'cancelled' | 'completed';
 
 export interface Booking {
   id: string;
+  _id?: string;
   user_id: string;
-  hotel_id: string;
-  room_id: string;
+  palace_id?: string;
+  hall_id?: string;
+  hotel_id?: string;
+  room_id?: string;
+  event_type?: string;
   check_in: string;
   check_out: string;
   guests: number;
-  nights: number;
+  nights?: number;
+  shift?: string;
   base_price: number;
   total_price: number;
   status: BookingStatus;
   special_requests?: string;
+  cancellation_reason?: string;
+  palace_name?: string;
+  hall_name?: string;
+  user_name?: string;
+  user_email?: string;
   created_at: string;
 }
 
@@ -220,13 +243,15 @@ export interface PaginatedResponse<T> {
 // ── Admin ─────────────────────────────────────────────────────────────────────
 export interface AdminDashboard {
   total_users: number;
-  total_hotels: number;
+  total_palaces: number;
+  total_hotels?: number;
   total_events: number;
   total_products: number;
   bookings_this_month: number;
   tickets_this_month: number;
   orders_this_month: number;
-  hotel_revenue: number;
+  palace_revenue: number;
+  hotel_revenue?: number;
   order_revenue: number;
   total_revenue: number;
   revenue_change_pct: number;
@@ -260,4 +285,15 @@ export interface AdCampaign {
   created_at?: string;
   updated_at?: string;
 }
-
+export interface AppConfig {
+  is_party_palace_section_enabled?: boolean;
+  is_hotel_section_enabled: boolean;
+  is_ads_enabled?: boolean;
+  is_party_palace_vendors_enabled?: boolean;
+  is_promoted_venues_enabled?: boolean;
+  is_voting_sponsors_enabled?: boolean;
+  shipping_fee?: number;
+  free_shipping_threshold?: number;
+  promo_modal?: Record<string, unknown>;
+  [key: string]: unknown;
+}

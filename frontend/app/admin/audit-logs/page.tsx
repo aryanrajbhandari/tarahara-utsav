@@ -52,7 +52,7 @@ export default function AdminAuditLogsPage() {
         <input
           value={search}
           onChange={e => { setSearch(e.target.value); setPage(1); load(1, e.target.value); }}
-          placeholder="Filter by action (e.g. create_hotel, login, cancel_booking)…"
+          placeholder="Filter by action (e.g. create_party_palace, login, cancel_booking)…"
           className="w-full max-w-md border border-stone-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-amber-400 transition"
         />
       </div>

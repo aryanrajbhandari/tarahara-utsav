@@ -1,10 +1,10 @@
 from motor.motor_asyncio import AsyncIOMotorClient
 from beanie import init_beanie
 import logging
-
 from app.config.settings import settings
+
 from app.models.user import User
-from app.models.hotel import Hotel, Room
+from app.models.palace import PartyPalace, BanquetHall, Hotel, Room
 from app.models.booking import Booking
 from app.models.event import Event, Ticket
 from app.models.ecommerce import Product, Order, Coupon
@@ -46,7 +46,7 @@ async def connect_db():
         await init_beanie(
             database=db,
             document_models=[
-                User, Hotel, Room, Booking,
+                User, PartyPalace, BanquetHall, Booking,
                 Event, Ticket, Product, Order, Coupon,
                 Review, Payment, VotingCampaign, Contestant, VoteRecord,
                 AuditLog, AppConfig, AdCampaign,
