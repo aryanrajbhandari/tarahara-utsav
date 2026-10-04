@@ -40,8 +40,8 @@ export default function RegisterPage() {
 
       f(fieldName, response.data.url);
       toast.success('Document photo uploaded successfully.');
-    } catch (err) {
-      toast.error('Failed to upload document photo.');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || 'Failed to upload document photo.');
       console.error(err);
     } finally {
       setUploading((prev) => ({ ...prev, [fieldName]: false }));

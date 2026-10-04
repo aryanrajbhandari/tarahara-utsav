@@ -39,19 +39,25 @@ async def connect_db():
     except ImportError:
         pass
 
-    client = AsyncIOMotorClient(settings.MONGODB_URL, **client_kwargs)
-    db = client[settings.DB_NAME]
-    await init_beanie(
-        database=db,
-        document_models=[
-            User, Hotel, Room, Booking,
-            Event, Ticket, Product, Order, Coupon,
-            Review, Payment, VotingCampaign, Contestant, VoteRecord,
-            AuditLog, AppConfig,
-        ],
-    )
-    logger.info(f"✓ Connected to MongoDB: {settings.DB_NAME} (pool max={settings.MONGODB_MAX_POOL_SIZE})")
-    return client
+    temp_client = AsyncIOMotorClient(settings.MONGODB_URL, **client_kwargs)
+    try:
+        db = temp_client[settings.DB_NAME]
+        await init_beanie(
+            database=db,
+            document_models=[
+                User, Hotel, Room, Booking,
+                Event, Ticket, Product, Order, Coupon,
+                Review, Payment, VotingCampaign, Contestant, VoteRecord,
+                AuditLog, AppConfig,
+            ],
+        )
+        client = temp_client
+        logger.info(f"✓ Connected to MongoDB: {settings.DB_NAME} (pool max={settings.MONGODB_MAX_POOL_SIZE})")
+        return client
+    except Exception:
+        temp_client.close()
+        client = None
+        raise
 
 
 async def disconnect_db():

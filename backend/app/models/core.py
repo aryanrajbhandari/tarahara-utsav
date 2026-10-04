@@ -26,6 +26,7 @@ class AppConfig(Document):
     is_hotel_section_enabled: bool = True
     shipping_fee: float = 150.0
     free_shipping_threshold: float = 2000.0
+    promo_modal: Optional[dict] = None
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
     class Settings:

@@ -17,8 +17,8 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         self._buckets: dict[str, list[float]] = defaultdict(list)
 
     async def dispatch(self, request: Request, call_next):
-        # Skip health checks
-        if request.url.path in ("/", "/health"):
+        # Skip health checks and CORS preflights
+        if request.method == "OPTIONS" or request.url.path in ("/", "/health"):
             return await call_next(request)
 
         ip = "unknown"

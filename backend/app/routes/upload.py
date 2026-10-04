@@ -17,15 +17,20 @@ HOTEL_OWNER_CONTEXTS = {"hotel", "room"}
 router = APIRouter()
 
 # ── Cloudinary configuration ──────────────────────────────────────────────────
-if settings.CLOUDINARY_URL:
-    cloudinary.config(cloudinary_url=settings.CLOUDINARY_URL, secure=True)
-else:
-    cloudinary.config(
-        cloud_name  = settings.CLOUDINARY_CLOUD_NAME,
-        api_key     = settings.CLOUDINARY_API_KEY,
-        api_secret  = settings.CLOUDINARY_API_SECRET,
-        secure      = True,
-    )
+def configure_cloudinary():
+    import os
+    if settings.CLOUDINARY_URL:
+        os.environ["CLOUDINARY_URL"] = settings.CLOUDINARY_URL
+        cloudinary.reset_config()
+    elif settings.CLOUDINARY_CLOUD_NAME and settings.CLOUDINARY_API_KEY:
+        cloudinary.config(
+            cloud_name  = settings.CLOUDINARY_CLOUD_NAME,
+            api_key     = settings.CLOUDINARY_API_KEY,
+            api_secret  = settings.CLOUDINARY_API_SECRET,
+            secure      = True,
+        )
+
+configure_cloudinary()
 
 
 ALLOWED_TYPES      = {"image/jpeg", "image/png", "image/webp"}
@@ -83,12 +88,14 @@ async def _upload_to_cloudinary(file: UploadFile, folder: str, public_id: Option
     if not _is_valid_image_magic(contents):
         raise HTTPException(415, "Invalid image format or corrupted file content")
 
-    has_cloudinary = bool(settings.CLOUDINARY_URL or (settings.CLOUDINARY_CLOUD_NAME and settings.CLOUDINARY_API_KEY and settings.CLOUDINARY_API_SECRET))
+    configure_cloudinary()
+    c = cloudinary.config()
+    has_cloudinary = bool(c.cloud_name and c.api_key and c.api_secret)
     if not has_cloudinary:
         logging.getLogger(__name__).error("Cloudinary credentials are not configured in settings/env")
         raise HTTPException(
             500,
-            "Cloudinary credentials (CLOUDINARY_URL or CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET) are missing from the server environment."
+            "Cloudinary credentials (CLOUDINARY_URL or CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET) are missing or incomplete in the server environment."
         )
 
     kwargs = {

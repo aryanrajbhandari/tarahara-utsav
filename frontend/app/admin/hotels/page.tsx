@@ -267,8 +267,8 @@ export default function AdminHotelsPage() {
         }
         toast.success('Image uploaded successfully!');
       }
-    } catch (err) {
-      toast.error('Image upload failed. Cloudinary integration error.');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || 'Image upload failed. Cloudinary integration error.');
       console.error(err);
     } finally {
       setUploading(false);

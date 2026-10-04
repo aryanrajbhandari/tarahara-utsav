@@ -139,6 +139,7 @@ export const bookingsApi = {
 
 export const eventsApi = {
   list: (params?: Record<string, unknown>) => api.get('/events', { params }),
+  getPromoModal: () => api.get('/events/promo-modal'),
   get: (slug: string) => api.get(`/events/${slug}`),
   create: (data: unknown) => api.post('/events', data),
   update: (id: string, data: unknown) => api.patch(`/events/${id}`, data),

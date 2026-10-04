@@ -112,9 +112,29 @@ async def invalid_object_id_handler(request: Request, exc: InvalidId):
 async def ensure_db_connected(request: Request, call_next):
     """Ensure MongoDB connection is open even when running under WSGI servers
     (Phusion Passenger) where ASGI lifespan events are not executed."""
+    # Skip DB initialization for CORS preflights and public probe/docs endpoints
+    if request.method == "OPTIONS" or request.url.path in (
+        "/",
+        "/health",
+        "/api/docs",
+        "/api/redoc",
+        "/openapi.json",
+        "/api/v1/events/promo-modal",
+    ):
+        return await call_next(request)
+
     import app.database.connection as conn
     if conn.client is None:
-        await connect_db()
+        try:
+            await connect_db()
+        except Exception as db_err:
+            logger.error("Database connection initialization failed: %s", db_err)
+            return JSONResponse(
+                status_code=503,
+                content={
+                    "detail": "Database connection unavailable. Please verify MONGODB_URL and Atlas IP whitelist.",
+                },
+            )
     return await call_next(request)
 
 # ── Middleware ──────────────────────────────────────────────────────────────
@@ -163,9 +183,11 @@ async def health():
     db_status = "healthy"
     try:
         if conn.client is None:
-            db_status = "disconnected"
-        else:
+            await connect_db()
+        if conn.client:
             await conn.client.admin.command("ping")
+        else:
+            db_status = "disconnected"
     except Exception as e:
         logger.error("Health check database ping failed: %s", e)
         db_status = "unreachable"

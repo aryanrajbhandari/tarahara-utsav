@@ -80,6 +80,80 @@ async def list_events(
     }
 
 
+@router.get("/promo-modal", summary="Get active promotional modal content")
+async def get_promo_modal():
+    """Returns dynamic promotional modal content.
+    Prioritizes active featured events or custom app_config promo settings."""
+    fallback_promo = {
+        "is_enabled": True,
+        "badge": "Featured Celebration",
+        "category_label": "Nepal Mega Event",
+        "title": "Nepal Spring Music & Food Festival",
+        "description": "Discover live performances, local food stalls, candidate voting campaigns, and exclusive venue bookings all weekend.",
+        "image_url": "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1000&q=80",
+        "cta_text": "Explore Event Passes →",
+        "cta_link": "/events",
+        "source": "default",
+    }
+
+    try:
+        from app.models.core import AppConfig
+
+        config = await AppConfig.find_one()
+        promo = config.promo_modal if (config and config.promo_modal) else None
+
+        # If explicitly disabled in admin config
+        if promo and promo.get("is_enabled") is False:
+            return {"is_enabled": False}
+
+        # 1. Check for an active featured event in MongoDB
+        featured_event = await Event.find_one(
+            Event.is_featured == True,
+            Event.is_active == True,
+        )
+
+        if featured_event:
+            desc = featured_event.description or ""
+            if len(desc) > 180:
+                desc = desc[:177] + "..."
+            img = featured_event.cover_image or (
+                featured_event.images[0]
+                if featured_event.images
+                else fallback_promo["image_url"]
+            )
+            return {
+                "is_enabled": True,
+                "id": str(featured_event.id),
+                "badge": "Featured Celebration",
+                "category_label": featured_event.category or "Nepal Mega Event",
+                "title": featured_event.title,
+                "description": desc or fallback_promo["description"],
+                "image_url": img,
+                "cta_text": "Explore Event Passes →",
+                "cta_link": f"/events/{featured_event.slug}",
+                "source": "featured_event",
+            }
+
+        # 2. Check for custom promo in app config
+        if promo:
+            return {
+                "is_enabled": promo.get("is_enabled", True),
+                "badge": promo.get("badge", fallback_promo["badge"]),
+                "category_label": promo.get("category_label", fallback_promo["category_label"]),
+                "title": promo.get("title", fallback_promo["title"]),
+                "description": promo.get("description", fallback_promo["description"]),
+                "image_url": promo.get("image_url", fallback_promo["image_url"]),
+                "cta_text": promo.get("cta_text", fallback_promo["cta_text"]),
+                "cta_link": promo.get("cta_link", fallback_promo["cta_link"]),
+                "source": "custom_config",
+            }
+
+    except Exception:
+        pass
+
+    return fallback_promo
+
+
 @router.get("/{slug}")
 async def get_event(slug: str):
     event = await Event.find_one(Event.slug == slug, Event.is_active == True)

@@ -26,12 +26,22 @@ if str(APP_DIR) not in sys.path:
 # ── 2. Startup File-Based Logging ───────────────────────────────────────────
 LOG_FILE = APP_DIR / "passenger_error.log"
 
-logging.basicConfig(
-    filename=str(LOG_FILE),
-    level=logging.INFO,
-    format="%(asctime)s [%(levelname)s] [pid:%(process)d] %(name)s: %(message)s",
-    datefmt="%Y-%m-%d %H:%M:%S",
-)
+from logging.handlers import RotatingFileHandler
+
+root_logger = logging.getLogger()
+root_logger.setLevel(logging.INFO)
+if not any(isinstance(h, RotatingFileHandler) for h in root_logger.handlers):
+    file_handler = RotatingFileHandler(
+        str(LOG_FILE),
+        maxBytes=10 * 1024 * 1024,
+        backupCount=3,
+        encoding="utf-8",
+    )
+    file_handler.setFormatter(
+        logging.Formatter("%(asctime)s [%(levelname)s] [pid:%(process)d] %(name)s: %(message)s")
+    )
+    root_logger.addHandler(file_handler)
+
 logger = logging.getLogger("passenger_wsgi")
 logger.info("Initializing Phusion Passenger WSGI application...")
 
@@ -57,6 +67,7 @@ try:
     logger.info("✓ FastAPI app successfully wrapped with a2wsgi ASGIMiddleware")
 
 except Exception as exc:
+    init_error = str(exc)
     err_tb = traceback.format_exc()
     logger.critical(f"FATAL: Application initialization failed:\n{err_tb}")
 
@@ -69,7 +80,7 @@ except Exception as exc:
             "===========================================================\n"
             "APPLICATION STARTUP ERROR (Phusion Passenger / cPanel)\n"
             "===========================================================\n\n"
-            f"Details: {exc}\n\n"
+            f"Details: {init_error}\n\n"
             "Traceback:\n"
             f"{err_tb}\n\n"
             "Tip: Check 'passenger_error.log' in your backend directory.\n"
