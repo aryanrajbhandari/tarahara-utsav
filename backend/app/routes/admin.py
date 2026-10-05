@@ -1385,8 +1385,6 @@ class AppConfigUpdate(BaseModel):
     is_party_palace_vendors_enabled: Optional[bool] = None
     is_promoted_venues_enabled: Optional[bool] = None
     is_voting_sponsors_enabled: Optional[bool] = None
-    is_google_adsense_enabled: Optional[bool] = None
-    google_adsense_client_id: Optional[str] = None
     shipping_fee: Optional[float] = None
     free_shipping_threshold: Optional[float] = None
     promo_modal: Optional[dict] = None

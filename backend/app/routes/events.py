@@ -102,54 +102,32 @@ async def get_promo_modal():
         from datetime import datetime, timezone
 
         config = await AppConfig.find_one()
-        promo = config.promo_modal if (config and config.promo_modal) else None
-
-        # If explicitly disabled in admin config
-        if promo and promo.get("is_enabled") is False:
+        if config and not config.is_ads_enabled:
             return {"is_enabled": False}
 
-        mode = promo.get("mode", "custom") if promo else "featured_event"
+        now = datetime.now(timezone.utc)
+        popup_ad = await AdCampaign.find_one(
+            (AdCampaign.is_active == True) &
+            (AdCampaign.placement == "popup_modal") &
+            (AdCampaign.start_date <= now) &
+            (AdCampaign.end_date >= now)
+        ).sort("-priority", "-created_at")
 
-        # 1. Custom Pop-up Ad configured in Admin Settings
-        if promo and (mode == "custom" or (promo.get("title") and mode != "featured_event")):
-            if promo.get("title"):
-                return {
-                    "is_enabled": True,
-                    "badge": promo.get("badge", fallback_promo["badge"]),
-                    "category_label": promo.get("category_label", fallback_promo["category_label"]),
-                    "title": promo.get("title", fallback_promo["title"]),
-                    "description": promo.get("description", fallback_promo["description"]),
-                    "image_url": promo.get("image_url", fallback_promo["image_url"]),
-                    "cta_text": promo.get("cta_text", fallback_promo["cta_text"]),
-                    "cta_link": promo.get("cta_link", fallback_promo["cta_link"]),
-                    "source": "custom_config",
-                }
+        if popup_ad:
+            return {
+                "is_enabled": True,
+                "ad_id": str(popup_ad.id),
+                "badge": popup_ad.badge_label or "Featured Partner",
+                "category_label": popup_ad.advertiser_name or "Commercial Sponsor",
+                "title": popup_ad.title,
+                "description": popup_ad.description or "",
+                "image_url": popup_ad.image_url,
+                "cta_text": "Learn More →",
+                "cta_link": popup_ad.target_url or "/events",
+                "source": "ad_campaign",
+            }
 
-        # 2. Sponsored Pop-up Ad Campaign from Ads Console
-        if mode in ("ad_campaign", "custom") or (config and config.is_ads_enabled):
-            now = datetime.now(timezone.utc)
-            popup_ad = await AdCampaign.find_one(
-                (AdCampaign.is_active == True) &
-                (AdCampaign.placement == "popup_modal") &
-                (AdCampaign.start_date <= now) &
-                (AdCampaign.end_date >= now)
-            ).sort("-priority", "-created_at")
-
-            if popup_ad:
-                return {
-                    "is_enabled": True,
-                    "ad_id": str(popup_ad.id),
-                    "badge": popup_ad.badge_label or "Featured Partner",
-                    "category_label": popup_ad.advertiser_name or "Commercial Sponsor",
-                    "title": popup_ad.title,
-                    "description": popup_ad.description or "",
-                    "image_url": popup_ad.image_url,
-                    "cta_text": "Learn More →",
-                    "cta_link": popup_ad.target_url or "/events",
-                    "source": "ad_campaign",
-                }
-
-        # 3. Active featured event in MongoDB
+        # Fallback: Active featured event in MongoDB
         featured_event = await Event.find_one(
             Event.is_featured == True,
             Event.is_active == True,
@@ -175,20 +153,6 @@ async def get_promo_modal():
                 "cta_text": "Explore Event Passes →",
                 "cta_link": f"/events/{featured_event.slug}",
                 "source": "featured_event",
-            }
-
-        # 4. Custom promo fallback if title set
-        if promo and promo.get("title"):
-            return {
-                "is_enabled": promo.get("is_enabled", True),
-                "badge": promo.get("badge", fallback_promo["badge"]),
-                "category_label": promo.get("category_label", fallback_promo["category_label"]),
-                "title": promo.get("title", fallback_promo["title"]),
-                "description": promo.get("description", fallback_promo["description"]),
-                "image_url": promo.get("image_url", fallback_promo["image_url"]),
-                "cta_text": promo.get("cta_text", fallback_promo["cta_text"]),
-                "cta_link": promo.get("cta_link", fallback_promo["cta_link"]),
-                "source": "custom_config",
             }
 
     except Exception:

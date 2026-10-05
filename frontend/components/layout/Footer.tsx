@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import AdSenseUnit from '@/components/ads/AdSenseUnit';
 
 const FOOTER_SECTIONS = [
   {
@@ -50,31 +49,8 @@ export default function Footer() {
     return null;
   }
 
-  const isRestrictedPage =
-    pathname?.startsWith('/checkout') ||
-    pathname?.startsWith('/cart') ||
-    pathname?.startsWith('/login') ||
-    pathname?.startsWith('/register') ||
-    pathname?.startsWith('/account') ||
-    pathname?.startsWith('/tickets');
-
-  const hasAdSense = Boolean(process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID);
-  const isDev = process.env.NODE_ENV === 'development';
-
   return (
-    <>
-      {!isRestrictedPage && (hasAdSense || isDev) && (
-        <div className="bg-[#FAF8F5] py-2 border-t border-[#E6E1D8]">
-          <div className="max-w-7xl mx-auto px-6 sm:px-8">
-            <AdSenseUnit
-              slot={process.env.NEXT_PUBLIC_ADSENSE_SLOT_FOOTER_BANNER}
-              format="horizontal"
-              className="my-2"
-            />
-          </div>
-        </div>
-      )}
-      <footer className="bg-[#0E0F12] text-[#E6E1D8] border-t border-white/10 pt-16 sm:pt-24 pb-12">
+    <footer className="bg-[#0E0F12] text-[#E6E1D8] border-t border-white/10 pt-16 sm:pt-24 pb-12">
       <div className="max-w-7xl mx-auto px-6 sm:px-8">
         {/* Top Newsletter & Hospitality Statement */}
         <div className="pb-16 mb-16 border-b border-white/10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-end">
@@ -183,6 +159,5 @@ export default function Footer() {
         </div>
       </div>
     </footer>
-    </>
   );
 }
