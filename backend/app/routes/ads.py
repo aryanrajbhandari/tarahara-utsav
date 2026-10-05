@@ -56,7 +56,7 @@ class UpdateAdRequest(BaseModel):
 
 @router.get("", summary="Get active ads by placement and optional category")
 async def get_active_ads(
-    placement: Optional[str] = Query(None, description="palace_vendor, palace_boost, voting_sponsor, event_hero, ticket_voucher, global_topbar"),
+    placement: Optional[str] = Query(None, description="palace_vendor, palace_boost, voting_sponsor, event_hero, ticket_voucher, global_topbar, popup_modal"),
     category: Optional[str] = Query(None, description="Vendor category for palace_vendor"),
     limit: int = Query(10, ge=1, le=50),
 ):

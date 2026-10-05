@@ -294,6 +294,8 @@ export interface AppConfig {
   is_party_palace_vendors_enabled?: boolean;
   is_promoted_venues_enabled?: boolean;
   is_voting_sponsors_enabled?: boolean;
+  is_google_adsense_enabled?: boolean;
+  google_adsense_client_id?: string;
   shipping_fee?: number;
   free_shipping_threshold?: number;
   promo_modal?: Record<string, unknown>;

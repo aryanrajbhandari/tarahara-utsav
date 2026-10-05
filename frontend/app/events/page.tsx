@@ -6,6 +6,7 @@ import { eventsApi } from '@/lib/api';
 import type { Event } from '@/types';
 import EventCard from '@/components/events/EventCard';
 import SectionSkeleton from '@/components/shared/SectionSkeleton';
+import AdSenseUnit from '@/components/ads/AdSenseUnit';
 
 const CATS = ['All', 'Music', 'Art', 'Food', 'Wellness', 'Sports', 'Culture'];
 
@@ -112,6 +113,15 @@ export default function EventsPage() {
               </motion.div>
             ))}
           </div>
+        )}
+
+        {/* In-feed Display Unit */}
+        {events.length > 0 && (
+          <AdSenseUnit
+            slot={process.env.NEXT_PUBLIC_ADSENSE_SLOT_EVENTS_INFEED}
+            format="auto"
+            className="my-10"
+          />
         )}
 
         {/* Pagination */}

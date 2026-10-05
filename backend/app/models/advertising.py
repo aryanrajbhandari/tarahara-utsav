@@ -11,6 +11,7 @@ class AdPlacement:
     EVENT_HERO      = "event_hero"      # Billboard on events page
     TICKET_VOUCHER  = "ticket_voucher"  # Voucher on post-booking confirmation
     GLOBAL_TOPBAR   = "global_topbar"   # Slim top announcement banner
+    POPUP_MODAL     = "popup_modal"     # Pop-up advertisement modal / promotional popup
 
 class VendorCategory:
     PHOTOGRAPHY     = "photography"

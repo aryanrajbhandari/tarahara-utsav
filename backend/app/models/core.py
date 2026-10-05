@@ -29,6 +29,8 @@ class AppConfig(Document):
     is_party_palace_vendors_enabled: bool = True
     is_promoted_venues_enabled: bool = True
     is_voting_sponsors_enabled: bool = True
+    is_google_adsense_enabled: bool = False
+    google_adsense_client_id: Optional[str] = None
     shipping_fee: float = 150.0
     free_shipping_threshold: float = 2000.0
     promo_modal: Optional[dict] = None

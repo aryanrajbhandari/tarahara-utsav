@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
-import { eventsApi } from '@/lib/api';
+import { eventsApi, adsApi } from '@/lib/api';
 
 interface PromoData {
   is_enabled: boolean;
@@ -14,6 +14,8 @@ interface PromoData {
   image_url: string;
   cta_text: string;
   cta_link: string;
+  ad_id?: string;
+  source?: string;
 }
 
 const DEFAULT_PROMO: PromoData = {
@@ -51,6 +53,9 @@ export default function PromotionalModal() {
         if (isMounted && shouldOpen) {
           if (loadedPromo) {
             setPromo(loadedPromo);
+            if (loadedPromo.ad_id) {
+              adsApi.recordImpression(loadedPromo.ad_id).catch(() => {});
+            }
           }
           setIsOpen(true);
         }
@@ -78,12 +83,17 @@ export default function PromotionalModal() {
               image_url: data.image_url || DEFAULT_PROMO.image_url,
               cta_text: data.cta_text || DEFAULT_PROMO.cta_text,
               cta_link: data.cta_link || DEFAULT_PROMO.cta_link,
+              ad_id: data.ad_id,
+              source: data.source,
             };
 
             // If the timer already elapsed, update state immediately
             if (timerFired) {
               setPromo(loadedPromo);
               setIsOpen(true);
+              if (data.ad_id) {
+                adsApi.recordImpression(data.ad_id).catch(() => {});
+              }
             }
           }
         })
@@ -112,7 +122,7 @@ export default function PromotionalModal() {
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
           {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
@@ -129,7 +139,7 @@ export default function PromotionalModal() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.98 }}
             transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-            className="relative w-full max-w-[480px] bg-[#FAF8F5] border border-[#E6E1D8] shadow-2xl z-10 overflow-hidden rounded-[2px]"
+            className="relative w-full max-w-[480px] my-auto bg-[#FAF8F5] border border-[#E6E1D8] shadow-2xl z-10 overflow-hidden rounded-2xl sm:rounded-[2px] max-h-[92vh] flex flex-col"
           >
             {/* Close Button */}
             <button
@@ -141,14 +151,14 @@ export default function PromotionalModal() {
             </button>
 
             {/* Event / Celebration Image */}
-            <div className="relative h-56 w-full overflow-hidden bg-stone-900">
+            <div className="relative h-44 sm:h-56 w-full overflow-hidden bg-stone-900 shrink-0">
               <img
                 src={promo.image_url}
                 alt={promo.title}
                 className="w-full h-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#0E0F12]/80 via-transparent to-black/20" />
-              <div className="absolute bottom-3 left-5">
+              <div className="absolute bottom-3 left-4 sm:left-5">
                 <span className="text-[10px] tracking-[0.24em] uppercase font-semibold text-[#DFBF7A]">
                   {promo.category_label}
                 </span>
@@ -156,11 +166,11 @@ export default function PromotionalModal() {
             </div>
 
             {/* Content */}
-            <div className="p-6 sm:p-8 text-center bg-[#FAF8F5]">
-              <span className="text-[10px] uppercase tracking-[0.22em] font-medium text-[#8A1F2D] block mb-2">
+            <div className="p-5 sm:p-8 text-center bg-[#FAF8F5] overflow-y-auto">
+              <span className="text-[10px] uppercase tracking-[0.22em] font-medium text-[#8A1F2D] block mb-1.5 sm:mb-2">
                 {promo.badge}
               </span>
-              <h3 className="font-serif text-2xl sm:text-3xl font-light text-[#181716] leading-tight mb-3">
+              <h3 className="font-serif text-xl sm:text-3xl font-light text-[#181716] leading-tight mb-2 sm:mb-3">
                 {promo.title}
               </h3>
               <p className="text-stone-600 text-xs sm:text-sm leading-relaxed mb-6 font-light max-w-sm mx-auto line-clamp-3">
@@ -168,13 +178,31 @@ export default function PromotionalModal() {
               </p>
 
               <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-                <Link
-                  href={promo.cta_link}
-                  onClick={handleDismiss}
-                  className="w-full sm:w-auto btn-resort-primary text-center"
-                >
-                  {promo.cta_text}
-                </Link>
+                {promo.cta_link?.startsWith('http://') || promo.cta_link?.startsWith('https://') ? (
+                  <a
+                    href={promo.cta_link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => {
+                      if (promo.ad_id) adsApi.recordClick(promo.ad_id).catch(() => {});
+                      handleDismiss();
+                    }}
+                    className="w-full sm:w-auto btn-resort-primary text-center"
+                  >
+                    {promo.cta_text}
+                  </a>
+                ) : (
+                  <Link
+                    href={promo.cta_link || '/events'}
+                    onClick={() => {
+                      if (promo.ad_id) adsApi.recordClick(promo.ad_id).catch(() => {});
+                      handleDismiss();
+                    }}
+                    className="w-full sm:w-auto btn-resort-primary text-center"
+                  >
+                    {promo.cta_text}
+                  </Link>
+                )}
                 <button
                   onClick={handleDismiss}
                   className="w-full sm:w-auto text-xs text-stone-500 hover:text-stone-900 tracking-wider uppercase font-medium py-2 px-3 transition-colors"

@@ -6,6 +6,7 @@ import { productsApi } from '@/lib/api';
 import type { Product } from '@/types';
 import ProductCard from '@/components/shop/ProductCard';
 import SectionSkeleton from '@/components/shared/SectionSkeleton';
+import AdSenseUnit from '@/components/ads/AdSenseUnit';
 
 const SORT_OPTS = [
   { label: 'Featured & Newest', value: 'created_at' },
@@ -215,6 +216,15 @@ export default function ShopPage() {
                 </motion.div>
               ))}
             </div>
+          )}
+
+          {/* In-feed Display Unit */}
+          {products.length > 0 && (
+            <AdSenseUnit
+              slot={process.env.NEXT_PUBLIC_ADSENSE_SLOT_SHOP_INFEED}
+              format="auto"
+              className="my-8"
+            />
           )}
 
           {/* Pagination */}

@@ -32,6 +32,7 @@ const PLACEMENTS = [
   { label: 'Event Hero Billboard', value: 'event_hero' },
   { label: 'Ticket / Booking Voucher', value: 'ticket_voucher' },
   { label: 'Global Announcement Bar', value: 'global_topbar' },
+  { label: 'Website Pop-up Modal Ad', value: 'popup_modal' },
 ];
 
 const VENDOR_CATEGORIES = [
@@ -483,11 +484,11 @@ export default function AdminAdsPage() {
 
       {/* ── Create / Edit Modal ──────────────────────────────────────────────── */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
-          <div className="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-stone-200 overflow-hidden my-8">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
+          <div className="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-stone-200 overflow-hidden my-auto max-h-[92vh] flex flex-col">
             {/* Modal Header */}
-            <div className="flex items-center justify-between p-6 border-b border-stone-100">
-              <h2 className="font-serif text-xl font-light text-[#181716]">
+            <div className="flex items-center justify-between p-4 sm:p-6 border-b border-stone-100 shrink-0">
+              <h2 className="font-serif text-lg sm:text-xl font-light text-[#181716]">
                 {editingAd ? 'Edit Ad Campaign' : 'Create New Ad Campaign'}
               </h2>
               <button
@@ -499,7 +500,7 @@ export default function AdminAdsPage() {
             </div>
 
             {/* Modal Form */}
-            <form onSubmit={handleSubmit} className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+            <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1">
               {/* Campaign Title & Advertiser */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -547,6 +548,7 @@ export default function AdminAdsPage() {
                     <option value="event_hero">Events Billboard</option>
                     <option value="ticket_voucher">Ticket / Booking Confirmation</option>
                     <option value="global_topbar">Global Top Announcement Bar</option>
+                    <option value="popup_modal">Website Pop-up Modal Ad</option>
                   </select>
                 </div>
 
