@@ -85,7 +85,7 @@ export default function AdminPopupPage() {
     setBadgeLabel('Featured Celebration');
     setCategoryLabel('Nepal Mega Event');
     setDescription('');
-    setImageUrl('https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1000&q=80');
+    setImageUrl('');
     setCtaText('Explore Event Passes →');
     setCtaLink('/events');
     const today = new Date().toISOString().split('T')[0];
@@ -786,18 +786,12 @@ export default function AdminPopupPage() {
                 ✕
               </button>
 
-              <div className="relative h-44 sm:h-56 w-full overflow-hidden bg-stone-900 shrink-0">
+              <div className="relative w-full bg-stone-950 overflow-hidden flex items-center justify-center shrink-0">
                 <img
                   src={previewItem.image_url}
                   alt={previewItem.title}
-                  className="w-full h-full object-cover"
+                  className="w-full max-h-[56vh] sm:max-h-[64vh] object-contain mx-auto block"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0E0F12]/80 via-transparent to-black/20" />
-                <div className="absolute bottom-3 left-4 sm:left-5">
-                  <span className="text-[10px] tracking-[0.24em] uppercase font-semibold text-[#DFBF7A]">
-                    {previewItem.category_label}
-                  </span>
-                </div>
               </div>
 
               <div className="p-5 sm:p-8 text-center bg-[#FAF8F5] overflow-y-auto">

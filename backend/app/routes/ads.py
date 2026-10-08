@@ -73,14 +73,18 @@ async def get_active_ads(
             return {"ads": []}
 
     now = datetime.now(timezone.utc)
-    query = (AdCampaign.is_active == True) & (AdCampaign.start_date <= now) & (AdCampaign.end_date >= now)
+    criteria = [
+        AdCampaign.is_active == True,
+        AdCampaign.start_date <= now,
+        AdCampaign.end_date >= now,
+    ]
 
     if placement:
-        query = query & (AdCampaign.placement == placement)
+        criteria.append(AdCampaign.placement == placement)
     if category and category.lower() != "all":
-        query = query & (AdCampaign.vendor_category == category)
+        criteria.append(AdCampaign.vendor_category == category)
 
-    ads = await AdCampaign.find(query).sort("-priority", "-created_at").limit(limit).to_list()
+    ads = await AdCampaign.find(*criteria).sort("-priority", "-created_at").limit(limit).to_list()
     return {"ads": ads}
 
 

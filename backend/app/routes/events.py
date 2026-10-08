@@ -82,20 +82,8 @@ async def list_events(
 
 @router.get("/promo-modal", summary="Get active promotional modal content")
 async def get_promo_modal():
-    """Returns dynamic promotional modal content.
-    Prioritizes active featured events or custom app_config promo settings."""
-    fallback_promo = {
-        "is_enabled": True,
-        "badge": "Featured Celebration",
-        "category_label": "Nepal Mega Event",
-        "title": "Nepal Spring Music & Food Festival",
-        "description": "Discover live performances, local food stalls, candidate voting campaigns, and exclusive venue bookings all weekend.",
-        "image_url": "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1000&q=80",
-        "cta_text": "Explore Event Passes →",
-        "cta_link": "/events",
-        "source": "default",
-    }
-
+    """Returns dynamic promotional modal content from active AdCampaign or featured Event.
+    Never returns hardcoded placeholder promotions."""
     try:
         from app.models.core import AppConfig
         from app.models.advertising import AdCampaign
@@ -106,12 +94,12 @@ async def get_promo_modal():
             return {"is_enabled": False}
 
         now = datetime.now(timezone.utc)
-        popup_ad = await AdCampaign.find_one(
-            (AdCampaign.is_active == True) &
-            (AdCampaign.placement == "popup_modal") &
-            (AdCampaign.start_date <= now) &
-            (AdCampaign.end_date >= now)
-        ).sort("-priority", "-created_at")
+        popup_ad = await AdCampaign.find(
+            AdCampaign.is_active == True,
+            AdCampaign.placement == "popup_modal",
+            AdCampaign.start_date <= now,
+            AdCampaign.end_date >= now,
+        ).sort("-priority", "-created_at").first_or_none()
 
         if popup_ad:
             return {
@@ -127,7 +115,7 @@ async def get_promo_modal():
                 "source": "ad_campaign",
             }
 
-        # Fallback: Active featured event in MongoDB
+        # Fallback: Active featured event in MongoDB if marked featured
         featured_event = await Event.find_one(
             Event.is_featured == True,
             Event.is_active == True,
@@ -140,25 +128,27 @@ async def get_promo_modal():
             img = featured_event.cover_image or (
                 featured_event.images[0]
                 if featured_event.images
-                else fallback_promo["image_url"]
+                else ""
             )
-            return {
-                "is_enabled": True,
-                "id": str(featured_event.id),
-                "badge": "Featured Celebration",
-                "category_label": featured_event.category or "Nepal Mega Event",
-                "title": featured_event.title,
-                "description": desc or fallback_promo["description"],
-                "image_url": img,
-                "cta_text": "Explore Event Passes →",
-                "cta_link": f"/events/{featured_event.slug}",
-                "source": "featured_event",
-            }
+            if img:
+                return {
+                    "is_enabled": True,
+                    "id": str(featured_event.id),
+                    "badge": "Featured Event",
+                    "category_label": featured_event.category or "Special Event",
+                    "title": featured_event.title,
+                    "description": desc,
+                    "image_url": img,
+                    "cta_text": "Explore Event Passes →",
+                    "cta_link": f"/events/{featured_event.slug}",
+                    "source": "featured_event",
+                }
 
-    except Exception:
-        pass
+    except Exception as e:
+        import logging
+        logging.getLogger(__name__).error(f"Error fetching promotional modal: {e}")
 
-    return fallback_promo
+    return {"is_enabled": False}
 
 
 @router.get("/{slug}")
