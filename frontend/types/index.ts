@@ -339,6 +339,7 @@ export interface AdCampaign {
   mobile_image_url?: string;
   badge_label?: string;
   target_url?: string;
+  cta_text?: string;
   whatsapp_number?: string;
   phone_number?: string;
   discount_code?: string;

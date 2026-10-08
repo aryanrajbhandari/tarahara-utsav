@@ -37,6 +37,7 @@ class AdCampaign(Document):
     
     # Action / Lead generation
     target_url: Optional[str] = None
+    cta_text: Optional[str] = "Learn More →"
     whatsapp_number: Optional[str] = None
     phone_number: Optional[str] = None
     discount_code: Optional[str] = None

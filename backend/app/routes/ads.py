@@ -22,6 +22,7 @@ class CreateAdRequest(BaseModel):
     mobile_image_url: Optional[str] = None
     badge_label: str = "Featured Partner"
     target_url: Optional[str] = None
+    cta_text: Optional[str] = "Learn More →"
     whatsapp_number: Optional[str] = None
     phone_number: Optional[str] = None
     discount_code: Optional[str] = None
@@ -42,6 +43,7 @@ class UpdateAdRequest(BaseModel):
     mobile_image_url: Optional[str] = None
     badge_label: Optional[str] = None
     target_url: Optional[str] = None
+    cta_text: Optional[str] = None
     whatsapp_number: Optional[str] = None
     phone_number: Optional[str] = None
     discount_code: Optional[str] = None
@@ -145,6 +147,12 @@ async def list_admin_ads(
 
     total = await AdCampaign.find(criteria).count()
     ads = await AdCampaign.find(criteria).sort("-priority", "-created_at").skip(skip).limit(limit).to_list()
+    serialized_ads = []
+    for a in ads:
+        d = a.model_dump(by_alias=True)
+        d["id"] = str(a.id)
+        d["_id"] = str(a.id)
+        serialized_ads.append(d)
 
     # Aggregate overall analytics
     all_campaigns = await AdCampaign.find_all().to_list()
@@ -154,7 +162,7 @@ async def list_admin_ads(
     active_count = sum(1 for a in all_campaigns if a.is_active)
 
     return {
-        "ads": ads,
+        "ads": serialized_ads,
         "total": total,
         "page": page,
         "pages": (total + limit - 1) // limit,
@@ -183,6 +191,7 @@ async def create_ad(
         mobile_image_url=data.mobile_image_url,
         badge_label=data.badge_label,
         target_url=data.target_url,
+        cta_text=data.cta_text or "Learn More →",
         whatsapp_number=data.whatsapp_number,
         phone_number=data.phone_number,
         discount_code=data.discount_code,
@@ -193,7 +202,10 @@ async def create_ad(
         priority=data.priority,
     )
     await campaign.insert()
-    return {"message": "Ad campaign created successfully", "campaign": campaign}
+    res = campaign.model_dump(by_alias=True)
+    res["id"] = str(campaign.id)
+    res["_id"] = str(campaign.id)
+    return {"message": "Ad campaign created successfully", "campaign": res}
 
 
 @router.patch("/admin/{ad_id}", summary="Update ad campaign (Admin)")
@@ -206,14 +218,17 @@ async def update_ad(
     if not ad:
         raise HTTPException(404, "Ad campaign not found")
 
-    update_dict = {k: v for k, v in data.model_dump().items() if v is not None}
+    update_dict = data.model_dump(exclude_unset=True)
     update_dict["updated_at"] = datetime.now(timezone.utc)
 
     for field, val in update_dict.items():
         setattr(ad, field, val)
 
     await ad.save()
-    return {"message": "Ad campaign updated", "campaign": ad}
+    res = ad.model_dump(by_alias=True)
+    res["id"] = str(ad.id)
+    res["_id"] = str(ad.id)
+    return {"message": "Ad campaign updated", "campaign": res}
 
 
 @router.delete("/admin/{ad_id}", summary="Delete ad campaign (Admin)")

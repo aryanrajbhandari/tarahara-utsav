@@ -110,7 +110,7 @@ async def get_promo_modal():
                 "title": popup_ad.title,
                 "description": popup_ad.description or "",
                 "image_url": popup_ad.image_url,
-                "cta_text": "Learn More →",
+                "cta_text": popup_ad.cta_text or "Learn More →",
                 "cta_link": popup_ad.target_url or "/events",
                 "source": "ad_campaign",
             }

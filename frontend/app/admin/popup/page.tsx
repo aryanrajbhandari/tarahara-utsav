@@ -79,20 +79,33 @@ export default function AdminPopupPage() {
     fetchData();
   }, [fetchData]);
 
+  const safeFormatDate = (val?: string | Date): string => {
+    if (!val) return '';
+    if (typeof val === 'string') {
+      const match = val.match(/^\d{4}-\d{2}-\d{2}/);
+      if (match) return match[0];
+    }
+    try {
+      const d = new Date(val);
+      if (!isNaN(d.getTime())) return d.toISOString().split('T')[0];
+    } catch {}
+    return '';
+  };
+
   const openCreateModal = () => {
     setEditingAd(null);
     setTitle('');
-    setBadgeLabel('Featured Celebration');
-    setCategoryLabel('Nepal Mega Event');
+    setBadgeLabel('Featured');
+    setCategoryLabel('');
     setDescription('');
     setImageUrl('');
-    setCtaText('Explore Event Passes →');
+    setCtaText('Get Tickets →');
     setCtaLink('/events');
     const today = new Date().toISOString().split('T')[0];
     const inThirtyDays = new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0];
     setStartDate(today);
     setEndDate(inThirtyDays);
-    setPriority(5);
+    setPriority(10);
     setIsActive(true);
     setModalOpen(true);
   };
@@ -100,16 +113,16 @@ export default function AdminPopupPage() {
   const openEditModal = (ad: AdCampaign) => {
     setEditingAd(ad);
     setTitle(ad.title || '');
-    setBadgeLabel(ad.badge_label || 'Featured Celebration');
-    setCategoryLabel(ad.advertiser_name || 'Nepal Mega Event');
+    setBadgeLabel(ad.badge_label || 'Featured');
+    setCategoryLabel(ad.advertiser_name || '');
     setDescription(ad.description || '');
     setImageUrl(ad.image_url || '');
-    setCtaText('Explore Passes →');
+    setCtaText(ad.cta_text || 'Get Tickets →');
     setCtaLink(ad.target_url || '/events');
-    setStartDate(ad.start_date ? new Date(ad.start_date).toISOString().split('T')[0] : '');
-    setEndDate(ad.end_date ? new Date(ad.end_date).toISOString().split('T')[0] : '');
-    setPriority(ad.priority || 1);
-    setIsActive(ad.is_active);
+    setStartDate(safeFormatDate(ad.start_date));
+    setEndDate(safeFormatDate(ad.end_date));
+    setPriority(ad.priority ?? 10);
+    setIsActive(ad.is_active ?? true);
     setModalOpen(true);
   };
 
@@ -140,30 +153,35 @@ export default function AdminPopupPage() {
     try {
       const payload = {
         title: title.trim(),
-        advertiser_name: categoryLabel.trim() || 'KrazyNepal Partner',
+        advertiser_name: categoryLabel.trim() || 'Featured Partner',
         placement: 'popup_modal',
         description: description.trim() || null,
         image_url: imageUrl.trim(),
-        badge_label: badgeLabel.trim() || 'Featured Celebration',
+        badge_label: badgeLabel.trim() || 'Featured',
         target_url: ctaLink.trim() || '/events',
-        start_date: new Date(startDate).toISOString(),
-        end_date: new Date(endDate).toISOString(),
+        cta_text: ctaText.trim() || 'Learn More →',
+        start_date: new Date(startDate + 'T00:00:00Z').toISOString(),
+        end_date: new Date(endDate + 'T23:59:59Z').toISOString(),
         is_active: isActive,
         priority: Number(priority) || 1,
       };
 
       if (editingAd) {
-        const adId = editingAd.id ?? editingAd._id;
-        await adminApi.updateAd(adId!, payload);
+        const adId = editingAd.id || editingAd._id;
+        if (!adId) {
+          throw new Error('Unable to find campaign ID for update');
+        }
+        await adminApi.updateAd(adId, payload);
         toast.success('Pop-up modal campaign updated successfully!');
       } else {
         await adminApi.createAd(payload);
         toast.success('Pop-up modal campaign created successfully!');
       }
       setModalOpen(false);
+      setEditingAd(null);
       fetchData();
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'Failed to save pop-up campaign.');
+      toast.error(err?.response?.data?.detail || err?.message || 'Failed to save pop-up campaign.');
       console.error(err);
     } finally {
       setSaving(false);
@@ -171,7 +189,7 @@ export default function AdminPopupPage() {
   };
 
   const handleToggleActive = async (ad: AdCampaign) => {
-    const adId = ad.id ?? ad._id;
+    const adId = ad.id || ad._id;
     if (!adId) return;
     try {
       await adminApi.updateAd(adId, { is_active: !ad.is_active });
@@ -201,22 +219,22 @@ export default function AdminPopupPage() {
   // Preview data to display in real time
   const previewItem = modalOpen
     ? {
-        badge: badgeLabel || 'Featured Celebration',
-        category_label: categoryLabel || 'Nepal Mega Event',
-        title: title || 'Nepal Spring Music & Food Festival',
-        description: description || 'Discover live performances, local food stalls, candidate voting campaigns, and exclusive venue bookings all weekend.',
-        image_url: imageUrl || 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1000&q=80',
-        cta_text: ctaText || 'Explore Event Passes →',
+        badge: badgeLabel || 'Featured',
+        category_label: categoryLabel || '',
+        title: title || 'Pop-up Preview',
+        description: description || '',
+        image_url: imageUrl || '',
+        cta_text: ctaText || 'Get Tickets →',
         cta_link: ctaLink || '/events',
       }
-    : livePromo
+    : livePromo && livePromo.is_enabled !== false
     ? {
-        badge: livePromo.badge || 'Featured Celebration',
-        category_label: livePromo.category_label || 'Nepal Mega Event',
-        title: livePromo.title || 'Festival & Celebration',
+        badge: livePromo.badge || 'Featured',
+        category_label: livePromo.category_label || '',
+        title: livePromo.title || '',
         description: livePromo.description || '',
-        image_url: livePromo.image_url || 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1000&q=80',
-        cta_text: livePromo.cta_text || 'Explore Event Passes →',
+        image_url: livePromo.image_url || '',
+        cta_text: livePromo.cta_text || 'Get Tickets →',
         cta_link: livePromo.cta_link || '/events',
       }
     : null;
@@ -382,7 +400,11 @@ export default function AdminPopupPage() {
 
                           <div className="flex items-center gap-1 shrink-0">
                             <button
-                              onClick={() => openEditModal(ad)}
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                openEditModal(ad);
+                              }}
                               className="p-1.5 text-stone-400 hover:text-stone-700 hover:bg-stone-100 rounded-lg transition-colors"
                               title="Edit"
                             >
@@ -469,18 +491,18 @@ export default function AdminPopupPage() {
                   </div>
 
                   {/* Image Banner */}
-                  <div className="relative h-36 w-full overflow-hidden bg-stone-900">
-                    <img
-                      src={previewItem.image_url}
-                      alt={previewItem.title}
-                      className="w-full h-full object-cover"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0E0F12]/80 via-transparent to-black/20" />
-                    <div className="absolute bottom-2.5 left-3.5">
-                      <span className="text-[9px] tracking-[0.24em] uppercase font-semibold text-[#DFBF7A]">
-                        {previewItem.category_label}
-                      </span>
-                    </div>
+                  <div className="relative w-full bg-stone-950 overflow-hidden flex items-center justify-center">
+                    {previewItem.image_url ? (
+                      <img
+                        src={previewItem.image_url}
+                        alt={previewItem.title}
+                        className="w-full max-h-48 object-contain mx-auto block"
+                      />
+                    ) : (
+                      <div className="h-32 w-full flex items-center justify-center text-stone-500 text-xs">
+                        No image uploaded
+                      </div>
+                    )}
                   </div>
                 </div>
 
