@@ -206,6 +206,7 @@ export interface MultiPlatformSalesReport {
   event_id: string;
   event_title: string;
   event_slug: string;
+  organizer_name?: string;
   total_capacity: number;
   total_sold: number;
   total_remaining: number;
@@ -365,4 +366,19 @@ export interface AppConfig {
   free_shipping_threshold?: number;
   promo_modal?: Record<string, unknown>;
   [key: string]: unknown;
+}
+
+export interface HeroBanner {
+  id?: string;
+  _id?: string;
+  title?: string;
+  subtitle?: string;
+  eyebrow?: string;
+  image_url: string;
+  cta_text?: string;
+  cta_link?: string;
+  priority: number;
+  is_active: boolean;
+  created_at?: string;
+  updated_at?: string;
 }

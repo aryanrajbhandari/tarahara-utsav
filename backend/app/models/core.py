@@ -32,6 +32,7 @@ class AppConfig(Document):
     shipping_fee: float = 150.0
     free_shipping_threshold: float = 2000.0
     promo_modal: Optional[dict] = None
+    hero_banner_interval: int = 5
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
     class Settings:

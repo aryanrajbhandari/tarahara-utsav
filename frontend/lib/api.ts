@@ -169,6 +169,9 @@ export const platformsApi = {
   settlePlatformPayout: (eventId: string, data: { platform_id: string; settlement_reference?: string; note?: string }) =>
     api.post(`/admin/events/${eventId}/settle-platform`, data),
   getMySales: () => api.get('/platforms/my-sales'),
+  autoSyncAllocations: (eventId?: string) => api.post('/allocations/auto-sync-all', { event_id: eventId }),
+  updateOrganizerQuota: (data: { event_id: string; category_name: string; quota_allocated: number }) =>
+    api.post('/allocations/organizer-quota', data),
 };
 
 export const productsApi = {
@@ -328,6 +331,9 @@ export const adminApi = {
   getEventSalesByPlatform: (eventId: string) => api.get(`/admin/events/${eventId}/sales-by-platform`),
   settlePlatformPayout: (eventId: string, data: { platform_id: string; settlement_reference?: string; note?: string }) =>
     api.post(`/admin/events/${eventId}/settle-platform`, data),
+  autoSyncAllocations: (eventId?: string) => api.post('/allocations/auto-sync-all', { event_id: eventId }),
+  updateOrganizerQuota: (data: { event_id: string; category_name: string; quota_allocated: number }) =>
+    api.post('/allocations/organizer-quota', data),
   // Other
   listBookings: (params?: Record<string, unknown>) => api.get('/admin/bookings', { params }),
   updateBookingStatus: (id: string, status: string, cancellationReason?: string) => api.patch(`/admin/bookings/${id}/status`, null, { params: { status, cancellation_reason: cancellationReason } }),
@@ -358,6 +364,15 @@ export const adsApi = {
   recordImpression: (id: string) => api.post(`/ads/${id}/impression`),
   recordClick: (id: string) => api.post(`/ads/${id}/click`),
   recordLead: (id: string) => api.post(`/ads/${id}/lead`),
+};
+
+export const bannersApi = {
+  list: () => api.get('/banners'),
+  adminList: () => api.get('/banners/admin'),
+  create: (data: unknown) => api.post('/banners/admin', data),
+  update: (id: string, data: unknown) => api.patch(`/banners/admin/${id}`, data),
+  delete: (id: string) => api.delete(`/banners/admin/${id}`),
+  updateInterval: (interval: number) => api.patch('/banners/admin/interval', { interval }),
 };
 
 export default api;

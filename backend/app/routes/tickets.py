@@ -174,19 +174,36 @@ async def purchase_ticket(body: TicketPurchase, request: Request, user=Depends(g
             raise HTTPException(status_code=400, detail="Platform allocation capacity exceeded; no tickets remaining in this quota")
         platform = await Platform.get(allocation.platform_id)
     else:
-        # Direct purchase on organizer platform: check if an organizer allocation exists
-        organizer_platform = await Platform.find_one(Platform.slug == ORGANIZER_PLATFORM_SLUG)
-        if organizer_platform:
-            allocation = await TicketAllocation.find_one(
-                TicketAllocation.event_id == body.event_id,
-                TicketAllocation.category_name == body.category_name,
-                TicketAllocation.platform_id == str(organizer_platform.id),
-                TicketAllocation.status == AllocationStatus.active,
+        # Standard purchase on Tarahara Utsav storefront:
+        # Resolve our distributor platform and its allocated quota
+        platform = await Platform.find_one({"slug": {"$in": ["taraharautsav", ORGANIZER_PLATFORM_SLUG]}})
+        if not platform:
+            from app.routes.platforms import get_or_create_default_platform
+            platform = await get_or_create_default_platform()
+
+        allocation = await TicketAllocation.find_one(
+            TicketAllocation.event_id == body.event_id,
+            TicketAllocation.category_name == body.category_name,
+            TicketAllocation.platform_id == str(platform.id),
+            TicketAllocation.status == AllocationStatus.active,
+        )
+        if not allocation:
+            # Auto-provision allocation directly from event category quota
+            total_qty = int(category.get("total_quantity", 100))
+            avail_qty = int(category.get("available_quantity", total_qty))
+            allocation = TicketAllocation(
+                event_id=body.event_id,
+                category_name=body.category_name,
+                platform_id=str(platform.id),
+                allocated_quantity=total_qty,
+                sold_quantity=max(0, total_qty - avail_qty),
+                remaining_quantity=avail_qty,
+                status=AllocationStatus.active if avail_qty > 0 else AllocationStatus.depleted,
             )
-            if allocation:
-                platform = organizer_platform
-                if allocation.remaining_quantity < body.quantity:
-                    raise HTTPException(status_code=400, detail="Organizer allocation capacity exceeded")
+            await allocation.insert()
+
+        if allocation.remaining_quantity < body.quantity:
+            raise HTTPException(status_code=400, detail="Tarahara Utsav ticket allocation capacity exceeded; this quota is sold out")
 
     unit_price    = max(0.0, float(category.get("price", 0.0)))
     total_price   = round(unit_price * body.quantity, 2)
@@ -392,7 +409,7 @@ async def get_ticket_checkin_info(ticket_number: str):
         except Exception:
             platform = None
 
-    platform_name = platform.name if platform else ("Organizer Direct" if ticket.platform_id == ORGANIZER_PLATFORM_SLUG else "Standard")
+    platform_name = platform.name if platform else ("Tarahara Utsav" if ticket.platform_id in [ORGANIZER_PLATFORM_SLUG, "taraharautsav"] else "Tarahara Utsav")
 
     return {
         "ticket_number": ticket.ticket_number,
@@ -437,7 +454,7 @@ async def admit_ticket(ticket_number: str, request: Request, admin=Depends(get_a
             platform = await Platform.get(ticket.platform_id)
         except Exception:
             platform = None
-    platform_name = platform.name if platform else ("Organizer Direct" if ticket.platform_id == ORGANIZER_PLATFORM_SLUG else "Standard")
+    platform_name = platform.name if platform else ("Tarahara Utsav" if ticket.platform_id in [ORGANIZER_PLATFORM_SLUG, "taraharautsav"] else "Tarahara Utsav")
 
     return {
         "success": True,
@@ -482,7 +499,7 @@ async def validate_ticket(ticket_number: str, request: Request, admin=Depends(ge
             platform = await Platform.get(ticket.platform_id)
         except Exception:
             platform = None
-    platform_name = platform.name if platform else ("Organizer Direct" if ticket.platform_id == ORGANIZER_PLATFORM_SLUG else "Standard")
+    platform_name = platform.name if platform else ("Tarahara Utsav" if ticket.platform_id in [ORGANIZER_PLATFORM_SLUG, "taraharautsav"] else "Tarahara Utsav")
 
     return {
         "valid":         True,

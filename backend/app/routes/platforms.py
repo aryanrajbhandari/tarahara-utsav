@@ -53,19 +53,72 @@ async def get_authenticated_platform(
     return platform
 
 
-async def get_or_create_organizer_platform() -> Platform:
-    """Return or create the default internal Organizer platform."""
-    platform = await Platform.find_one(Platform.slug == ORGANIZER_PLATFORM_SLUG)
+DEFAULT_PLATFORM_SLUG = "taraharautsav"
+
+
+async def get_or_create_default_platform() -> Platform:
+    """Return or create our default selling platform (Tarahara Utsav distributor channel)."""
+    platform = await Platform.find_one({"slug": {"$in": [DEFAULT_PLATFORM_SLUG, ORGANIZER_PLATFORM_SLUG]}})
     if not platform:
         platform = Platform(
-            name="Organizer Direct",
-            slug=ORGANIZER_PLATFORM_SLUG,
-            description="Direct sales channel operated by the event organizer",
-            commission_rate=0.0,
+            name="Tarahara Utsav Platform",
+            slug=DEFAULT_PLATFORM_SLUG,
+            description="Tarahara Utsav authorized ticket distribution platform",
+            commission_rate=0.05,
             is_active=True,
         )
         await platform.insert()
     return platform
+
+
+# Alias for backward compatibility
+get_or_create_organizer_platform = get_or_create_default_platform
+
+
+async def sync_event_allocations(event: Event) -> List[TicketAllocation]:
+    """
+    Automatically input / synchronize ticket quota allocations for Tarahara Utsav
+    from the event's ticket categories.
+    For each category defined in the event, ensures a TicketAllocation exists
+    with allocated_quantity = category.total_quantity, remaining_quantity = available_quantity.
+    """
+    platform = await get_or_create_default_platform()
+    synced = []
+    for cat in event.ticket_categories:
+        cat_name = cat.get("name")
+        total_qty = int(cat.get("total_quantity", 0))
+        avail_qty = int(cat.get("available_quantity", total_qty))
+        sold_qty = max(0, total_qty - avail_qty)
+
+        alloc = await TicketAllocation.find_one(
+            TicketAllocation.event_id == str(event.id),
+            TicketAllocation.category_name == cat_name,
+            TicketAllocation.platform_id == str(platform.id),
+        )
+        if not alloc:
+            alloc = TicketAllocation(
+                event_id=str(event.id),
+                category_name=cat_name,
+                platform_id=str(platform.id),
+                allocated_quantity=total_qty,
+                sold_quantity=sold_qty,
+                remaining_quantity=avail_qty,
+                status=AllocationStatus.active if avail_qty > 0 else AllocationStatus.depleted,
+            )
+            await alloc.insert()
+        else:
+            # Synchronize quota numbers
+            alloc.allocated_quantity = total_qty
+            alloc.remaining_quantity = avail_qty
+            alloc.sold_quantity = sold_qty
+            if avail_qty == 0:
+                alloc.status = AllocationStatus.depleted
+            elif alloc.status == AllocationStatus.depleted and avail_qty > 0:
+                alloc.status = AllocationStatus.active
+            alloc.updated_at = datetime.now(timezone.utc)
+            await alloc.save()
+        synced.append(alloc)
+    return synced
 
 
 # ── Schemas ───────────────────────────────────────────────────────────────────
@@ -96,6 +149,16 @@ class AllocationCreate(BaseModel):
 class AllocationUpdate(BaseModel):
     allocated_quantity: Optional[int] = Field(None, ge=1)
     status: Optional[AllocationStatus] = None
+
+
+class OrganizerQuotaUpdate(BaseModel):
+    event_id: str
+    category_name: str
+    quota_allocated: int = Field(..., ge=1, description="New quota allocated by the organizer")
+
+
+class AutoSyncRequest(BaseModel):
+    event_id: Optional[str] = None
 
 
 # ── Platform Management Endpoints (Admin) ─────────────────────────────────────
@@ -462,6 +525,114 @@ async def delete_allocation(
     return {"message": "Allocation deleted successfully"}
 
 
+@router.post("/allocations/auto-sync-all", summary="Automatically input / sync allocations from event categories")
+async def auto_sync_allocations(
+    body: Optional[AutoSyncRequest] = None,
+    admin: User = Depends(get_admin_or_owner_user),
+):
+    """
+    Automatically input / synchronize ticket quotas for Tarahara Utsav
+    from event categories for all events (or a specific event if event_id is supplied).
+    """
+    query = {"is_active": True}
+    if body and body.event_id:
+        try:
+            query["_id"] = PydanticObjectId(body.event_id)
+        except Exception:
+            raise HTTPException(status_code=400, detail="Invalid event ID")
+
+    events = await Event.find(query).to_list()
+    total_synced = 0
+    for evt in events:
+        synced_allocs = await sync_event_allocations(evt)
+        total_synced += len(synced_allocs)
+
+    return {
+        "success": True,
+        "message": f"Successfully synchronized {total_synced} quota allocations across {len(events)} events",
+        "synced_count": total_synced,
+        "events_count": len(events),
+    }
+
+
+@router.post("/allocations/organizer-quota", summary="Update or input quota allocated by organizer")
+async def update_organizer_quota(
+    body: OrganizerQuotaUpdate,
+    request: Request,
+    admin: User = Depends(get_admin_or_owner_user),
+):
+    """
+    Directly update the quota received from an event organizer for a specific category.
+    Updates both the Event category totals and the platform TicketAllocation in lockstep.
+    """
+    event = await Event.get(body.event_id)
+    if not event:
+        raise HTTPException(status_code=404, detail="Event not found")
+
+    cat_idx = None
+    for idx, cat in enumerate(event.ticket_categories):
+        if cat.get("name") == body.category_name:
+            cat_idx = idx
+            break
+
+    if cat_idx is None:
+        raise HTTPException(status_code=404, detail=f"Category '{body.category_name}' not found on event")
+
+    current_cat = event.ticket_categories[cat_idx]
+    old_total = int(current_cat.get("total_quantity", 0))
+    old_avail = int(current_cat.get("available_quantity", old_total))
+    sold = max(0, old_total - old_avail)
+
+    if body.quota_allocated < sold:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Cannot reduce quota below already sold tickets ({sold} tickets sold)",
+        )
+
+    new_avail = body.quota_allocated - sold
+    event.ticket_categories[cat_idx]["total_quantity"] = body.quota_allocated
+    event.ticket_categories[cat_idx]["available_quantity"] = new_avail
+    event.updated_at = datetime.now(timezone.utc)
+    await event.save()
+
+    # Sync allocation
+    platform = await get_or_create_default_platform()
+    alloc = await TicketAllocation.find_one(
+        TicketAllocation.event_id == body.event_id,
+        TicketAllocation.category_name == body.category_name,
+        TicketAllocation.platform_id == str(platform.id),
+    )
+    if not alloc:
+        alloc = TicketAllocation(
+            event_id=body.event_id,
+            category_name=body.category_name,
+            platform_id=str(platform.id),
+            allocated_quantity=body.quota_allocated,
+            sold_quantity=sold,
+            remaining_quantity=new_avail,
+            status=AllocationStatus.active if new_avail > 0 else AllocationStatus.depleted,
+        )
+        await alloc.insert()
+    else:
+        alloc.allocated_quantity = body.quota_allocated
+        alloc.sold_quantity = sold
+        alloc.remaining_quantity = new_avail
+        alloc.status = AllocationStatus.active if new_avail > 0 else AllocationStatus.depleted
+        alloc.updated_at = datetime.now(timezone.utc)
+        await alloc.save()
+
+    await log_action(str(admin.id), "update_organizer_quota", "event", body.event_id, request, body.model_dump())
+
+    return {
+        "success": True,
+        "message": f"Quota for '{body.category_name}' updated to {body.quota_allocated} tickets",
+        "category_name": body.category_name,
+        "allocated_quantity": body.quota_allocated,
+        "remaining_quantity": new_avail,
+        "sold_quantity": sold,
+    }
+
+
 # ── Organizer Reporting & Reconciliation Endpoints ────────────────────────────
 
 @router.get("/admin/events/{event_id}/sales-by-platform", summary="Organizer Multi-Platform Sales Report")
@@ -522,7 +693,7 @@ async def event_sales_by_platform(
         seen_platform_keys.add(p_id)
 
         plat = platform_map.get(p_id)
-        plat_name = plat.name if plat else ("Organizer Direct" if p_id == "organizer" else "Platform")
+        plat_name = plat.name if plat else ("Tarahara Utsav (Distributor)" if p_id in ["organizer", "taraharautsav"] else "Platform")
         plat_slug = plat.slug if plat else p_id
         comm_rate = plat.commission_rate if plat else 0.0
 
@@ -552,7 +723,7 @@ async def event_sales_by_platform(
     for p_id, p_tickets in tickets_by_platform.items():
         if p_id not in seen_platform_keys:
             plat = platform_map.get(p_id)
-            plat_name = plat.name if plat else ("Organizer Direct" if p_id == "organizer" else "Direct")
+            plat_name = plat.name if plat else ("Tarahara Utsav (Distributor)" if p_id in ["organizer", "taraharautsav"] else "Direct")
             plat_slug = plat.slug if plat else p_id
             comm_rate = plat.commission_rate if plat else 0.0
 
@@ -584,6 +755,7 @@ async def event_sales_by_platform(
         "event_id": event_id,
         "event_title": event.title,
         "event_slug": event.slug,
+        "organizer_name": event.organizer or "Primary Event Organizer",
         "total_capacity": total_capacity,
         "total_sold": total_sold,
         "total_remaining": max(0, total_capacity - total_sold),

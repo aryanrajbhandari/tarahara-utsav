@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
-import { adminApi } from '@/lib/api';
+import { adminApi, ticketsApi } from '@/lib/api';
 import { Platform, TicketAllocation, MultiPlatformSalesReport } from '@/types';
 import EmptyState from '@/components/shared/EmptyState';
 import ConfirmDialog from '@/components/shared/ConfirmDialog';
@@ -13,6 +13,7 @@ interface EventItem {
   _id?: string;
   title: string;
   slug?: string;
+  organizer?: string;
   ticket_categories: {
     name: string;
     price: number;
@@ -22,8 +23,9 @@ interface EventItem {
 }
 
 export default function AdminPlatformsPage() {
-  const [activeTab, setActiveTab] = useState<'platforms' | 'allocations' | 'sales'>('sales');
+  const [activeTab, setActiveTab] = useState<'platforms' | 'allocations' | 'sales' | 'checkin'>('sales');
   const [loading, setLoading] = useState(true);
+  const [syncing, setSyncing] = useState(false);
 
   // Platforms State
   const [platforms, setPlatforms] = useState<Platform[]>([]);
@@ -56,6 +58,12 @@ export default function AdminPlatformsPage() {
   const [settlePlatformId, setSettlePlatformId] = useState('');
   const [settlePlatformName, setSettlePlatformName] = useState('');
   const [settleRef, setSettleRef] = useState('');
+
+  // Door QR Check-in State
+  const [checkinTicketNum, setCheckinTicketNum] = useState('');
+  const [checkinLoading, setCheckinLoading] = useState(false);
+  const [checkinResult, setCheckinResult] = useState<any>(null);
+  const [admittingLoading, setAdmittingLoading] = useState(false);
 
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [confirmAction, setConfirmAction] = useState<(() => void) | null>(null);
@@ -227,6 +235,48 @@ export default function AdminPlatformsPage() {
     }
   };
 
+  const handleAutoSync = async () => {
+    setSyncing(true);
+    try {
+      const res = await adminApi.autoSyncAllocations();
+      toast.success(res.data?.message || 'Quotas synchronized successfully!');
+      loadData();
+    } catch (err: any) {
+      toast.error('Failed to sync allocations: ' + (err.response?.data?.detail || err.message));
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  const handleVerifyTicket = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!checkinTicketNum.trim()) return toast.error('Enter a ticket serial number');
+    setCheckinLoading(true);
+    try {
+      const res = await ticketsApi.getCheckinInfo(checkinTicketNum.trim());
+      setCheckinResult(res.data);
+    } catch (err: any) {
+      toast.error(err.response?.data?.detail || 'Ticket not found or invalid');
+      setCheckinResult(null);
+    } finally {
+      setCheckinLoading(false);
+    }
+  };
+
+  const handleAdmitTicket = async () => {
+    if (!checkinTicketNum.trim()) return;
+    setAdmittingLoading(true);
+    try {
+      const res = await ticketsApi.admitCheckin(checkinTicketNum.trim());
+      toast.success(res.data?.message || 'Attendee Admitted!');
+      setCheckinResult((prev: any) => (prev ? { ...prev, status: 'used', used_at: res.data?.admitted_at } : null));
+    } catch (err: any) {
+      toast.error(err.response?.data?.detail || 'Failed to admit ticket');
+    } finally {
+      setAdmittingLoading(false);
+    }
+  };
+
   const currentSelectedEvent = events.find((e) => (e.id || e._id) === selectedEventId);
 
   return (
@@ -235,10 +285,10 @@ export default function AdminPlatformsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-200 pb-5">
         <div>
           <h1 className="text-2xl font-bold text-stone-900 tracking-tight flex items-center gap-2">
-            <span>🤝</span> Multi-Platform Ticket Architecture
+            <span>🎟️</span> Ticket Allocations & Organizer Settlements
           </h1>
           <p className="text-sm text-stone-500 mt-1">
-            Separate allocations, independent platform inventory, commission tracking & organizer payouts.
+            Tarahara Utsav authorized ticket distribution — track received event quotas, monitor ticket sales, and settle payouts with event organizers.
           </p>
         </div>
 
@@ -248,16 +298,25 @@ export default function AdminPlatformsPage() {
               onClick={() => setPlatformModalOpen(true)}
               className="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-sm font-semibold transition-all shadow-sm"
             >
-              + Register Selling Platform
+              + Register Channel / Platform
             </button>
           )}
           {activeTab === 'allocations' && (
-            <button
-              onClick={() => setAllocModalOpen(true)}
-              className="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-sm font-semibold transition-all shadow-sm"
-            >
-              + Grant Ticket Allocation
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={handleAutoSync}
+                disabled={syncing}
+                className="px-4 py-2 bg-stone-900 hover:bg-stone-800 text-white rounded-xl text-sm font-semibold transition-all shadow-sm disabled:opacity-50 flex items-center gap-1.5"
+              >
+                <span>⚡</span> {syncing ? 'Syncing...' : 'Auto-Input Quotas from Events'}
+              </button>
+              <button
+                onClick={() => setAllocModalOpen(true)}
+                className="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-sm font-semibold transition-all shadow-sm"
+              >
+                + Custom Allocation
+              </button>
+            </div>
           )}
         </div>
       </div>
@@ -272,7 +331,7 @@ export default function AdminPlatformsPage() {
               : 'border-transparent text-stone-600 hover:text-stone-900'
           }`}
         >
-          📊 Multi-Platform Sales & Reconciliation
+          📊 Organizer Settlements & Sales
         </button>
         <button
           onClick={() => setActiveTab('allocations')}
@@ -282,7 +341,17 @@ export default function AdminPlatformsPage() {
               : 'border-transparent text-stone-600 hover:text-stone-900'
           }`}
         >
-          🎟 Ticket Allocations ({allocations.length})
+          🎟 Quota Allocations ({allocations.length})
+        </button>
+        <button
+          onClick={() => setActiveTab('checkin')}
+          className={`px-4 py-2.5 text-sm font-semibold border-b-2 transition-all ${
+            activeTab === 'checkin'
+              ? 'border-amber-500 text-amber-600'
+              : 'border-transparent text-stone-600 hover:text-stone-900'
+          }`}
+        >
+          📱 Gate QR Scanner
         </button>
         <button
           onClick={() => setActiveTab('platforms')}
@@ -292,7 +361,7 @@ export default function AdminPlatformsPage() {
               : 'border-transparent text-stone-600 hover:text-stone-900'
           }`}
         >
-          🏢 Selling Platforms ({platforms.length})
+          🏢 Selling Channels ({platforms.length})
         </button>
       </div>
 
@@ -301,7 +370,7 @@ export default function AdminPlatformsPage() {
         <div className="space-y-6">
           {/* Event Picker */}
           <div className="bg-white p-4 rounded-2xl border border-stone-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <span className="text-sm font-semibold text-stone-700">Select Event:</span>
               <select
                 value={selectedReportEventId}
@@ -315,11 +384,17 @@ export default function AdminPlatformsPage() {
                   const evId = ev.id || ev._id;
                   return (
                     <option key={evId} value={evId}>
-                      {ev.title}
+                      {ev.title} {ev.organizer ? `(${ev.organizer})` : ''}
                     </option>
                   );
                 })}
               </select>
+
+              {salesReport?.organizer_name && (
+                <span className="text-xs bg-amber-50 text-amber-800 border border-amber-200/60 px-3 py-1 rounded-full font-medium">
+                  Host Organizer: <strong className="font-semibold">{salesReport.organizer_name}</strong>
+                </span>
+              )}
             </div>
 
             <button
@@ -645,6 +720,106 @@ export default function AdminPlatformsPage() {
               </div>
             )}
           </div>
+        </div>
+      )}
+
+      {/* TAB 4: GATE DOOR QR SCANNER */}
+      {activeTab === 'checkin' && (
+        <div className="max-w-2xl mx-auto space-y-6">
+          <div className="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm space-y-4">
+            <div>
+              <h2 className="text-lg font-bold text-stone-900 flex items-center gap-2">
+                <span>📱</span> Gate Door QR Verification
+              </h2>
+              <p className="text-sm text-stone-500 mt-1">
+                Scan or enter an attendee's ticket serial number (e.g. SN-XXXXXX) to verify entry validity and admit them.
+              </p>
+            </div>
+
+            <form onSubmit={handleVerifyTicket} className="flex gap-2">
+              <input
+                type="text"
+                placeholder="Enter or scan ticket number (e.g. SN-ABC123)..."
+                value={checkinTicketNum}
+                onChange={(e) => setCheckinTicketNum(e.target.value.toUpperCase())}
+                className="flex-1 px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl text-base font-mono font-semibold text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-400"
+              />
+              <button
+                type="submit"
+                disabled={checkinLoading}
+                className="px-6 py-3 bg-stone-900 hover:bg-stone-800 text-white rounded-xl text-sm font-semibold transition-all shadow-sm disabled:opacity-50"
+              >
+                {checkinLoading ? 'Verifying...' : 'Verify'}
+              </button>
+            </form>
+          </div>
+
+          {checkinResult && (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm space-y-5"
+            >
+              <div className="flex items-center justify-between border-b border-stone-100 pb-4">
+                <div>
+                  <span className="text-xs font-mono text-stone-400">TICKET NUMBER</span>
+                  <p className="text-xl font-bold font-mono text-stone-900">{checkinResult.ticket_number}</p>
+                </div>
+                <span
+                  className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${
+                    checkinResult.status === 'active'
+                      ? 'bg-emerald-100 text-emerald-700'
+                      : checkinResult.status === 'used'
+                      ? 'bg-amber-100 text-amber-700'
+                      : 'bg-red-100 text-red-700'
+                  }`}
+                >
+                  {checkinResult.status}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                <div>
+                  <span className="text-xs text-stone-400 uppercase font-semibold">Attendee</span>
+                  <p className="font-semibold text-stone-800">{checkinResult.attendee_name}</p>
+                  <p className="text-xs text-stone-500">{checkinResult.attendee_email}</p>
+                </div>
+                <div>
+                  <span className="text-xs text-stone-400 uppercase font-semibold">Event</span>
+                  <p className="font-semibold text-stone-800">{checkinResult.event_title}</p>
+                  <p className="text-xs text-stone-500">{checkinResult.venue}</p>
+                </div>
+                <div>
+                  <span className="text-xs text-stone-400 uppercase font-semibold">Category & Quantity</span>
+                  <p className="font-semibold text-stone-800">
+                    {checkinResult.category_name} &bull; {checkinResult.quantity} Pass{checkinResult.quantity > 1 ? 'es' : ''}
+                  </p>
+                </div>
+                <div>
+                  <span className="text-xs text-stone-400 uppercase font-semibold">Distribution Platform</span>
+                  <p className="font-semibold text-stone-800">{checkinResult.platform_name || 'Tarahara Utsav'}</p>
+                </div>
+              </div>
+
+              {checkinResult.status === 'used' && (
+                <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-800 text-xs">
+                  ⚠️ This ticket has already been used and admitted at{' '}
+                  <span className="font-semibold">{checkinResult.used_at ? new Date(checkinResult.used_at).toLocaleTimeString() : 'earlier'}</span>.
+                </div>
+              )}
+
+              {checkinResult.status === 'active' && (
+                <button
+                  type="button"
+                  onClick={handleAdmitTicket}
+                  disabled={admittingLoading}
+                  className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-bold tracking-wide transition-all shadow-md hover:shadow-lg disabled:opacity-50"
+                >
+                  {admittingLoading ? 'Admitting...' : '✓ Admit Attendee Now'}
+                </button>
+              )}
+            </motion.div>
+          )}
         </div>
       )}
 

@@ -2,14 +2,44 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
-import { palacesApi, eventsApi, productsApi, votingApi } from '@/lib/api';
-import type { PartyPalace, Event, Product } from '@/types';
+import { motion, AnimatePresence } from 'framer-motion';
+import { palacesApi, eventsApi, productsApi, votingApi, bannersApi } from '@/lib/api';
+import type { PartyPalace, Event, Product, HeroBanner } from '@/types';
 import { PartyPalaceCard } from '@/components/hotels/HotelCard';
 import EventCard from '@/components/events/EventCard';
 import ProductCard from '@/components/shop/ProductCard';
 import SearchBox from '@/components/shared/SearchBox';
 import SectionSkeleton from '@/components/shared/SectionSkeleton';
+
+const DEFAULT_BANNERS: HeroBanner[] = [
+  {
+    id: 'default-1',
+    image_url: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=2400&q=80',
+    title: 'Discover. Shop. Celebrate.',
+    eyebrow: "Nepal's Digital Marketplace & Experience Hub",
+    subtitle: 'Everything happening across Nepal — from events and party palaces to local products and community voting.',
+    priority: 1,
+    is_active: true,
+  },
+  {
+    id: 'default-2',
+    image_url: 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=2400&q=80',
+    title: 'Discover. Shop. Celebrate.',
+    eyebrow: "Nepal's Digital Marketplace & Experience Hub",
+    subtitle: 'Everything happening across Nepal — from events and party palaces to local products and community voting.',
+    priority: 2,
+    is_active: true,
+  },
+  {
+    id: 'default-3',
+    image_url: 'https://images.unsplash.com/photo-1533174072545-7a4b6ad7a6c3?auto=format&fit=crop&w=2400&q=80',
+    title: 'Discover. Shop. Celebrate.',
+    eyebrow: "Nepal's Digital Marketplace & Experience Hub",
+    subtitle: 'Everything happening across Nepal — from events and party palaces to local products and community voting.',
+    priority: 3,
+    is_active: true,
+  },
+];
 
 const stats = [
   { value: '120+', label: 'Monthly Events' },
@@ -34,18 +64,31 @@ export default function HomePage() {
   const [venues, setVenues] = useState<PartyPalace[]>([]);
   const [loading, setLoading] = useState(true);
 
+  // Hero Banners Carousel State
+  const [heroBanners, setHeroBanners] = useState<HeroBanner[]>([]);
+  const [bannerInterval, setBannerInterval] = useState<number>(5);
+  const [currentBannerIndex, setCurrentBannerIndex] = useState<number>(0);
+  const [isBannerHovered, setIsBannerHovered] = useState<boolean>(false);
+
   useEffect(() => {
     Promise.all([
       productsApi.list({ featured: true, limit: 4 }),
       votingApi.list({ is_active: true }),
       eventsApi.list({ upcoming: true, limit: 3 }),
       palacesApi.list({ featured: true, limit: 4 }),
+      bannersApi.list().catch(() => null),
     ])
-      .then(([p, v, e, h]) => {
+      .then(([p, v, e, h, b]) => {
         setProducts(p.data.data ?? []);
         setCampaigns((v.data ?? []).slice(0, 3));
         setEvents(e.data.data ?? []);
         setVenues(h.data.data ?? []);
+        if (b?.data?.banners && b.data.banners.length > 0) {
+          setHeroBanners(b.data.banners);
+        }
+        if (b?.data?.interval) {
+          setBannerInterval(b.data.interval);
+        }
       })
       .catch((err) => {
         console.error('Failed to load homepage resources', err);
@@ -53,17 +96,46 @@ export default function HomePage() {
       .finally(() => setLoading(false));
   }, []);
 
+  // Determine active slide banners
+  const bannerList = heroBanners.length > 0 ? heroBanners : DEFAULT_BANNERS;
+  const currentBanner = bannerList[currentBannerIndex % bannerList.length];
+
+  // Automatic slide rotation
+  useEffect(() => {
+    if (isBannerHovered || bannerList.length <= 1) return;
+    const intervalMs = Math.max(2, bannerInterval) * 1000;
+    const timer = setInterval(() => {
+      setCurrentBannerIndex((prev) => (prev + 1) % bannerList.length);
+    }, intervalMs);
+    return () => clearInterval(timer);
+  }, [isBannerHovered, bannerList.length, bannerInterval]);
+
   return (
     <>
       {/* ── 1. Hero: Discover. Shop. Celebrate. ─────────────────────────── */}
-      <section className="relative min-h-[85vh] flex flex-col justify-between bg-[#0E0F12] pt-32 pb-16 overflow-hidden">
-        {/* Celebration / Event Backdrop */}
+      <section
+        onMouseEnter={() => setIsBannerHovered(true)}
+        onMouseLeave={() => setIsBannerHovered(false)}
+        className="relative min-h-[85vh] flex flex-col justify-between bg-[#0E0F12] pt-32 pb-16 overflow-hidden"
+      >
+        {/* Sliding Celebration / Event Backdrop */}
         <div className="absolute inset-0 z-0">
-          <img
-            src="https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=2400&q=80"
-            alt="Krazy Nepal Platform"
-            className="w-full h-full object-cover opacity-35 scale-105"
-          />
+          <AnimatePresence mode="sync">
+            <motion.div
+              key={currentBanner?.id || currentBanner?._id || currentBannerIndex}
+              initial={{ opacity: 0, scale: 1.05 }}
+              animate={{ opacity: 0.38, scale: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
+              className="absolute inset-0"
+            >
+              <img
+                src={currentBanner?.image_url}
+                alt={currentBanner?.title || 'Krazy Nepal Platform'}
+                className="w-full h-full object-cover"
+              />
+            </motion.div>
+          </AnimatePresence>
           <div className="absolute inset-0 bg-gradient-to-b from-[#0E0F12]/80 via-[#0E0F12]/50 to-[#0E0F12]" />
         </div>
 
@@ -74,38 +146,47 @@ export default function HomePage() {
             transition={{ duration: 0.6 }}
           >
             <span className="text-[10px] sm:text-xs font-semibold tracking-[0.28em] uppercase text-[#DFBF7A] mb-3 inline-block">
-              Nepal's Digital Marketplace &amp; Experience Hub
+              {currentBanner?.eyebrow || "Nepal's Digital Marketplace & Experience Hub"}
             </span>
           </motion.div>
 
           <motion.h1
-            initial={{ opacity: 0, y: 20 }}
+            key={`title-${currentBanner?.id || currentBanner?._id || currentBannerIndex}`}
+            initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.15, duration: 0.7 }}
+            transition={{ duration: 0.7 }}
             className="font-serif text-4xl sm:text-6xl md:text-7xl font-light text-white tracking-tight leading-[1.08] mb-5 max-w-4xl mx-auto"
           >
-            Discover. Shop. Celebrate.
+            {currentBanner?.title || "Discover. Shop. Celebrate."}
           </motion.h1>
 
           <motion.p
+            key={`subtitle-${currentBanner?.id || currentBanner?._id || currentBannerIndex}`}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ delay: 0.3, duration: 0.7 }}
+            transition={{ duration: 0.7 }}
             className="text-white/75 text-sm sm:text-base md:text-lg max-w-2xl mx-auto mb-8 font-light leading-relaxed"
           >
-            Everything happening across Nepal — from events and party palaces to local products and community voting.
+            {currentBanner?.subtitle ||
+              "Everything happening across Nepal — from events and party palaces to local products and community voting."}
           </motion.p>
 
           {/* Direct Category Action Buttons */}
           <motion.div
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.4, duration: 0.6 }}
+            transition={{ delay: 0.2, duration: 0.6 }}
             className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 mb-10"
           >
-            <Link href="/events" className="btn-resort-primary">
-              Explore Events →
-            </Link>
+            {currentBanner?.cta_text && currentBanner?.cta_link ? (
+              <Link href={currentBanner.cta_link} className="btn-resort-primary shadow-lg shadow-amber-900/20">
+                {currentBanner.cta_text}
+              </Link>
+            ) : (
+              <Link href="/events" className="btn-resort-primary">
+                Explore Events →
+              </Link>
+            )}
             <Link href="/hotels" className="btn-resort-outline-white">
               Find a Party Palace
             </Link>
@@ -118,10 +199,28 @@ export default function HomePage() {
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.5, duration: 0.7 }}
+            transition={{ delay: 0.3, duration: 0.7 }}
           >
             <SearchBox />
           </motion.div>
+
+          {/* Slide Indicator Dots */}
+          {bannerList.length > 1 && (
+            <div className="flex items-center justify-center gap-2 mt-8">
+              {bannerList.map((_, i) => (
+                <button
+                  key={i}
+                  onClick={() => setCurrentBannerIndex(i)}
+                  className={`h-1.5 rounded-full transition-all duration-300 ${
+                    i === (currentBannerIndex % bannerList.length)
+                      ? 'w-7 bg-[#DFBF7A]'
+                      : 'w-2 bg-white/30 hover:bg-white/60'
+                  }`}
+                  aria-label={`Slide ${i + 1}`}
+                />
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Milestone Stats Divider */}

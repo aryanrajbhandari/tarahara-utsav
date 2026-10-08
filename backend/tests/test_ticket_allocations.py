@@ -579,3 +579,75 @@ async def test_qr_checkin_returns_platform_metadata(client: AsyncClient, admin_u
     assert info["platform_name"] == "Gate Platform"
     assert info["platform_id"] == p_data["_id"]
     assert info["allocation_id"] is not None
+
+
+@pytest.mark.asyncio
+async def test_auto_sync_and_distributor_quota_flow(client: AsyncClient, admin_user, customer_user):
+    """Test 14: Automatic quota input, organizer quota update, and distributor purchase."""
+    # 1. Create an event with categories via admin API
+    evt_payload = {
+        "title": "Tarahara Music Fest 2026",
+        "description": "Annual music extravaganza in Tarahara",
+        "category": "Music",
+        "venue": "Tarahara Stadium",
+        "address": {"city": "Itahari", "country": "Nepal"},
+        "start_datetime": (datetime.now(timezone.utc) + timedelta(days=10)).isoformat(),
+        "end_datetime": (datetime.now(timezone.utc) + timedelta(days=10, hours=6)).isoformat(),
+        "organizer": "East Nepal Events & Media",
+        "ticket_categories": [
+            {"name": "VIP Pass", "price": 1500.0, "total_quantity": 200},
+            {"name": "General Admission", "price": 500.0, "total_quantity": 1000},
+        ],
+    }
+    r_evt = await client.post("/api/v1/events", json=evt_payload, headers=admin_user["headers"])
+    assert r_evt.status_code == 201
+    evt_data = r_evt.json()
+    event_id = evt_data["_id"]
+
+    # 2. Verify automatic quota allocation for Tarahara Utsav
+    r_allocs = await client.get(f"/api/v1/allocations?event_id={event_id}", headers=admin_user["headers"])
+    assert r_allocs.status_code == 200
+    allocs = r_allocs.json().get("data", r_allocs.json())
+    assert len(allocs) == 2
+    vip_alloc = next(a for a in allocs if a["category_name"] == "VIP Pass")
+    assert vip_alloc["allocated_quantity"] == 200
+    assert vip_alloc["remaining_quantity"] == 200
+    assert vip_alloc["sold_quantity"] == 0
+
+    # 3. Test organizer quota update endpoint
+    r_quota = await client.post("/api/v1/allocations/organizer-quota", json={
+        "event_id": event_id,
+        "category_name": "VIP Pass",
+        "quota_allocated": 300,
+    }, headers=admin_user["headers"])
+    assert r_quota.status_code == 200
+    assert r_quota.json()["allocated_quantity"] == 300
+
+    # 4. Test auto-sync endpoint
+    r_sync = await client.post("/api/v1/allocations/auto-sync-all", json={"event_id": event_id}, headers=admin_user["headers"])
+    assert r_sync.status_code == 200
+    assert r_sync.json()["success"] is True
+
+    # 5. Buy a ticket through the standard storefront (as a customer without explicit platform_id)
+    r_buy = await client.post("/api/v1/tickets", json={
+        "event_id": event_id,
+        "category_name": "VIP Pass",
+        "quantity": 2,
+        "attendee_name": "Fest Goer",
+        "attendee_email": "goer@example.com",
+    }, headers=customer_user["headers"])
+    assert r_buy.status_code == 201
+    ticket_num = r_buy.json()["ticket_number"]
+
+    # 6. Verify allocation was atomically decremented
+    r_allocs_after = await client.get(f"/api/v1/allocations?event_id={event_id}", headers=admin_user["headers"])
+    allocs_after = r_allocs_after.json().get("data", r_allocs_after.json())
+    vip_after = next(a for a in allocs_after if a["category_name"] == "VIP Pass")
+    assert vip_after["sold_quantity"] == 2
+    assert vip_after["remaining_quantity"] == 298
+
+    # 7. Check door verification displays Tarahara Utsav
+    r_check = await client.get(f"/api/v1/tickets/checkin-info/{ticket_num}")
+    assert r_check.status_code == 200
+    assert "Tarahara Utsav" in r_check.json()["platform_name"]
+
