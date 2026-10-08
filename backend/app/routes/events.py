@@ -94,25 +94,33 @@ async def get_promo_modal():
             return {"is_enabled": False}
 
         now = datetime.now(timezone.utc)
-        popup_ad = await AdCampaign.find(
+        popup_ads = await AdCampaign.find(
             AdCampaign.is_active == True,
             AdCampaign.placement == "popup_modal",
             AdCampaign.start_date <= now,
             AdCampaign.end_date >= now,
-        ).sort("-priority", "-created_at").first_or_none()
+        ).sort("-priority", "-created_at").limit(10).to_list()
 
-        if popup_ad:
+        if popup_ads:
+            items = [
+                {
+                    "is_enabled": True,
+                    "ad_id": str(ad.id),
+                    "badge": ad.badge_label or "Featured Partner",
+                    "category_label": ad.advertiser_name or "Commercial Sponsor",
+                    "title": ad.title,
+                    "description": ad.description or "",
+                    "image_url": ad.image_url,
+                    "cta_text": ad.cta_text or "Learn More →",
+                    "cta_link": ad.target_url or "/events",
+                    "source": "ad_campaign",
+                }
+                for ad in popup_ads
+            ]
             return {
                 "is_enabled": True,
-                "ad_id": str(popup_ad.id),
-                "badge": popup_ad.badge_label or "Featured Partner",
-                "category_label": popup_ad.advertiser_name or "Commercial Sponsor",
-                "title": popup_ad.title,
-                "description": popup_ad.description or "",
-                "image_url": popup_ad.image_url,
-                "cta_text": popup_ad.cta_text or "Learn More →",
-                "cta_link": popup_ad.target_url or "/events",
-                "source": "ad_campaign",
+                "items": items,
+                **items[0],
             }
 
         # Fallback: Active featured event in MongoDB if marked featured
@@ -131,7 +139,7 @@ async def get_promo_modal():
                 else ""
             )
             if img:
-                return {
+                single_item = {
                     "is_enabled": True,
                     "id": str(featured_event.id),
                     "badge": "Featured Event",
@@ -142,6 +150,11 @@ async def get_promo_modal():
                     "cta_text": "Explore Event Passes →",
                     "cta_link": f"/events/{featured_event.slug}",
                     "source": "featured_event",
+                }
+                return {
+                    "is_enabled": True,
+                    "items": [single_item],
+                    **single_item,
                 }
 
     except Exception as e:

@@ -282,13 +282,21 @@ export default function AdminPopupPage() {
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
           </div>
           <p className="text-sm font-medium text-stone-900 truncate">
-            {livePromo?.source === 'ad_campaign'
+            {livePromo?.is_enabled === false
+              ? '⏸ None Active'
+              : livePromo?.items && livePromo.items.length > 1
+              ? `🎠 ${livePromo.items.length} Sliding Banners`
+              : livePromo?.source === 'ad_campaign'
               ? '📢 Custom Campaign'
               : livePromo?.source === 'featured_event'
               ? '🎟 Featured Event'
-              : '🌟 Default Festival'}
+              : '⏸ None Active'}
           </p>
-          <p className="text-[11px] text-stone-400 mt-1 truncate">{livePromo?.title || 'Active'}</p>
+          <p className="text-[11px] text-stone-400 mt-1 truncate">
+            {livePromo?.items && livePromo.items.length > 1
+              ? `${livePromo.items.length} active pop-ups rotating every 5s`
+              : livePromo?.title || 'None'}
+          </p>
         </div>
 
         <div className="p-4 rounded-2xl bg-white border border-stone-200/80 shadow-sm">
