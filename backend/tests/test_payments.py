@@ -160,6 +160,7 @@ async def test_cod_confirmation_and_mark_paid(client: AsyncClient, test_user, ad
     await hotel.insert()
 
     room = Room(
+        palace_id=str(hotel.id),
         hotel_id=str(hotel.id),
         name="Deluxe Suite",
         room_number="101",

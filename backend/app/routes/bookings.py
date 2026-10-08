@@ -131,7 +131,7 @@ async def create_booking(
 
     return {
         **booking.model_dump(by_alias=True),
-        "room_name": room.name,
+        "room_name": hall.name,
         "nights": nights,
         "total_price": total_price,
     }

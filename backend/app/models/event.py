@@ -58,6 +58,9 @@ class Ticket(Document):
     ticket_number: str
     status: TicketStatus = TicketStatus.pending_payment
     payment_id: Optional[str] = None
+    platform_id: Optional[str] = None      # References Platform._id (or 'organizer')
+    allocation_id: Optional[str] = None    # References TicketAllocation._id
+    order_id: Optional[str] = None
     attendee_name: str
     attendee_email: EmailStr
     used_at: Optional[datetime] = None
@@ -69,4 +72,7 @@ class Ticket(Document):
             pymongo.IndexModel([("event_id", pymongo.ASCENDING)]),
             pymongo.IndexModel([("user_id", pymongo.ASCENDING)]),
             pymongo.IndexModel([("ticket_number", pymongo.ASCENDING)], unique=True),
+            pymongo.IndexModel([("platform_id", pymongo.ASCENDING)]),
+            pymongo.IndexModel([("allocation_id", pymongo.ASCENDING)]),
+            pymongo.IndexModel([("order_id", pymongo.ASCENDING)]),
         ]

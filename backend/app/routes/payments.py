@@ -448,6 +448,15 @@ async def refund_payment(payment_id: str, admin=Depends(get_admin_user)):
                     {"_id": event.id, "ticket_categories.name": ticket.category_name},
                     {"$inc": {"ticket_categories.$.available_quantity": ticket.quantity}},
                 )
+            if ticket.allocation_id:
+                from app.models.ticket_allocation import TicketAllocation
+                try:
+                    await TicketAllocation.get_motor_collection().find_one_and_update(
+                        {"_id": PydanticObjectId(ticket.allocation_id)},
+                        {"$inc": {"remaining_quantity": ticket.quantity, "sold_quantity": -ticket.quantity}},
+                    )
+                except Exception:
+                    pass
 
     return {"message": "Refund processed and resource cancelled successfully", "payment_id": payment_id}
 

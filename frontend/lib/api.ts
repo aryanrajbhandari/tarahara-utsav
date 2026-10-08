@@ -155,6 +155,22 @@ export const ticketsApi = {
   admitCheckin: (ticketNumber: string) => api.post(`/tickets/checkin-admit/${ticketNumber}`),
 };
 
+export const platformsApi = {
+  list: (params?: Record<string, unknown>) => api.get('/platforms', { params }),
+  get: (id: string) => api.get(`/platforms/${id}`),
+  create: (data: unknown) => api.post('/platforms', data),
+  update: (id: string, data: unknown) => api.patch(`/platforms/${id}`, data),
+  regenerateApiKey: (id: string) => api.post(`/platforms/${id}/regenerate-key`),
+  listAllocations: (params?: Record<string, unknown>) => api.get('/allocations', { params }),
+  createAllocation: (data: unknown) => api.post('/allocations', data),
+  updateAllocation: (id: string, data: unknown) => api.patch(`/allocations/${id}`, data),
+  deleteAllocation: (id: string) => api.delete(`/allocations/${id}`),
+  getEventSalesByPlatform: (eventId: string) => api.get(`/admin/events/${eventId}/sales-by-platform`),
+  settlePlatformPayout: (eventId: string, data: { platform_id: string; settlement_reference?: string; note?: string }) =>
+    api.post(`/admin/events/${eventId}/settle-platform`, data),
+  getMySales: () => api.get('/platforms/my-sales'),
+};
+
 export const productsApi = {
   list: (params?: Record<string, unknown>) => api.get('/products', { params }),
   get: (slug: string) => api.get(`/products/${slug}`),
@@ -213,7 +229,8 @@ export const usersApi = {
 export const votingApi = {
   list: (params?: Record<string, unknown>) => api.get('/voting', { params }),
   get: (slug: string) => api.get(`/voting/${slug}`),
-  castVote: (contestantId: string, quantity: number = 1) => api.post(`/voting/${contestantId}/vote`, null, { params: { quantity } }),
+  castVote: (contestantId: string, allocationId?: string) =>
+    api.post(`/voting/${contestantId}/vote`, allocationId ? { allocation_id: allocationId } : {}),
 };
 
 export const banquetHallsApi = {
@@ -285,6 +302,32 @@ export const adminApi = {
   createContestant: (data: unknown) => api.post('/admin/contestants', data),
   updateContestant: (id: string, data: unknown) => api.patch(`/admin/contestants/${id}`, data),
   deleteContestant: (id: string) => api.delete(`/admin/contestants/${id}`),
+  // Voting Platforms & Allocations
+  listVotingPlatforms: () => api.get('/admin/voting-platforms'),
+  createVotingPlatform: (data: unknown) => api.post('/admin/voting-platforms', data),
+  updateVotingPlatform: (id: string, data: unknown) => api.patch(`/admin/voting-platforms/${id}`, data),
+  deleteVotingPlatform: (id: string) => api.delete(`/admin/voting-platforms/${id}`),
+  listVoteAllocations: (params?: Record<string, unknown>) => api.get('/admin/vote-allocations', { params }),
+  createVoteAllocation: (data: unknown) => api.post('/admin/vote-allocations', data),
+  updateVoteAllocation: (id: string, data: unknown) => api.patch(`/admin/vote-allocations/${id}`, data),
+  deleteVoteAllocation: (id: string) => api.delete(`/admin/vote-allocations/${id}`),
+  getCampaignVoteReport: (campaignId: string) => api.get(`/admin/voting-campaigns/${campaignId}/report`),
+  reconcileCampaign: (campaignId: string) => api.post(`/admin/voting-campaigns/${campaignId}/reconcile`),
+  listCampaignVotes: (campaignId: string, params?: Record<string, unknown>) => api.get(`/admin/voting-campaigns/${campaignId}/votes`, { params }),
+  listCampaignVoteAuditLogs: (campaignId: string, params?: Record<string, unknown>) => api.get(`/admin/voting-campaigns/${campaignId}/audit-logs`, { params }),
+  // Ticket Platforms & Allocations
+  listPlatforms: (params?: Record<string, unknown>) => api.get('/platforms', { params }),
+  getPlatform: (id: string) => api.get(`/platforms/${id}`),
+  createPlatform: (data: unknown) => api.post('/platforms', data),
+  updatePlatform: (id: string, data: unknown) => api.patch(`/platforms/${id}`, data),
+  regeneratePlatformKey: (id: string) => api.post(`/platforms/${id}/regenerate-key`),
+  listTicketAllocations: (params?: Record<string, unknown>) => api.get('/allocations', { params }),
+  createTicketAllocation: (data: unknown) => api.post('/allocations', data),
+  updateTicketAllocation: (id: string, data: unknown) => api.patch(`/allocations/${id}`, data),
+  deleteTicketAllocation: (id: string) => api.delete(`/allocations/${id}`),
+  getEventSalesByPlatform: (eventId: string) => api.get(`/admin/events/${eventId}/sales-by-platform`),
+  settlePlatformPayout: (eventId: string, data: { platform_id: string; settlement_reference?: string; note?: string }) =>
+    api.post(`/admin/events/${eventId}/settle-platform`, data),
   // Other
   listBookings: (params?: Record<string, unknown>) => api.get('/admin/bookings', { params }),
   updateBookingStatus: (id: string, status: string, cancellationReason?: string) => api.patch(`/admin/bookings/${id}/status`, null, { params: { status, cancellation_reason: cancellationReason } }),

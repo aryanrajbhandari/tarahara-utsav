@@ -85,6 +85,17 @@ export default function AdminVotingPage() {
   const [deleteContestantConfirmOpen, setDeleteContestantConfirmOpen] = useState(false);
   const [contestantToDelete, setContestantToDelete] = useState<Contestant | null>(null);
 
+  // Allocation & Live Report Modal State
+  const [reportModalOpen, setReportModalOpen] = useState(false);
+  const [selectedCampaignReport, setSelectedCampaignReport] = useState<VotingCampaign | null>(null);
+  const [campaignReport, setCampaignReport] = useState<any>(null);
+  const [loadingReport, setLoadingReport] = useState(false);
+  const [platformsList, setPlatformsList] = useState<any[]>([]);
+  const [newAllocPlatformId, setNewAllocPlatformId] = useState('');
+  const [newAllocVotes, setNewAllocVotes] = useState(1000);
+  const [submittingAlloc, setSubmittingAlloc] = useState(false);
+  const [reconciling, setReconciling] = useState(false);
+
   useEffect(() => {
     fetchData();
   }, []);
@@ -353,6 +364,68 @@ export default function AdminVotingPage() {
     }
   };
 
+  const openReportManager = async (camp: VotingCampaign) => {
+    setSelectedCampaignReport(camp);
+    setReportModalOpen(true);
+    setLoadingReport(true);
+    const campId = camp.id ?? camp._id ?? '';
+    try {
+      const [repRes, platRes] = await Promise.all([
+        adminApi.getCampaignVoteReport(campId),
+        adminApi.listVotingPlatforms(),
+      ]);
+      setCampaignReport(repRes.data);
+      const plats = platRes.data?.data ?? [];
+      setPlatformsList(plats);
+      if (plats.length > 0) {
+        setNewAllocPlatformId(plats[0]._id || plats[0].id || '');
+      }
+    } catch (e) {
+      toast.error('Failed to load campaign report.');
+      console.error(e);
+    } finally {
+      setLoadingReport(false);
+    }
+  };
+
+  const handleCreateAllocation = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedCampaignReport || !newAllocPlatformId) return;
+    const campId = selectedCampaignReport.id ?? selectedCampaignReport._id ?? '';
+    setSubmittingAlloc(true);
+    try {
+      await adminApi.createVoteAllocation({
+        campaign_id: campId,
+        platform_id: newAllocPlatformId,
+        allocated_votes: Number(newAllocVotes),
+      });
+      toast.success('Vote allocation granted successfully!');
+      const repRes = await adminApi.getCampaignVoteReport(campId);
+      setCampaignReport(repRes.data);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || 'Failed to create allocation.');
+    } finally {
+      setSubmittingAlloc(false);
+    }
+  };
+
+  const handleReconcileCounters = async () => {
+    if (!selectedCampaignReport) return;
+    const campId = selectedCampaignReport.id ?? selectedCampaignReport._id ?? '';
+    setReconciling(true);
+    try {
+      const res = await adminApi.reconcileCampaign(campId);
+      toast.success(res.data?.message || 'Counters reconciled successfully!');
+      const repRes = await adminApi.getCampaignVoteReport(campId);
+      setCampaignReport(repRes.data);
+      fetchData();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || 'Reconciliation failed.');
+    } finally {
+      setReconciling(false);
+    }
+  };
+
   const totalCampaigns = campaigns.length;
   const activeCampaigns = campaigns.filter((c) => c.is_active).length;
   const totalVotesAcrossAll = campaigns.reduce((acc, c) => acc + (c.total_votes || 0), 0);
@@ -490,7 +563,13 @@ export default function AdminVotingPage() {
                         </div>
                       </td>
 
-                      <td className="p-4 pr-6 text-right space-x-3">
+                      <td className="p-4 pr-6 text-right space-x-2">
+                        <button
+                          onClick={() => openReportManager(camp)}
+                          className="text-stone-900 bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-semibold px-2.5 py-1 rounded-lg transition-colors"
+                        >
+                          📊 Allocations & Reports
+                        </button>
                         <button
                           onClick={() => openContestantsManager(camp)}
                           className="text-stone-900 bg-amber-400/20 hover:bg-amber-400 text-amber-900 text-xs font-semibold px-2.5 py-1 rounded-lg transition-colors"
@@ -884,6 +963,253 @@ export default function AdminVotingPage() {
                       );
                     })}
                   </div>
+                )}
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Allocations & Live Report Modal */}
+      <AnimatePresence>
+        {reportModalOpen && selectedCampaignReport && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setReportModalOpen(false)}
+              className="fixed inset-0 bg-stone-950/40 backdrop-blur-sm"
+            />
+
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="bg-white border border-stone-200 rounded-3xl w-full max-w-4xl overflow-hidden shadow-2xl relative z-10 max-h-[90vh] flex flex-col"
+            >
+              {/* Header */}
+              <div className="px-6 py-5 border-b border-stone-100 flex justify-between items-center bg-stone-50/50">
+                <div>
+                  <h3 className="font-serif text-xl font-light">
+                    Platform Allocations &amp; Audit Report
+                  </h3>
+                  <p className="text-stone-400 text-[10px] mt-0.5">
+                    Campaign:{' '}
+                    <span className="font-semibold text-stone-700">
+                      {selectedCampaignReport.title}
+                    </span>
+                  </p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={handleReconcileCounters}
+                    disabled={reconciling}
+                    className="bg-amber-400/20 hover:bg-amber-400 text-amber-900 border border-amber-400/30 text-xs font-semibold px-3 py-1.5 rounded-xl transition-all disabled:opacity-40"
+                  >
+                    {reconciling ? 'Reconciling…' : '⚡ Reconcile Counters'}
+                  </button>
+                  <button
+                    onClick={() => setReportModalOpen(false)}
+                    className="w-8 h-8 rounded-full bg-stone-100 flex items-center justify-center text-stone-500 hover:bg-stone-200 transition-colors text-xs"
+                  >
+                    ✕
+                  </button>
+                </div>
+              </div>
+
+              {/* Body */}
+              <div className="flex-1 overflow-y-auto p-6 space-y-6">
+                {loadingReport ? (
+                  <div className="animate-pulse space-y-4">
+                    <div className="h-20 bg-stone-100 rounded-2xl" />
+                    <div className="h-44 bg-stone-100 rounded-2xl" />
+                  </div>
+                ) : campaignReport ? (
+                  <>
+                    {/* KPI Summary */}
+                    <div className="grid grid-cols-3 gap-3">
+                      <div className="bg-stone-50 border border-stone-200 rounded-2xl p-4">
+                        <span className="text-[10px] uppercase font-bold text-stone-400 block tracking-wider">
+                          Total Votes (Tallies)
+                        </span>
+                        <span className="font-serif text-2xl font-light text-stone-900 mt-1 block">
+                          {campaignReport.total_votes ?? 0}
+                        </span>
+                      </div>
+                      <div className="bg-stone-50 border border-stone-200 rounded-2xl p-4">
+                        <span className="text-[10px] uppercase font-bold text-stone-400 block tracking-wider">
+                          Vote Records (DB Count)
+                        </span>
+                        <span className="font-serif text-2xl font-light text-amber-600 mt-1 block">
+                          {campaignReport.total_vote_records ?? 0}
+                        </span>
+                      </div>
+                      <div className="bg-stone-50 border border-stone-200 rounded-2xl p-4">
+                        <span className="text-[10px] uppercase font-bold text-stone-400 block tracking-wider">
+                          Counter Sync Status
+                        </span>
+                        <span
+                          className={`text-xs font-bold px-2 py-0.5 rounded-full inline-block mt-2 ${
+                            campaignReport.total_votes ===
+                            campaignReport.total_vote_records
+                              ? 'bg-green-100 text-green-700'
+                              : 'bg-red-100 text-red-700'
+                          }`}
+                        >
+                          {campaignReport.total_votes ===
+                          campaignReport.total_vote_records
+                            ? '✓ 100% In Sync'
+                            : '⚠️ Divergence Detected (Click Reconcile)'}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Platform Allocations List */}
+                    <div className="bg-white border border-stone-200 rounded-2xl overflow-hidden shadow-sm">
+                      <div className="p-4 border-b border-stone-100 flex justify-between items-center bg-stone-50/50">
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-stone-700">
+                          Active Platform Allocations
+                        </h4>
+                        <span className="text-[10px] text-stone-400">
+                          {campaignReport.allocations?.length ?? 0} Allocations configured
+                        </span>
+                      </div>
+
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-xs text-left">
+                          <thead>
+                            <tr className="bg-stone-50/75 border-b border-stone-100 text-stone-400 text-[10px] uppercase">
+                              <th className="p-3 pl-4">Platform</th>
+                              <th className="p-3">Allocated</th>
+                              <th className="p-3">Used</th>
+                              <th className="p-3">Remaining</th>
+                              <th className="p-3">DB Records</th>
+                              <th className="p-3 pr-4">Status</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-stone-100">
+                            {campaignReport.allocations?.map((al: any) => (
+                              <tr key={al.allocation_id} className="hover:bg-stone-50/40">
+                                <td className="p-3 pl-4">
+                                  <span className="font-semibold text-stone-900 block">
+                                    {al.platform_name}
+                                  </span>
+                                  <span className="text-[10px] font-mono text-stone-400">
+                                    /{al.platform_slug}
+                                  </span>
+                                </td>
+                                <td className="p-3 font-semibold text-stone-800">
+                                  {al.allocated_votes.toLocaleString()}
+                                </td>
+                                <td className="p-3 font-semibold text-amber-600">
+                                  {al.used_votes.toLocaleString()}
+                                </td>
+                                <td className="p-3 font-semibold text-stone-700">
+                                  {al.remaining_votes.toLocaleString()}
+                                </td>
+                                <td className="p-3 text-stone-500 font-mono">
+                                  {al.vote_count_from_records ?? al.used_votes}
+                                </td>
+                                <td className="p-3 pr-4">
+                                  <span
+                                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                      al.status === 'active'
+                                        ? 'bg-green-100 text-green-700'
+                                        : al.status === 'depleted'
+                                        ? 'bg-red-100 text-red-700'
+                                        : 'bg-stone-100 text-stone-500'
+                                    }`}
+                                  >
+                                    {al.status}
+                                  </span>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+
+                    {/* Grant New Allocation Form */}
+                    <form
+                      onSubmit={handleCreateAllocation}
+                      className="bg-stone-50 border border-stone-200 rounded-2xl p-4 space-y-3"
+                    >
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-stone-700">
+                        + Grant Voting Capacity to Platform
+                      </h4>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                          <label className="text-[10px] uppercase font-bold text-stone-400 block mb-1">
+                            Platform
+                          </label>
+                          <select
+                            value={newAllocPlatformId}
+                            onChange={(e) => setNewAllocPlatformId(e.target.value)}
+                            className="w-full border border-stone-200 rounded-xl px-3 py-2 text-xs bg-white outline-none focus:border-amber-400"
+                          >
+                            {platformsList.map((p) => (
+                              <option key={p._id || p.id} value={p._id || p.id}>
+                                {p.name} (/{p.slug})
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="text-[10px] uppercase font-bold text-stone-400 block mb-1">
+                            Allocated Votes Capacity
+                          </label>
+                          <input
+                            type="number"
+                            min="1"
+                            required
+                            value={newAllocVotes}
+                            onChange={(e) => setNewAllocVotes(Number(e.target.value))}
+                            className="w-full border border-stone-200 rounded-xl px-3 py-2 text-xs bg-white outline-none focus:border-amber-400"
+                          />
+                        </div>
+
+                        <div className="flex items-end">
+                          <button
+                            type="submit"
+                            disabled={submittingAlloc}
+                            className="w-full bg-stone-900 text-amber-400 font-semibold text-xs py-2 px-4 rounded-xl hover:bg-amber-400 hover:text-stone-900 transition-all disabled:opacity-40"
+                          >
+                            {submittingAlloc ? 'Granting…' : 'Grant Allocation'}
+                          </button>
+                        </div>
+                      </div>
+                    </form>
+
+                    {/* Daily Breakdown */}
+                    {campaignReport.daily_breakdown?.length > 0 && (
+                      <div className="bg-white border border-stone-200 rounded-2xl p-4">
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-stone-700 mb-3">
+                          Daily Voting Activity
+                        </h4>
+                        <div className="flex flex-wrap gap-2">
+                          {campaignReport.daily_breakdown.map((d: any) => (
+                            <div
+                              key={d.date}
+                              className="bg-stone-50 border border-stone-200 px-3 py-1.5 rounded-xl text-xs flex items-center gap-2"
+                            >
+                              <span className="font-mono text-stone-600">{d.date}:</span>
+                              <span className="font-semibold text-amber-600">
+                                {d.votes} votes
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <p className="text-center py-12 text-stone-400">
+                    No report data available.
+                  </p>
                 )}
               </div>
             </motion.div>

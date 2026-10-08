@@ -20,10 +20,12 @@ const MENU = [
       { label: 'Party Palaces', href: '/admin/party-palaces', icon: '🏛️' },
       { label: 'Banquet Halls', href: '/admin/banquet-halls', icon: '🎪' },
       { label: 'Events',        href: '/admin/events',        icon: '🎟' },
+      { label: 'Ticket Platforms', href: '/admin/platforms', icon: '🤝' },
       { label: 'Voting',        href: '/admin/voting',        icon: '🏆' },
       { label: 'Products',      href: '/admin/products',      icon: '📦' },
       { label: 'Orders',        href: '/admin/orders',        icon: '🛍' },
       { label: 'Ads & Sponsors', href: '/admin/ads',          icon: '📢' },
+      { label: 'Pop-up Modal',   href: '/admin/popup',        icon: '🪟' },
     ],
   },
   {

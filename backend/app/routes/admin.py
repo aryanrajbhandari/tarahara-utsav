@@ -30,7 +30,11 @@ from app.models.ecommerce import Product, Order, OrderStatus
 from app.models.review import Review
 from app.models.payment import Payment
 from app.models.core import AuditLog, AppConfig
-from app.models.voting import VotingCampaign, Contestant
+from app.models.voting import (
+    VotingCampaign, Contestant, VoteRecord,
+    VotingPlatform, VoteAllocation, VoteAuditLog,
+    AllocationStatus,
+)
 
 from app.auth.dependencies import get_admin_user, get_admin_or_owner_user
 from app.database.connection import get_db
@@ -1596,3 +1600,478 @@ async def admin_delete_contestant(id: str, request: Request, admin=Depends(get_a
     await contestant.delete()
     await log_action(str(admin.id), "delete_contestant", "contestant", id, request)
     return {"message": "Contestant deleted"}
+
+
+# =============================================================================
+# SECTION 15 — VOTING PLATFORM MANAGEMENT (Super Admin only)
+# =============================================================================
+
+class VotingPlatformCreate(BaseModel):
+    name:        str
+    slug:        str
+    description: Optional[str] = None
+    is_active:   bool = True
+
+
+class VotingPlatformUpdate(BaseModel):
+    name:        Optional[str]  = None
+    slug:        Optional[str]  = None
+    description: Optional[str]  = None
+    is_active:   Optional[bool] = None
+
+
+@router.get("/voting-platforms", summary="List all voting platforms (Admin)")
+async def admin_list_platforms(
+    admin=Depends(get_admin_or_owner_user),
+):
+    _require_super_admin(admin)
+    platforms = await VotingPlatform.find().sort("name").to_list()
+    return {"data": [p.model_dump(by_alias=True) for p in platforms]}
+
+
+@router.post("/voting-platforms", status_code=201, summary="Create voting platform (Admin)")
+async def admin_create_platform(
+    body: VotingPlatformCreate,
+    request: Request,
+    admin=Depends(get_admin_or_owner_user),
+):
+    _require_super_admin(admin)
+    existing = await VotingPlatform.find_one({"slug": body.slug})
+    if existing:
+        raise HTTPException(400, "Platform slug already exists")
+    platform = VotingPlatform(**body.model_dump())
+    await platform.insert()
+    await log_action(str(admin.id), "create_voting_platform", "voting_platform", str(platform.id), request)
+    return platform.model_dump(by_alias=True)
+
+
+@router.patch("/voting-platforms/{id}", summary="Update voting platform (Admin)")
+async def admin_update_platform(
+    id: str,
+    body: VotingPlatformUpdate,
+    request: Request,
+    admin=Depends(get_admin_or_owner_user),
+):
+    _require_super_admin(admin)
+    platform = await VotingPlatform.get(id)
+    if not platform:
+        raise HTTPException(404, "Voting platform not found")
+    for k, v in body.model_dump(exclude_none=True).items():
+        setattr(platform, k, v)
+    platform.updated_at = datetime.now(timezone.utc)
+    await platform.save()
+    await log_action(str(admin.id), "update_voting_platform", "voting_platform", id, request)
+    return platform.model_dump(by_alias=True)
+
+
+@router.delete("/voting-platforms/{id}", summary="Delete voting platform (Admin)")
+async def admin_delete_platform(
+    id: str,
+    request: Request,
+    admin=Depends(get_admin_or_owner_user),
+):
+    _require_super_admin(admin)
+    platform = await VotingPlatform.get(id)
+    if not platform:
+        raise HTTPException(404, "Voting platform not found")
+    active_alloc = await VoteAllocation.find_one({"platform_id": id, "status": AllocationStatus.active.value})
+    if active_alloc:
+        raise HTTPException(400, "Cannot delete a platform with active vote allocations")
+    await platform.delete()
+    await log_action(str(admin.id), "delete_voting_platform", "voting_platform", id, request)
+    return {"message": "Voting platform deleted"}
+
+
+# =============================================================================
+# SECTION 16 — VOTE ALLOCATION MANAGEMENT (Super Admin only)
+# =============================================================================
+
+class VoteAllocationCreate(BaseModel):
+    campaign_id:     str
+    platform_id:     str
+    allocated_votes: int
+    organizer_id:    Optional[str] = None
+
+
+class VoteAllocationUpdate(BaseModel):
+    allocated_votes: Optional[int]              = None
+    status:          Optional[AllocationStatus] = None
+
+
+@router.get("/vote-allocations", summary="List vote allocations (Admin)")
+async def admin_list_allocations(
+    campaign_id: Optional[str] = None,
+    platform_id: Optional[str] = None,
+    admin=Depends(get_admin_or_owner_user),
+):
+    _require_super_admin(admin)
+    query: dict = {}
+    if campaign_id: query["campaign_id"] = campaign_id
+    if platform_id: query["platform_id"] = platform_id
+
+    allocations = await VoteAllocation.find(query).sort("-created_at").to_list()
+
+    result = []
+    for alloc in allocations:
+        d = alloc.model_dump(by_alias=True)
+        platform = await VotingPlatform.get(alloc.platform_id)
+        d["platform_name"] = platform.name if platform else "Unknown"
+        campaign = await VotingCampaign.get(alloc.campaign_id)
+        d["campaign_title"] = campaign.title if campaign else "Unknown"
+        result.append(d)
+
+    return {"data": result}
+
+
+@router.post("/vote-allocations", status_code=201, summary="Create vote allocation (Admin)")
+async def admin_create_allocation(
+    body: VoteAllocationCreate,
+    request: Request,
+    admin=Depends(get_admin_or_owner_user),
+):
+    _require_super_admin(admin)
+
+    # Validate campaign
+    campaign = await VotingCampaign.get(body.campaign_id)
+    if not campaign:
+        raise HTTPException(404, "Voting campaign not found")
+
+    # Validate platform
+    platform = await VotingPlatform.get(body.platform_id)
+    if not platform:
+        raise HTTPException(404, "Voting platform not found")
+    if not platform.is_active:
+        raise HTTPException(400, "Cannot allocate to an inactive platform")
+
+    # One allocation per campaign+platform
+    existing = await VoteAllocation.find_one({
+        "campaign_id": body.campaign_id,
+        "platform_id": body.platform_id,
+    })
+    if existing:
+        raise HTTPException(400, "An allocation already exists for this campaign+platform pair")
+
+    if body.allocated_votes <= 0:
+        raise HTTPException(400, "allocated_votes must be greater than 0")
+
+    alloc = VoteAllocation(
+        campaign_id=body.campaign_id,
+        platform_id=body.platform_id,
+        organizer_id=body.organizer_id or campaign.organizer_id or str(admin.id),
+        allocated_votes=body.allocated_votes,
+        remaining_votes=body.allocated_votes,
+        used_votes=0,
+        status=AllocationStatus.active,
+    )
+    await alloc.insert()
+    await log_action(str(admin.id), "create_vote_allocation", "vote_allocation", str(alloc.id), request)
+    return alloc.model_dump(by_alias=True)
+
+
+@router.patch("/vote-allocations/{id}", summary="Update vote allocation (Admin)")
+async def admin_update_allocation(
+    id: str,
+    body: VoteAllocationUpdate,
+    request: Request,
+    admin=Depends(get_admin_or_owner_user),
+):
+    _require_super_admin(admin)
+    alloc = await VoteAllocation.get(id)
+    if not alloc:
+        raise HTTPException(404, "Vote allocation not found")
+
+    updates = body.model_dump(exclude_none=True)
+
+    if "allocated_votes" in updates:
+        new_total = updates["allocated_votes"]
+        if new_total < alloc.used_votes:
+            raise HTTPException(
+                400,
+                f"Cannot set allocated_votes to {new_total}; {alloc.used_votes} votes already used",
+            )
+        updates["remaining_votes"] = new_total - alloc.used_votes
+
+    for k, v in updates.items():
+        setattr(alloc, k, v)
+    alloc.updated_at = datetime.now(timezone.utc)
+    await alloc.save()
+    await log_action(str(admin.id), "update_vote_allocation", "vote_allocation", id, request, updates)
+    return alloc.model_dump(by_alias=True)
+
+
+@router.delete("/vote-allocations/{id}", summary="Delete vote allocation (Admin)")
+async def admin_delete_allocation(
+    id: str,
+    request: Request,
+    admin=Depends(get_admin_or_owner_user),
+):
+    _require_super_admin(admin)
+    alloc = await VoteAllocation.get(id)
+    if not alloc:
+        raise HTTPException(404, "Vote allocation not found")
+    if alloc.used_votes > 0:
+        raise HTTPException(400, "Cannot delete an allocation that already has recorded votes. Consider pausing it.")
+    await alloc.delete()
+    await log_action(str(admin.id), "delete_vote_allocation", "vote_allocation", id, request)
+    return {"message": "Vote allocation deleted"}
+
+
+# =============================================================================
+# SECTION 17 — VOTE REPORTING & AUDIT (Organizer & Super Admin)
+# =============================================================================
+
+@router.get("/voting-campaigns/{campaign_id}/report", summary="Campaign vote report (Admin/Organizer)")
+async def admin_campaign_vote_report(
+    campaign_id: str,
+    admin=Depends(get_admin_or_owner_user),
+):
+    """
+    Comprehensive organizer report for a campaign:
+      - Total votes
+      - Per-platform allocation breakdown (Allocated, Used, Remaining)
+      - Per-contestant totals
+      - Daily vote breakdown
+    Computed via DB queries and aggregations.
+    """
+    db = get_db()
+    campaign = await VotingCampaign.get(campaign_id)
+    if not campaign:
+        raise HTTPException(404, "Voting campaign not found")
+
+    # If scoped owner/organizer, verify campaign ownership
+    if _is_owner(admin) and campaign.organizer_id and campaign.organizer_id != str(admin.id):
+        raise HTTPException(403, "Access denied to this campaign report")
+
+    # 1. Per-allocation stats
+    allocations = await VoteAllocation.find({"campaign_id": campaign_id}).to_list()
+    allocation_stats = []
+    grand_total_from_records = 0
+    for alloc in allocations:
+        platform = await VotingPlatform.get(alloc.platform_id)
+        votes = await VoteRecord.find({
+            "campaign_id": campaign_id,
+            "allocation_id": str(alloc.id),
+        }).count()
+        grand_total_from_records += votes
+        allocation_stats.append({
+            "allocation_id":           str(alloc.id),
+            "platform_id":             alloc.platform_id,
+            "platform_name":           platform.name if platform else "Unknown",
+            "platform_slug":           platform.slug if platform else "unknown",
+            "allocated_votes":         alloc.allocated_votes,
+            "used_votes":              alloc.used_votes,
+            "remaining_votes":         alloc.remaining_votes,
+            "status":                  alloc.status,
+            "vote_count_from_records": votes,
+        })
+
+    # 2. Per-contestant stats
+    contestants = await Contestant.find({"campaign_id": campaign_id}).sort("-total_votes").to_list()
+    contestant_stats = [
+        {
+            "contestant_id":     str(c.id),
+            "name":              c.name,
+            "contestant_number": c.contestant_number,
+            "total_votes":       c.total_votes,
+        }
+        for c in contestants
+    ]
+
+    # 3. Daily breakdown using MongoDB aggregation
+    daily_pipeline = [
+        {"$match": {"campaign_id": campaign_id}},
+        {"$group": {"_id": "$vote_date", "votes": {"$sum": 1}}},
+        {"$sort": {"_id": 1}},
+        {"$project": {"date": "$_id", "votes": 1, "_id": 0}},
+    ]
+    daily_breakdown = await db["vote_records"].aggregate(daily_pipeline).to_list(None)
+
+    total_votes_sum = sum(c.total_votes for c in contestants)
+
+    return {
+        "campaign_id":    campaign_id,
+        "campaign_title": campaign.title,
+        "event_id":       campaign.event_id,
+        "total_votes":    total_votes_sum,
+        "total_vote_records": grand_total_from_records,
+        "allocations":    allocation_stats,
+        "contestants":    contestant_stats,
+        "daily_breakdown": daily_breakdown,
+    }
+
+
+@router.get("/voting-campaigns/{campaign_id}/votes", summary="List vote records for a campaign (Admin/Organizer)")
+async def admin_list_votes(
+    campaign_id: str,
+    event_id:      Optional[str] = None,
+    platform_id:   Optional[str] = None,
+    allocation_id: Optional[str] = None,
+    contestant_id: Optional[str] = None,
+    user_id:       Optional[str] = None,
+    vote_date:     Optional[str] = None,
+    page:  int = Query(1, ge=1),
+    limit: int = Query(50, le=500),
+    admin=Depends(get_admin_or_owner_user),
+):
+    """Query vote records with flexible filters. Fully indexed."""
+    query: dict = {"campaign_id": campaign_id}
+    if event_id:      query["event_id"]      = event_id
+    if platform_id:   query["platform_id"]   = platform_id
+    if allocation_id: query["allocation_id"] = allocation_id
+    if contestant_id: query["contestant_id"] = contestant_id
+    if user_id:       query["user_id"]       = user_id
+    if vote_date:     query["vote_date"]     = vote_date
+
+    votes = (
+        await VoteRecord.find(query)
+        .sort("-created_at")
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .to_list()
+    )
+    total = await VoteRecord.find(query).count()
+    return {
+        "data":  [v.model_dump(by_alias=True) for v in votes],
+        "total": total,
+        "page":  page,
+    }
+
+
+@router.get("/voting-campaigns/{campaign_id}/audit-logs", summary="Vote audit log for campaign (Admin/Organizer)")
+async def admin_vote_audit_logs(
+    campaign_id: str,
+    action:   Optional[str] = None,
+    user_id:  Optional[str] = None,
+    result:   Optional[str] = None,
+    page:  int = Query(1, ge=1),
+    limit: int = Query(50, le=500),
+    admin=Depends(get_admin_or_owner_user),
+):
+    """Inspect the immutable vote audit trail for a specific campaign."""
+    query: dict = {"campaign_id": campaign_id}
+    if action:  query["action"]  = action
+    if user_id: query["user_id"] = user_id
+    if result:  query["result"]  = result
+
+    logs = (
+        await VoteAuditLog.find(query)
+        .sort("-created_at")
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .to_list()
+    )
+    total = await VoteAuditLog.find(query).count()
+    return {
+        "data":  [l.model_dump(by_alias=True) for l in logs],
+        "total": total,
+        "page":  page,
+    }
+
+
+@router.get("/voting/reports/aggregated", summary="Organizer cross-campaign vote aggregation")
+async def admin_aggregated_vote_report(
+    group_by: str = Query("platform", pattern="^(platform|contestant|event|date|campaign)$"),
+    campaign_id: Optional[str] = None,
+    event_id: Optional[str] = None,
+    admin=Depends(get_admin_or_owner_user),
+):
+    """
+    Organizer aggregation endpoint supporting:
+      votes by platform, contestant, event, date, or campaign.
+    Executed completely via MongoDB aggregation.
+    """
+    db = get_db()
+    match_stage: dict = {}
+    if campaign_id:
+        match_stage["campaign_id"] = campaign_id
+    if event_id:
+        match_stage["event_id"] = event_id
+
+    group_field_map = {
+        "platform":   "$platform_id",
+        "contestant": "$contestant_id",
+        "event":      "$event_id",
+        "date":       "$vote_date",
+        "campaign":   "$campaign_id",
+    }
+    field = group_field_map.get(group_by, "$platform_id")
+
+    pipeline = [
+        {"$match": match_stage} if match_stage else {"$match": {}},
+        {
+            "$group": {
+                "_id":   field,
+                "votes": {"$sum": 1},
+            }
+        },
+        {"$sort": {"votes": -1}},
+    ]
+
+    results = await db["vote_records"].aggregate(pipeline).to_list(None)
+    return {"group_by": group_by, "data": [{"key": r["_id"], "votes": r["votes"]} for r in results]}
+
+
+@router.post("/voting-campaigns/{campaign_id}/reconcile", summary="Reconcile and fix vote counters from VoteRecords")
+async def admin_reconcile_campaign(
+    campaign_id: str,
+    request: Request,
+    admin=Depends(get_admin_or_owner_user),
+):
+    """
+    Automated Counter Reconciliation Engine:
+    Recalculates Contestant total_votes and VoteAllocation used_votes / remaining_votes
+    directly from immutable VoteRecord counts, repairing any counter drift.
+    """
+    _require_super_admin(admin)
+    campaign = await VotingCampaign.get(campaign_id)
+    if not campaign:
+        raise HTTPException(404, "Voting campaign not found")
+
+    contestant_corrections = []
+    contestants = await Contestant.find({"campaign_id": campaign_id}).to_list()
+    for c in contestants:
+        actual_votes = await VoteRecord.find({"contestant_id": str(c.id)}).count()
+        if c.total_votes != actual_votes:
+            old = c.total_votes
+            c.total_votes = actual_votes
+            c.updated_at = datetime.now(timezone.utc)
+            await c.save()
+            contestant_corrections.append({
+                "contestant_id": str(c.id),
+                "name": c.name,
+                "old_votes": old,
+                "new_votes": actual_votes,
+            })
+
+    allocation_corrections = []
+    allocations = await VoteAllocation.find({"campaign_id": campaign_id}).to_list()
+    for alloc in allocations:
+        actual_used = await VoteRecord.find({"allocation_id": str(alloc.id)}).count()
+        expected_remaining = max(0, alloc.allocated_votes - actual_used)
+        if alloc.used_votes != actual_used or alloc.remaining_votes != expected_remaining:
+            old_used = alloc.used_votes
+            old_rem = alloc.remaining_votes
+            alloc.used_votes = actual_used
+            alloc.remaining_votes = expected_remaining
+            alloc.updated_at = datetime.now(timezone.utc)
+            await alloc.save()
+            allocation_corrections.append({
+                "allocation_id": str(alloc.id),
+                "platform_id": alloc.platform_id,
+                "old_used": old_used,
+                "new_used": actual_used,
+                "old_remaining": old_rem,
+                "new_remaining": expected_remaining,
+            })
+
+    total_records = await VoteRecord.find({"campaign_id": campaign_id}).count()
+    await log_action(str(admin.id), "reconcile_voting_counters", "voting_campaign", campaign_id, request)
+
+    return {
+        "campaign_id": campaign_id,
+        "total_vote_records": total_records,
+        "contestant_corrections": contestant_corrections,
+        "allocation_corrections": allocation_corrections,
+        "status": "reconciled",
+        "message": f"Successfully verified {total_records} vote records across {len(contestants)} contestants and {len(allocations)} allocations.",
+    }

@@ -153,7 +153,73 @@ export interface Ticket {
   status: TicketStatus;
   attendee_name: string;
   attendee_email: string;
+  platform_id?: string;
+  allocation_id?: string;
   created_at: string;
+}
+
+export interface Platform {
+  id?: string;
+  _id?: string;
+  name: string;
+  slug: string;
+  description?: string;
+  contact_email?: string;
+  commission_rate: number;
+  api_key?: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TicketAllocation {
+  id?: string;
+  _id?: string;
+  event_id: string;
+  category_name: string;
+  platform_id: string;
+  platform_name?: string;
+  platform_slug?: string;
+  commission_rate?: number;
+  allocated_quantity: number;
+  sold_quantity: number;
+  remaining_quantity: number;
+  status: 'active' | 'paused' | 'depleted';
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PlatformSaleBreakdown {
+  platform_id: string;
+  platform_name: string;
+  platform_slug: string;
+  commission_rate: number;
+  allocated_quantity: number;
+  sold_quantity: number;
+  remaining_quantity: number;
+  gross_revenue: number;
+  commission_amount: number;
+  organizer_payout: number;
+}
+
+export interface MultiPlatformSalesReport {
+  event_id: string;
+  event_title: string;
+  event_slug: string;
+  total_capacity: number;
+  total_sold: number;
+  total_remaining: number;
+  total_gross_revenue: number;
+  total_platform_commission: number;
+  net_organizer_payout: number;
+  categories: {
+    category_name: string;
+    unit_price: number;
+    total_capacity: number;
+    sold_quantity: number;
+    remaining_quantity: number;
+  }[];
+  platforms: PlatformSaleBreakdown[];
 }
 
 // ── Products ──────────────────────────────────────────────────────────────────

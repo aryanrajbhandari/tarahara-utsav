@@ -12,6 +12,7 @@ from app.models.payment import Payment
 from app.models.voting import VotingCampaign, Contestant, VoteRecord
 from app.models.core import AuditLog, AppConfig
 from app.utils.sku import generate_unique_sku
+from app.utils.migrate_voting import run_voting_migration
 
 # Force UTF-8 output on Windows
 if sys.stdout.encoding != 'utf-8':
@@ -176,8 +177,13 @@ async def run_migration():
             changes["events_updated"] += 1
     print(f"  Event migration complete: {changes['events_updated']} records updated.")
 
-    # 7. Index Sync & Collection Stats
-    print("\n--- 7. Database Summary & Stats ---")
+    # 7. Voting System Migration & Backfill
+    print("\n--- 7. Checking Voting System & Legacy Vote Records ---")
+    import app.database.connection as conn
+    await run_voting_migration(client=conn.client)
+
+    # 8. Index Sync & Collection Stats
+    print("\n--- 8. Database Summary & Stats ---")
     collections = await db.list_collection_names()
     for col_name in collections:
         count = await db[col_name].count_documents({})

@@ -11,6 +11,14 @@ import secrets
 from app.models.event import Ticket, Event, TicketStatus
 from app.models.user import UserRole
 from app.models.payment import Payment, PaymentStatus
+from app.models.ticket_allocation import (
+    Platform,
+    TicketAllocation,
+    AllocationStatus,
+    ORGANIZER_PLATFORM_SLUG,
+    hash_api_key,
+)
+from beanie import PydanticObjectId
 from app.auth.dependencies import get_current_user, get_admin_user, get_admin_or_owner_user
 from app.utils.helpers import log_action, send_ticket_confirmation
 from app.config.settings import settings
@@ -23,7 +31,7 @@ PENDING_TICKET_TTL_MINUTES = 30
 # ── Stale Ticket Cleanup ──────────────────────────────────────────────────────
 
 async def expire_stale_pending_tickets() -> int:
-    """Cancel pending (unpaid) tickets older than TTL and restore event capacity."""
+    """Cancel pending (unpaid) tickets older than TTL and restore event and allocation capacity."""
     cutoff = datetime.now(timezone.utc) - timedelta(minutes=PENDING_TICKET_TTL_MINUTES)
     stale = await Ticket.find(
         Ticket.status == TicketStatus.pending_payment,
@@ -38,6 +46,14 @@ async def expire_stale_pending_tickets() -> int:
                 {"_id": event.id, "ticket_categories.name": t.category_name},
                 {"$inc": {"ticket_categories.$.available_quantity": t.quantity}},
             )
+        if t.allocation_id:
+            try:
+                await TicketAllocation.get_motor_collection().find_one_and_update(
+                    {"_id": PydanticObjectId(t.allocation_id)},
+                    {"$inc": {"remaining_quantity": t.quantity, "sold_quantity": -t.quantity}},
+                )
+            except Exception:
+                pass
     return len(stale)
 
 
@@ -51,6 +67,8 @@ class TicketPurchase(BaseModel):
     quantity: int = Field(..., ge=1, le=20, description="Ticket quantity must be between 1 and 20")
     attendee_name: str = Field(..., min_length=1, max_length=100, description="Attendee full name")
     attendee_email: EmailStr
+    platform_id: Optional[str] = None
+    allocation_id: Optional[str] = None
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
@@ -95,9 +113,127 @@ async def purchase_ticket(body: TicketPurchase, request: Request, user=Depends(g
     if category.get("available_quantity", 0) < body.quantity:
         raise HTTPException(400, "Not enough tickets available")
 
+    # ── Platform & Allocation Resolution (Requirement #1, #2, #8) ────────────
+    platform: Optional[Platform] = None
+    allocation: Optional[TicketAllocation] = None
+
+    # 1. Check Platform API Key in headers (external platform integration)
+    api_key = request.headers.get("X-API-Key") or request.headers.get("X-Platform-Key")
+    if api_key:
+        platform = await Platform.find_one(
+            Platform.api_key_hash == hash_api_key(api_key),
+            Platform.is_active == True,
+        )
+        if not platform:
+            raise HTTPException(status_code=401, detail="Invalid or deactivated Platform API Key")
+    elif body.platform_id:
+        if body.platform_id == ORGANIZER_PLATFORM_SLUG:
+            platform = await Platform.find_one(Platform.slug == ORGANIZER_PLATFORM_SLUG)
+        else:
+            try:
+                platform = await Platform.get(body.platform_id)
+            except Exception:
+                platform = None
+        if not platform or not platform.is_active:
+            raise HTTPException(status_code=404, detail="Specified selling platform not found or inactive")
+
+    # 2. Resolve Allocation & Enforce Isolation
+    if platform:
+        # Platform isolation check: Platform can only sell from its own allocation
+        alloc_query = {
+            "event_id": body.event_id,
+            "category_name": body.category_name,
+            "platform_id": str(platform.id),
+        }
+        allocation = await TicketAllocation.find_one(alloc_query)
+        if body.allocation_id:
+            if not allocation or str(allocation.id) != body.allocation_id:
+                raise HTTPException(
+                    status_code=403,
+                    detail="Requested allocation does not belong to the authorized platform",
+                )
+        if not allocation:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Platform '{platform.name}' has no active ticket allocation for category '{body.category_name}'",
+            )
+        if allocation.status != AllocationStatus.active:
+            raise HTTPException(status_code=400, detail="This ticket allocation is currently paused or inactive")
+        if allocation.remaining_quantity < body.quantity:
+            raise HTTPException(status_code=400, detail="Platform allocation capacity exceeded; no tickets remaining in this quota")
+    elif body.allocation_id:
+        # Allocation ID provided directly
+        allocation = await TicketAllocation.get(body.allocation_id)
+        if not allocation:
+            raise HTTPException(status_code=404, detail="Ticket allocation not found")
+        if allocation.event_id != body.event_id or allocation.category_name != body.category_name:
+            raise HTTPException(status_code=400, detail="Allocation does not match requested event or category")
+        if allocation.status != AllocationStatus.active:
+            raise HTTPException(status_code=400, detail="This ticket allocation is currently paused or inactive")
+        if allocation.remaining_quantity < body.quantity:
+            raise HTTPException(status_code=400, detail="Platform allocation capacity exceeded; no tickets remaining in this quota")
+        platform = await Platform.get(allocation.platform_id)
+    else:
+        # Direct purchase on organizer platform: check if an organizer allocation exists
+        organizer_platform = await Platform.find_one(Platform.slug == ORGANIZER_PLATFORM_SLUG)
+        if organizer_platform:
+            allocation = await TicketAllocation.find_one(
+                TicketAllocation.event_id == body.event_id,
+                TicketAllocation.category_name == body.category_name,
+                TicketAllocation.platform_id == str(organizer_platform.id),
+                TicketAllocation.status == AllocationStatus.active,
+            )
+            if allocation:
+                platform = organizer_platform
+                if allocation.remaining_quantity < body.quantity:
+                    raise HTTPException(status_code=400, detail="Organizer allocation capacity exceeded")
+
     unit_price    = max(0.0, float(category.get("price", 0.0)))
     total_price   = round(unit_price * body.quantity, 2)
     ticket_number = f"SN-{secrets.token_hex(6).upper()}"
+
+    # Calculate financial reconciliation figures (Requirement #5)
+    comm_rate = platform.commission_rate if platform else 0.0
+    commission_amount = round(total_price * comm_rate, 2)
+    organizer_payout = round(total_price - commission_amount, 2)
+
+    # ── Atomic Capacity Updates (Requirement #6) ─────────────────────────────
+    # 1. If allocation exists, atomically decrement allocation remaining quota
+    if allocation:
+        alloc_res = await TicketAllocation.get_motor_collection().find_one_and_update(
+            {
+                "_id": PydanticObjectId(allocation.id),
+                "status": AllocationStatus.active.value,
+                "remaining_quantity": {"$gte": body.quantity},
+            },
+            {
+                "$inc": {
+                    "remaining_quantity": -body.quantity,
+                    "sold_quantity": body.quantity,
+                }
+            },
+            return_document=True,
+        )
+        if not alloc_res:
+            raise HTTPException(status_code=400, detail="Platform allocation sold out while processing your request")
+
+    # 2. Atomically decrement global event category quantity
+    event_res = await Event.get_motor_collection().find_one_and_update(
+        {
+            "_id": event.id,
+            "ticket_categories.name": body.category_name,
+            "ticket_categories.available_quantity": {"$gte": body.quantity},
+        },
+        {"$inc": {"ticket_categories.$.available_quantity": -body.quantity}},
+    )
+    if not event_res:
+        # Rollback allocation decrement if global decrement failed
+        if allocation:
+            await TicketAllocation.get_motor_collection().update_one(
+                {"_id": PydanticObjectId(allocation.id)},
+                {"$inc": {"remaining_quantity": body.quantity, "sold_quantity": -body.quantity}},
+            )
+        raise HTTPException(400, "Event tickets sold out while processing your request")
 
     # QR encodes direct mobile check-in URL for universal phone camera scanning
     qr_code = _make_qr(
@@ -106,6 +242,9 @@ async def purchase_ticket(body: TicketPurchase, request: Request, user=Depends(g
 
     is_free = total_price <= 0
     ticket_status = TicketStatus.active if is_free else TicketStatus.pending_payment
+
+    platform_ref = str(platform.id) if platform else None
+    allocation_ref = str(allocation.id) if allocation else None
 
     ticket = Ticket(
         event_id       = body.event_id,
@@ -119,37 +258,26 @@ async def purchase_ticket(body: TicketPurchase, request: Request, user=Depends(g
         status         = ticket_status,
         attendee_name  = clean_name,
         attendee_email = body.attendee_email,
+        platform_id    = platform_ref,
+        allocation_id  = allocation_ref,
     )
     await ticket.insert()
 
-    # Record a payment entry (invoice) so the ticket can be settled
-    # against a gateway (ConnectIPS/Khalti/eSewa) before it is considered paid.
+    # Record a payment entry with platform & commission reconciliation
     payment = Payment(
-        user_id        = str(user.id),
-        amount         = total_price,
-        currency       = "NPR",
-        status         = PaymentStatus.completed if is_free else PaymentStatus.pending,
-        reference_id   = str(ticket.id),
-        reference_type = "ticket",
+        user_id           = str(user.id),
+        amount            = total_price,
+        currency          = "NPR",
+        status            = PaymentStatus.completed if is_free else PaymentStatus.pending,
+        reference_id      = str(ticket.id),
+        reference_type    = "ticket",
+        platform_id       = platform_ref,
+        commission_amount = commission_amount,
+        organizer_payout  = organizer_payout,
     )
     await payment.insert()
     ticket.payment_id = str(payment.id)
     await ticket.save()
-
-    # Decrement available quantity atomically
-    result = await Event.get_motor_collection().find_one_and_update(
-        {
-            "_id": event.id,
-            "ticket_categories.name": body.category_name,
-            "ticket_categories.available_quantity": {"$gte": body.quantity},
-        },
-        {"$inc": {"ticket_categories.$.available_quantity": -body.quantity}},
-    )
-    if not result:
-        # Rollback: delete the ticket and payment we just created
-        await ticket.delete()
-        await payment.delete()
-        raise HTTPException(400, "Tickets sold out while processing your request")
 
     await log_action(str(user.id), "purchase_ticket", "ticket", str(ticket.id), request)
     
@@ -162,6 +290,10 @@ async def purchase_ticket(body: TicketPurchase, request: Request, user=Depends(g
         "event_title": event.title,
         "event_date":  str(event.start_datetime),
         "venue":       event.venue,
+        "platform_id": platform_ref,
+        "allocation_id": allocation_ref,
+        "commission_amount": commission_amount,
+        "organizer_payout": organizer_payout,
     }
 
 
@@ -232,6 +364,14 @@ async def cancel_ticket(ticket_id: str, request: Request, user=Depends(get_curre
             {"_id": event.id, "ticket_categories.name": ticket.category_name},
             {"$inc": {"ticket_categories.$.available_quantity": ticket.quantity}},
         )
+    if ticket.allocation_id:
+        try:
+            await TicketAllocation.get_motor_collection().find_one_and_update(
+                {"_id": PydanticObjectId(ticket.allocation_id)},
+                {"$inc": {"remaining_quantity": ticket.quantity, "sold_quantity": -ticket.quantity}},
+            )
+        except Exception:
+            pass
 
     await log_action(str(user.id), "cancel_ticket", "ticket", ticket_id, request)
     return {"message": "Ticket cancelled", "ticket_id": ticket_id}
@@ -245,6 +385,15 @@ async def get_ticket_checkin_info(ticket_number: str):
         raise HTTPException(status_code=404, detail="Invalid ticket: Not found in database")
     
     event = await Event.get(ticket.event_id)
+    platform = None
+    if ticket.platform_id and ticket.platform_id != ORGANIZER_PLATFORM_SLUG:
+        try:
+            platform = await Platform.get(ticket.platform_id)
+        except Exception:
+            platform = None
+
+    platform_name = platform.name if platform else ("Organizer Direct" if ticket.platform_id == ORGANIZER_PLATFORM_SLUG else "Standard")
+
     return {
         "ticket_number": ticket.ticket_number,
         "attendee_name": ticket.attendee_name,
@@ -254,9 +403,13 @@ async def get_ticket_checkin_info(ticket_number: str):
         "total_price": ticket.total_price,
         "status": ticket.status,
         "used_at": str(ticket.used_at) if ticket.used_at else None,
+        "event_id": ticket.event_id,
         "event_title": event.title if event else "Special Event",
         "venue": event.venue if event else "Main Venue",
         "event_date": str(event.start_datetime) if event else None,
+        "platform_id": ticket.platform_id,
+        "platform_name": platform_name,
+        "allocation_id": ticket.allocation_id,
     }
 
 
@@ -278,6 +431,14 @@ async def admit_ticket(ticket_number: str, request: Request, admin=Depends(get_a
     await log_action(str(admin.id), "admit_ticket", "ticket", str(ticket.id), request)
 
     event = await Event.get(ticket.event_id)
+    platform = None
+    if ticket.platform_id and ticket.platform_id != ORGANIZER_PLATFORM_SLUG:
+        try:
+            platform = await Platform.get(ticket.platform_id)
+        except Exception:
+            platform = None
+    platform_name = platform.name if platform else ("Organizer Direct" if ticket.platform_id == ORGANIZER_PLATFORM_SLUG else "Standard")
+
     return {
         "success": True,
         "message": f"Successfully admitted {ticket.attendee_name}",
@@ -287,6 +448,7 @@ async def admit_ticket(ticket_number: str, request: Request, admin=Depends(get_a
         "quantity": ticket.quantity,
         "admitted_at": str(ticket.used_at),
         "event_title": event.title if event else "Special Event",
+        "platform_name": platform_name,
     }
 
 
@@ -314,6 +476,14 @@ async def validate_ticket(ticket_number: str, request: Request, admin=Depends(ge
     await log_action(str(admin.id), "validate_ticket", "ticket", str(ticket.id), request)
 
     event = await Event.get(ticket.event_id)
+    platform = None
+    if ticket.platform_id and ticket.platform_id != ORGANIZER_PLATFORM_SLUG:
+        try:
+            platform = await Platform.get(ticket.platform_id)
+        except Exception:
+            platform = None
+    platform_name = platform.name if platform else ("Organizer Direct" if ticket.platform_id == ORGANIZER_PLATFORM_SLUG else "Standard")
+
     return {
         "valid":         True,
         "ticket_number": ticket_number,
@@ -323,6 +493,7 @@ async def validate_ticket(ticket_number: str, request: Request, admin=Depends(ge
         "quantity":      ticket.quantity,
         "event":         event.title if event else None,
         "validated_at":  str(ticket.used_at),
+        "platform_name": platform_name,
     }
 
 

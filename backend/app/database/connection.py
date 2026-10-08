@@ -10,9 +10,10 @@ from app.models.event import Event, Ticket
 from app.models.ecommerce import Product, Order, Coupon
 from app.models.review import Review
 from app.models.payment import Payment
-from app.models.voting import VotingCampaign, Contestant, VoteRecord
+from app.models.voting import VotingCampaign, Contestant, VoteRecord, VotingPlatform, VoteAllocation, VoteAuditLog
 from app.models.core import AuditLog, AppConfig
 from app.models.advertising import AdCampaign
+from app.models.ticket_allocation import Platform, TicketAllocation
 
 logger = logging.getLogger(__name__)
 
@@ -34,11 +35,12 @@ async def connect_db():
     }
 
     # Use certifi CA certificates for MongoDB Atlas SSL/TLS on shared hosting
-    try:
-        import certifi
-        client_kwargs["tlsCAFile"] = certifi.where()
-    except ImportError:
-        pass
+    if "mongodb+srv" in settings.MONGODB_URL or "tls=true" in settings.MONGODB_URL.lower() or "ssl=true" in settings.MONGODB_URL.lower():
+        try:
+            import certifi
+            client_kwargs["tlsCAFile"] = certifi.where()
+        except ImportError:
+            pass
 
     temp_client = AsyncIOMotorClient(settings.MONGODB_URL, **client_kwargs)
     try:
@@ -49,6 +51,8 @@ async def connect_db():
                 User, PartyPalace, BanquetHall, Booking,
                 Event, Ticket, Product, Order, Coupon,
                 Review, Payment, VotingCampaign, Contestant, VoteRecord,
+                VotingPlatform, VoteAllocation, VoteAuditLog,
+                Platform, TicketAllocation,
                 AuditLog, AppConfig, AdCampaign,
             ],
         )
