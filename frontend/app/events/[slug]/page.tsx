@@ -63,6 +63,7 @@ export default function EventDetailPage() {
   const [qty, setQty] = useState(1);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [buying, setBuying] = useState(false);
   const [ticket, setTicket] = useState<any>(null);
 
@@ -80,12 +81,10 @@ export default function EventDetailPage() {
   }, [slug]);
 
   async function handleBuy() {
-    if (!isAuthenticated) {
-      router.push('/login');
-      return;
-    }
     if (!selCat) return toast.error('Please select an admission category');
-    if (!name.trim() || !email.trim()) return toast.error('Please provide attendee name and email address');
+    if (!name.trim() || !email.trim() || !phone.trim()) {
+      return toast.error('Please provide attendee full name, email address, and mobile number');
+    }
 
     const eventId = event?.id || (event as any)?._id;
     if (!eventId) return toast.error('Event details not loaded. Please refresh.');
@@ -98,6 +97,7 @@ export default function EventDetailPage() {
         quantity: qty,
         attendee_name: name.trim(),
         attendee_email: email.trim(),
+        attendee_phone: phone.trim(),
       });
       const ticketData = r.data;
       const ticketId = ticketData.id || ticketData._id;
@@ -107,7 +107,8 @@ export default function EventDetailPage() {
         router.push(`/checkout?booking_id=${ticketId}&amount=${ticketData.total_price}&type=ticket`);
       } else {
         setTicket(ticketData);
-        toast.success('Digital pass issued! QR code ready below.');
+        toast.success('Digital pass issued! Loading your pass…');
+        router.push(`/tickets/pass/${ticketData.ticket_number || ticketId}`);
       }
     } catch (e: any) {
       const detail = e?.response?.data?.detail;
@@ -342,6 +343,20 @@ export default function EventDetailPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="For digital pass delivery"
+                  className="w-full border border-[#E6E1D8] rounded-[2px] px-3.5 py-2.5 text-xs text-[#181716] outline-none focus:border-[#C5A059] bg-[#FAF8F5]/50"
+                />
+              </div>
+
+              <div>
+                <label className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#726D64] block mb-1.5">
+                  Mobile / Phone Number
+                </label>
+                <input
+                  type="tel"
+                  required
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="98XXXXXXXX (for SMS & gate verification)"
                   className="w-full border border-[#E6E1D8] rounded-[2px] px-3.5 py-2.5 text-xs text-[#181716] outline-none focus:border-[#C5A059] bg-[#FAF8F5]/50"
                 />
               </div>

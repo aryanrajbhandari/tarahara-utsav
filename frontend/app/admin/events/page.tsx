@@ -48,10 +48,14 @@ interface Attendee {
   ticket_number: string;
   attendee_name: string;
   attendee_email: string;
+  attendee_phone?: string;
   category_name: string;
   quantity: number;
   total_price: number;
   status: string;
+  user_id?: string;
+  used_at?: string;
+  created_at?: string;
 }
 
 const EVENT_CATEGORIES = ['Music', 'Art', 'Food', 'Wellness', 'Sports', 'Conference', 'Festival', 'Workshop'];
@@ -71,6 +75,7 @@ export default function AdminEventsPage() {
   const [selectedEventTitle, setSelectedEventTitle] = useState('');
   const [attendees, setAttendees] = useState<Attendee[]>([]);
   const [loadingAttendees, setLoadingAttendees] = useState(false);
+  const [attendeeSearchQuery, setAttendeeSearchQuery] = useState('');
 
   // Form Fields
   const [title, setTitle] = useState('');
@@ -220,6 +225,7 @@ export default function AdminEventsPage() {
     if (!eventId) return;
     setSelectedEventId(eventId);
     setSelectedEventTitle(event.title);
+    setAttendeeSearchQuery('');
     setAttendeesModalOpen(true);
     setLoadingAttendees(true);
     try {
@@ -778,16 +784,81 @@ export default function AdminEventsPage() {
 
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-white border border-stone-200 rounded-3xl w-full max-w-2xl overflow-hidden shadow-2xl relative z-10 max-h-[80vh] flex flex-col"
+              className="bg-white border border-stone-200 rounded-3xl w-full max-w-4xl overflow-hidden shadow-2xl relative z-10 max-h-[85vh] flex flex-col"
             >
               {/* Modal Header */}
-              <div className="px-6 py-5 border-b border-stone-100 flex justify-between items-center bg-stone-50/50">
+              <div className="px-6 py-5 border-b border-stone-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-stone-50/50">
                 <div>
-                  <h3 className="font-serif text-lg">Event Attendees</h3>
-                  <p className="text-stone-400 text-[10px] mt-0.5">List of verified ticket holders for: <span className="font-semibold text-stone-700">{selectedEventTitle}</span></p>
+                  <h3 className="font-serif text-lg text-stone-900">Event Attendees & Gate Door List</h3>
+                  <p className="text-stone-400 text-xs mt-0.5">
+                    Ticket holders for: <span className="font-semibold text-stone-700">{selectedEventTitle}</span>
+                  </p>
                 </div>
-                <button onClick={() => setAttendeesModalOpen(false)} className="w-8 h-8 rounded-full bg-stone-100 flex items-center justify-center text-stone-500 hover:bg-stone-200 transition-colors text-xs">✕</button>
+                <div className="flex items-center gap-2">
+                  {attendees.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const headers = ['Ticket Number', 'Attendee Name', 'Email', 'Phone', 'Tier', 'Quantity', 'Total Price', 'Status', 'Account Type', 'Used At'];
+                        const rows = attendees.map((a) => [
+                          `"${a.ticket_number || ''}"`,
+                          `"${(a.attendee_name || '').replace(/"/g, '""')}"`,
+                          `"${a.attendee_email || ''}"`,
+                          `"${a.attendee_phone || ''}"`,
+                          `"${a.category_name || ''}"`,
+                          a.quantity || 1,
+                          a.total_price || 0,
+                          `"${a.status || ''}"`,
+                          a.user_id === 'guest' || !a.user_id ? '"Guest"' : '"Registered User"',
+                          `"${a.used_at ? new Date(a.used_at).toLocaleString() : ''}"`,
+                        ]);
+                        const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
+                        const encodedUri = encodeURI(csvContent);
+                        const link = document.createElement('a');
+                        link.setAttribute('href', encodedUri);
+                        link.setAttribute('download', `attendees-${selectedEventTitle.replace(/[^a-zA-Z0-9]/g, '_')}.csv`);
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                        toast.success('Attendee list downloaded as CSV');
+                      }}
+                      className="border border-stone-200 bg-white hover:bg-stone-50 text-stone-700 font-medium text-xs px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 shadow-sm"
+                    >
+                      <span>📥</span> Export CSV
+                    </button>
+                  )}
+                  <button onClick={() => setAttendeesModalOpen(false)} className="w-8 h-8 rounded-full bg-stone-100 flex items-center justify-center text-stone-500 hover:bg-stone-200 transition-colors text-xs">✕</button>
+                </div>
               </div>
+
+              {/* Stats & Search Bar */}
+              {attendees.length > 0 && (
+                <div className="px-6 py-3.5 bg-stone-50/30 border-b border-stone-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                  <div className="flex items-center gap-4 text-xs">
+                    <span className="text-stone-500">
+                      Total Sold: <strong className="text-stone-800">{attendees.reduce((acc, a) => acc + (a.quantity || 1), 0)} tickets</strong>
+                    </span>
+                    <span className="text-stone-300">|</span>
+                    <span className="text-emerald-700">
+                      Admitted at Gate: <strong className="font-semibold">{attendees.filter((a) => a.status === 'used').length}</strong>
+                    </span>
+                    <span className="text-stone-300">|</span>
+                    <span className="text-stone-500">
+                      Revenue: <strong className="text-stone-800">Rs. {attendees.reduce((acc, a) => acc + (a.total_price || 0), 0).toLocaleString()}</strong>
+                    </span>
+                  </div>
+
+                  <div className="w-full md:w-64">
+                    <input
+                      type="text"
+                      value={attendeeSearchQuery}
+                      onChange={(e) => setAttendeeSearchQuery(e.target.value)}
+                      placeholder="Search name, phone, ticket #..."
+                      className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-400 transition"
+                    />
+                  </div>
+                </div>
+              )}
 
               {/* Modal Content */}
               <div className="flex-1 overflow-y-auto p-6">
@@ -808,29 +879,103 @@ export default function AdminEventsPage() {
                         <tr className="bg-stone-50 border-b border-stone-100 text-stone-500 font-medium text-xs">
                           <th className="p-3">Ticket No</th>
                           <th className="p-3">Attendee</th>
-                          <th className="p-3">Tier</th>
-                          <th className="p-3">Qty</th>
-                          <th className="p-3 text-right">Price Paid</th>
+                          <th className="p-3">Type</th>
+                          <th className="p-3">Tier & Qty</th>
+                          <th className="p-3">Gate Status</th>
+                          <th className="p-3 text-right">Price</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-stone-100 text-xs">
-                        {attendees.map((att) => {
-                          const ticketId = att.id ?? att._id ?? '';
-                          return (
-                            <tr key={ticketId} className="hover:bg-stone-50/50 transition-colors">
-                              <td className="p-3 font-mono font-bold text-stone-700 uppercase">{att.ticket_number}</td>
-                              <td className="p-3">
-                                <p className="font-semibold text-stone-900">{att.attendee_name}</p>
-                                <p className="text-[10px] text-stone-400">{att.attendee_email}</p>
-                              </td>
-                              <td className="p-3">
-                                <span className="bg-stone-100 px-2 py-0.5 rounded text-stone-600 font-semibold">{att.category_name}</span>
-                              </td>
-                              <td className="p-3 text-stone-700 font-semibold">{att.quantity}</td>
-                              <td className="p-3 text-right text-stone-900 font-bold">Rs. {att.total_price}</td>
-                            </tr>
-                          );
-                        })}
+                        {attendees
+                          .filter((att) => {
+                            if (!attendeeSearchQuery.trim()) return true;
+                            const q = attendeeSearchQuery.toLowerCase();
+                            return (
+                              att.attendee_name?.toLowerCase().includes(q) ||
+                              att.attendee_email?.toLowerCase().includes(q) ||
+                              att.attendee_phone?.toLowerCase().includes(q) ||
+                              att.ticket_number?.toLowerCase().includes(q) ||
+                              att.category_name?.toLowerCase().includes(q) ||
+                              att.status?.toLowerCase().includes(q)
+                            );
+                          })
+                          .map((att) => {
+                            const ticketId = att.id ?? att._id ?? att.ticket_number;
+                            const isGuest = att.user_id === 'guest' || !att.user_id;
+                            const isUsed = att.status === 'used';
+                            const isConfirmed = att.status === 'confirmed';
+                            const isPending = att.status === 'pending_payment';
+
+                            return (
+                              <tr key={ticketId} className="hover:bg-stone-50/50 transition-colors">
+                                <td className="p-3 font-mono font-bold text-stone-700">
+                                  <a
+                                    href={`/tickets/pass/${att.ticket_number}`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="text-amber-600 hover:text-amber-700 hover:underline uppercase inline-flex items-center gap-1"
+                                    title="View & Print Digital Pass"
+                                  >
+                                    {att.ticket_number}
+                                    <span className="text-[10px]">↗</span>
+                                  </a>
+                                </td>
+                                <td className="p-3">
+                                  <p className="font-semibold text-stone-900">{att.attendee_name}</p>
+                                  <p className="text-[10px] text-stone-400">{att.attendee_email}</p>
+                                  {att.attendee_phone && (
+                                    <p className="text-[10px] text-stone-500 font-mono flex items-center gap-1 mt-0.5">
+                                      <span>📞</span> {att.attendee_phone}
+                                    </p>
+                                  )}
+                                </td>
+                                <td className="p-3">
+                                  {isGuest ? (
+                                    <span className="bg-amber-50 text-amber-700 border border-amber-200/60 px-2 py-0.5 rounded text-[10px] font-semibold">
+                                      Guest
+                                    </span>
+                                  ) : (
+                                    <span className="bg-stone-100 text-stone-600 px-2 py-0.5 rounded text-[10px] font-semibold">
+                                      Member
+                                    </span>
+                                  )}
+                                </td>
+                                <td className="p-3">
+                                  <span className="font-semibold text-stone-800">{att.category_name}</span>
+                                  <span className="text-stone-500 text-[11px] block font-light">Qty: {att.quantity}</span>
+                                </td>
+                                <td className="p-3">
+                                  {isUsed ? (
+                                    <div>
+                                      <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded text-[10px] font-bold inline-flex items-center gap-1">
+                                        ✓ Admitted
+                                      </span>
+                                      {att.used_at && (
+                                        <p className="text-[10px] text-stone-400 mt-0.5 font-light">
+                                          {new Date(att.used_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                        </p>
+                                      )}
+                                    </div>
+                                  ) : isConfirmed ? (
+                                    <span className="bg-sky-50 text-sky-700 border border-sky-200 px-2 py-0.5 rounded text-[10px] font-semibold">
+                                      Ready / Valid
+                                    </span>
+                                  ) : isPending ? (
+                                    <span className="bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded text-[10px] font-semibold">
+                                      Payment Pending
+                                    </span>
+                                  ) : (
+                                    <span className="bg-stone-100 text-stone-500 px-2 py-0.5 rounded text-[10px] font-semibold uppercase">
+                                      {att.status}
+                                    </span>
+                                  )}
+                                </td>
+                                <td className="p-3 text-right text-stone-900 font-bold">
+                                  Rs. {att.total_price.toLocaleString()}
+                                </td>
+                              </tr>
+                            );
+                          })}
                       </tbody>
                     </table>
                   </div>

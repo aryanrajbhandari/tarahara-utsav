@@ -15,11 +15,9 @@ class PaymentGateway(str, Enum):
     connectips = "connectips"
     cod = "cod"
     demo = "demo"
-    esewa = "esewa"
-    khalti = "khalti"
 
 class Payment(Document):
-    user_id: str
+    user_id: Optional[str] = None
     amount: float
     currency: str = "NPR"
     gateway: Optional[PaymentGateway] = None  # set when a gateway settles the payment

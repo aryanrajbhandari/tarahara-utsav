@@ -6,6 +6,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from contextlib import asynccontextmanager
 import asyncio
 import logging
+from typing import Optional
 
 from app.database.connection import connect_db, disconnect_db
 from app.middleware.rate_limit import RateLimitMiddleware
@@ -209,3 +210,27 @@ async def health():
         )
 
     return {"status": "healthy", "database": "connected"}
+
+
+@app.api_route(f"{V1}/system/cleanup", methods=["GET", "POST"], tags=["System Maintenance"])
+async def trigger_cleanup(key: Optional[str] = None):
+    """Trigger cleanup of stale pending bookings, orders, and tickets via cron or webhook."""
+    if settings.SECRET_KEY and key != settings.SECRET_KEY:
+        return JSONResponse(status_code=403, content={"error": "Invalid or missing cron key"})
+
+    from app.routes.orders import expire_stale_pending_orders
+    from app.routes.bookings import expire_stale_pending_bookings
+    from app.routes.tickets import expire_stale_pending_tickets
+
+    orders = await expire_stale_pending_orders()
+    bookings = await expire_stale_pending_bookings()
+    tickets = await expire_stale_pending_tickets()
+
+    return {
+        "status": "success",
+        "released": {
+            "orders": orders,
+            "bookings": bookings,
+            "tickets": tickets,
+        },
+    }

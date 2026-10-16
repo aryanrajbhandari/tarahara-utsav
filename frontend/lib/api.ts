@@ -150,9 +150,15 @@ export const eventsApi = {
 export const ticketsApi = {
   purchase: (data: unknown) => api.post('/tickets', data),
   my: () => api.get('/tickets/my'),
+  get: (id: string) => api.get(`/tickets/${id}`),
+  getPass: (ticketIdentifier: string) => api.get(`/tickets/pass/${ticketIdentifier}`),
   validate: (ticketNumber: string) => api.get(`/tickets/validate/${ticketNumber}`),
   getCheckinInfo: (ticketNumber: string) => api.get(`/tickets/checkin-info/${ticketNumber}`),
   admitCheckin: (ticketNumber: string) => api.post(`/tickets/checkin-admit/${ticketNumber}`),
+  verifyGateStaff: (data: { staff_id: string; access_code: string }) =>
+    api.post('/tickets/staff/verify-credentials', data),
+  autoAdmit: (data: { ticket_number: string; staff_id: string; access_code: string }) =>
+    api.post('/tickets/auto-admit', data),
 };
 
 export const platformsApi = {
@@ -232,8 +238,10 @@ export const usersApi = {
 export const votingApi = {
   list: (params?: Record<string, unknown>) => api.get('/voting', { params }),
   get: (slug: string) => api.get(`/voting/${slug}`),
-  castVote: (contestantId: string, allocationId?: string) =>
-    api.post(`/voting/${contestantId}/vote`, allocationId ? { allocation_id: allocationId } : {}),
+  castVote: (contestantId: string, data?: { quantity?: number; allocation_id?: string } | string) => {
+    const payload = typeof data === 'string' ? { allocation_id: data } : (data ?? {});
+    return api.post(`/voting/${contestantId}/vote`, payload);
+  },
 };
 
 export const banquetHallsApi = {
@@ -356,6 +364,12 @@ export const adminApi = {
       timeout: 60_000,
     });
   },
+  // Gate Staff Management
+  listGateStaff: () => api.get('/tickets/staff/all'),
+  createGateStaff: (data: { name: string; access_code?: string; event_id?: string; staff_id?: string }) =>
+    api.post('/tickets/staff', data),
+  toggleGateStaff: (staffId: string) => api.patch(`/tickets/staff/${staffId}/toggle`),
+  deleteGateStaff: (staffId: string) => api.delete(`/tickets/staff/${staffId}`),
 };
 
 export const adsApi = {

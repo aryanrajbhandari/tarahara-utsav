@@ -20,6 +20,8 @@ const MENU = [
       { label: 'Party Palaces', href: '/admin/party-palaces', icon: '🏛️' },
       { label: 'Banquet Halls', href: '/admin/banquet-halls', icon: '🎪' },
       { label: 'Events',        href: '/admin/events',        icon: '🎟' },
+      { label: 'Gate Staff IDs', href: '/admin/staff',        icon: '📱' },
+      { label: 'Live Gate Scanner', href: '/scan',            icon: '📷' },
       { label: 'Ticket Allocations & Quotas', href: '/admin/platforms', icon: '🎟️' },
       { label: 'Voting',        href: '/admin/voting',        icon: '🏆' },
       { label: 'Products',      href: '/admin/products',      icon: '📦' },

@@ -2,13 +2,16 @@
 
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
+import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { ticketsApi } from '@/lib/api';
+import { useAuthStore } from '@/lib/stores';
 
 interface CheckinData {
   ticket_number: string;
   attendee_name: string;
   attendee_email: string;
+  attendee_phone?: string;
   category_name: string;
   quantity: number;
   total_price: number;
@@ -21,6 +24,8 @@ interface CheckinData {
 
 export default function TicketCheckinPage() {
   const { ticketNumber } = useParams<{ ticketNumber: string }>();
+  const { user, isAuthenticated } = useAuthStore();
+  const isStaff = isAuthenticated && (user?.role === 'admin' || user?.role === 'palace_owner' || user?.role === 'hotel_owner');
 
   const [ticket, setTicket] = useState<CheckinData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -170,14 +175,39 @@ export default function TicketCheckinPage() {
               )}
 
               {ticket.status === 'active' && (
-                <button
-                  onClick={handleAdmit}
-                  disabled={admitting}
-                  className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-4 rounded-2xl shadow-lg hover:shadow-xl transition-all text-base disabled:opacity-50"
-                >
-                  {admitting ? 'Checking in…' : '✓ Admit Attendee Now'}
-                </button>
+                isStaff ? (
+                  <button
+                    onClick={handleAdmit}
+                    disabled={admitting}
+                    className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-4 rounded-2xl shadow-lg hover:shadow-xl transition-all text-base disabled:opacity-50 cursor-pointer"
+                  >
+                    {admitting ? 'Checking in…' : '✓ Admit Attendee Now'}
+                  </button>
+                ) : (
+                  <div className="bg-stone-50 border border-stone-200 rounded-2xl p-5 text-center space-y-3">
+                    <span className="text-2xl block">🔒</span>
+                    <h3 className="text-sm font-bold text-stone-800">Staff Authentication Required</h3>
+                    <p className="text-xs text-stone-500 max-w-xs mx-auto leading-relaxed">
+                      Only authorized event ushers and organizers can admit attendees into the venue.
+                    </p>
+                    <Link
+                      href={`/login?redirect=/tickets/checkin/${ticketNumber}`}
+                      className="inline-block bg-stone-900 text-amber-400 font-semibold px-5 py-2.5 rounded-xl text-xs hover:bg-black transition-all shadow-sm"
+                    >
+                      Staff Log In to Admit →
+                    </Link>
+                  </div>
+                )
               )}
+
+              <div className="text-center pt-2">
+                <Link
+                  href={`/tickets/pass/${ticket.ticket_number}`}
+                  className="text-xs text-stone-500 hover:text-stone-800 underline transition-colors"
+                >
+                  View Public Digital Pass & Receipt →
+                </Link>
+              </div>
 
               {ticket.status === 'used' && ticket.used_at && (
                 <p className="text-center text-xs text-stone-400">

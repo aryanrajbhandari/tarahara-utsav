@@ -49,7 +49,7 @@ class TicketStatus(str, Enum):
 
 class Ticket(Document):
     event_id: str
-    user_id: str
+    user_id: Optional[str] = None
     category_name: str
     quantity: int
     unit_price: float
@@ -63,6 +63,7 @@ class Ticket(Document):
     order_id: Optional[str] = None
     attendee_name: str
     attendee_email: EmailStr
+    attendee_phone: Optional[str] = None
     used_at: Optional[datetime] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
@@ -75,4 +76,24 @@ class Ticket(Document):
             pymongo.IndexModel([("platform_id", pymongo.ASCENDING)]),
             pymongo.IndexModel([("allocation_id", pymongo.ASCENDING)]),
             pymongo.IndexModel([("order_id", pymongo.ASCENDING)]),
+        ]
+
+
+class GateStaff(Document):
+    staff_id: str               # e.g. "STAFF-9021" (unique uppercase identifier)
+    name: str                   # e.g. "Gate 1 Usher"
+    access_code: str            # e.g. "4821" (PIN to unlock scanner)
+    event_id: Optional[str] = None  # None = all events, or restricted to a specific event
+    is_active: bool = True
+    created_by: Optional[str] = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    last_scanned_at: Optional[datetime] = None
+    total_scanned: int = 0
+
+    class Settings:
+        name = "gate_staff"
+        indexes = [
+            pymongo.IndexModel([("staff_id", pymongo.ASCENDING)], unique=True),
+            pymongo.IndexModel([("is_active", pymongo.ASCENDING)]),
+            pymongo.IndexModel([("event_id", pymongo.ASCENDING)]),
         ]

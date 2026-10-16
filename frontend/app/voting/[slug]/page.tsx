@@ -5,7 +5,7 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { votingApi } from '@/lib/api';
 import { useAuthStore } from '@/lib/stores';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import VotingSponsorBanner from '@/components/ads/VotingSponsorBanner';
 
@@ -31,7 +31,12 @@ export default function CampaignDetailPage() {
   const [allocations, setAllocations] = useState<VoteAllocation[]>([]);
   const [selectedAllocationId, setSelectedAllocationId] = useState<string>('');
   const [loading, setLoading] = useState(true);
-  const [votingId, setVotingId] = useState<string | null>(null);
+
+  // Paid Voting Modal State
+  const [voteModalOpen, setVoteModalOpen] = useState(false);
+  const [selectedContestant, setSelectedContestant] = useState<any | null>(null);
+  const [voteQuantity, setVoteQuantity] = useState<number>(1);
+  const [submittingVote, setSubmittingVote] = useState(false);
 
   const fetchCampaign = useCallback(async () => {
     setLoading(true);
@@ -63,21 +68,37 @@ export default function CampaignDetailPage() {
     fetchCampaign();
   }, [fetchCampaign]);
 
-  const handleVote = async (contestantId: string) => {
+  const openVoteModal = (contestant: any) => {
     if (!isAuthenticated) {
       toast.info('Please sign in to cast your official vote.');
       router.push('/login');
       return;
     }
+    setSelectedContestant(contestant);
+    setVoteQuantity(1);
+    setVoteModalOpen(true);
+  };
+
+  const handleConfirmVote = async () => {
+    if (!selectedContestant) return;
+    const contestantId = selectedContestant.id || selectedContestant._id;
+    setSubmittingVote(true);
 
     try {
-      setVotingId(contestantId);
-      const { data } = await votingApi.castVote(
-        contestantId,
-        selectedAllocationId || undefined
-      );
+      const { data } = await votingApi.castVote(contestantId, {
+        quantity: voteQuantity,
+        allocation_id: selectedAllocationId || undefined,
+      });
 
-      // Optimistic update contestant tally
+      if (data.requires_payment) {
+        toast.success('Vote initiated! Transferring to ConnectIPS checkout…');
+        router.push(
+          `/checkout?booking_id=${data.vote_id}&amount=${data.total_amount}&type=vote`
+        );
+        return;
+      }
+
+      // Optimistic update contestant tally for complimentary/free vote
       setContestants((prev) => {
         const updated = prev.map((c) => {
           const idStr = c.id || c._id;
@@ -86,25 +107,12 @@ export default function CampaignDetailPage() {
           }
           return c;
         });
-        return updated.sort((a, b) => b.total_votes - a.total_votes); // re-rank
+        return updated.sort((a, b) => b.total_votes - a.total_votes);
       });
 
-      // Update allocation quota counters in UI
-      if (selectedAllocationId) {
-        setAllocations((prev) =>
-          prev.map((a) =>
-            a.id === selectedAllocationId
-              ? {
-                  ...a,
-                  used_votes: a.used_votes + 1,
-                  remaining_votes: Math.max(0, a.remaining_votes - 1),
-                }
-              : a
-          )
-        );
-      }
-
       toast.success(data.message || 'Your vote has been officially recorded!');
+      setVoteModalOpen(false);
+      setSelectedContestant(null);
     } catch (error: any) {
       const detail = error.response?.data?.detail;
       const msg =
@@ -115,7 +123,7 @@ export default function CampaignDetailPage() {
           : 'Failed to cast vote';
       toast.error(msg || 'Failed to cast vote');
     } finally {
-      setVotingId(null);
+      setSubmittingVote(false);
     }
   };
 
@@ -162,6 +170,11 @@ export default function CampaignDetailPage() {
           <span className="text-[10px] sm:text-[11px] font-semibold tracking-[0.25em] uppercase text-[#DFBF7A] mb-2 block">
             Official Community Ballot
           </span>
+          <div className="inline-flex items-center gap-2 bg-[#DFBF7A]/15 border border-[#DFBF7A]/40 text-[#DFBF7A] text-xs font-semibold px-4 py-1.5 rounded-full mb-3">
+            <span>💳 Official Paid Ballot:</span>
+            <span className="font-bold text-white">Rs. {campaign.price_per_vote ?? 10} / Vote</span>
+            <span className="text-[10px] text-white/60">• ConnectIPS Bank Transfer</span>
+          </div>
           {campaign.event_slug && (
             <div className="mb-3">
               <Link
@@ -347,27 +360,27 @@ export default function CampaignDetailPage() {
                       <span className="text-[10px] uppercase tracking-wider text-stone-400 block font-light">
                         Tally
                       </span>
-                      <span className="font-serif text-lg font-semibold text-[#181716]">
+                      <span className="font-serif text-lg font-semibold text-[#181716] block">
                         {c.total_votes || 0}{' '}
                         <span className="text-[10px] font-sans font-normal text-stone-400">
                           Votes
                         </span>
                       </span>
+                      <span className="text-[10px] text-amber-700 font-medium block">
+                        Rs. {campaign?.price_per_vote ?? 10} / vote
+                      </span>
                     </div>
 
                     <button
-                      onClick={() => handleVote(c.id || c._id)}
+                      onClick={() => openVoteModal(c)}
                       disabled={
-                        votingId === (c.id || c._id) ||
-                        (activeAllocation && activeAllocation.remaining_votes <= 0)
+                        activeAllocation && activeAllocation.remaining_votes <= 0
                       }
                       className="btn-resort-primary py-2 px-3 text-[10px] disabled:opacity-40"
                     >
-                      {votingId === (c.id || c._id)
-                        ? 'Voting…'
-                        : activeAllocation && activeAllocation.remaining_votes <= 0
+                      {activeAllocation && activeAllocation.remaining_votes <= 0
                         ? 'Quota Full'
-                        : 'Cast Vote →'}
+                        : 'Vote Now →'}
                     </button>
                   </div>
                 </div>
@@ -376,6 +389,155 @@ export default function CampaignDetailPage() {
           </div>
         )}
       </div>
+
+      {/* ── Paid Voting Checkout Modal ────────────────────────────────────── */}
+      <AnimatePresence>
+        {voteModalOpen && selectedContestant && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 15 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 15 }}
+              className="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl border border-stone-200"
+            >
+              {/* Modal Header */}
+              <div className="bg-[#0E0F12] p-6 text-white relative">
+                <button
+                  type="button"
+                  onClick={() => setVoteModalOpen(false)}
+                  className="absolute top-4 right-4 text-white/50 hover:text-white text-xl w-8 h-8 flex items-center justify-center rounded-full hover:bg-white/10 transition"
+                >
+                  ✕
+                </button>
+                <span className="text-[10px] uppercase tracking-[0.2em] font-semibold text-[#DFBF7A] block mb-1">
+                  Official Community Ballot
+                </span>
+                <h3 className="font-serif text-2xl font-light">Cast Your Vote</h3>
+                <p className="text-white/60 text-xs mt-1">
+                  Supporting candidate <span className="text-[#DFBF7A] font-medium">{selectedContestant.name}</span> (#{selectedContestant.contestant_number})
+                </p>
+              </div>
+
+              {/* Modal Body */}
+              <div className="p-6 space-y-5">
+                {/* Candidate Snippet */}
+                <div className="flex items-center gap-4 p-3 bg-stone-50 rounded-xl border border-stone-200">
+                  <div className="w-14 h-14 rounded-lg bg-stone-900 overflow-hidden shrink-0 border border-stone-200">
+                    {selectedContestant.image ? (
+                      <img src={selectedContestant.image} alt={selectedContestant.name} className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-xl text-white/40">👤</div>
+                    )}
+                  </div>
+                  <div>
+                    <h4 className="font-serif text-lg font-semibold text-stone-900 leading-tight">
+                      {selectedContestant.name}
+                    </h4>
+                    <p className="text-xs text-stone-500 font-mono">
+                      Candidate #{selectedContestant.contestant_number} • Current Tally: {selectedContestant.total_votes || 0} votes
+                    </p>
+                    <p className="text-xs text-[#8A1F2D] font-medium mt-0.5">
+                      Price: Rs. {campaign?.price_per_vote ?? 10} per vote
+                    </p>
+                  </div>
+                </div>
+
+                {/* Vote Quantity Selector */}
+                <div>
+                  <div className="flex justify-between items-baseline mb-2">
+                    <label className="text-[11px] font-semibold uppercase tracking-wider text-stone-600">
+                      Select Number of Votes
+                    </label>
+                    <span className="text-[11px] text-stone-400">
+                      No daily limit • Vote multiple times
+                    </span>
+                  </div>
+
+                  {/* Preset Pills */}
+                  <div className="grid grid-cols-6 gap-1.5 mb-2.5">
+                    {[1, 5, 10, 25, 50, 100].map((num) => (
+                      <button
+                        key={num}
+                        type="button"
+                        onClick={() => setVoteQuantity(num)}
+                        className={`py-2 text-xs font-semibold rounded-lg border transition ${
+                          voteQuantity === num
+                            ? 'bg-[#0E0F12] text-[#DFBF7A] border-[#0E0F12] shadow-sm'
+                            : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border-stone-200'
+                        }`}
+                      >
+                        +{num}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Custom Quantity Input */}
+                  <div className="relative">
+                    <input
+                      type="number"
+                      min="1"
+                      max="1000"
+                      value={voteQuantity}
+                      onChange={(e) => setVoteQuantity(Math.max(1, parseInt(e.target.value) || 1))}
+                      className="w-full border border-stone-200 rounded-xl px-4 py-2.5 text-sm font-semibold text-stone-900 outline-none focus:border-amber-400 transition"
+                      placeholder="Custom vote count..."
+                    />
+                    <span className="absolute right-4 top-2.5 text-xs text-stone-400 font-medium">
+                      Votes
+                    </span>
+                  </div>
+                </div>
+
+                {/* Pricing & ConnectIPS Summary */}
+                <div className="bg-[#FAF8F5] border border-[#E6E1D8] p-4 rounded-xl space-y-2">
+                  <div className="flex justify-between text-xs text-stone-600">
+                    <span>Vote Calculation ({voteQuantity} × Rs. {campaign?.price_per_vote ?? 10})</span>
+                    <span className="font-mono">Rs. {((campaign?.price_per_vote ?? 10) * voteQuantity).toLocaleString()}</span>
+                  </div>
+                  <div className="flex justify-between items-baseline pt-2 border-t border-[#E6E1D8]">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-stone-900">
+                      Total Payable
+                    </span>
+                    <span className="font-serif text-2xl font-bold text-[#8A1F2D]">
+                      Rs. {((campaign?.price_per_vote ?? 10) * voteQuantity).toLocaleString()}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Gateway Assurance Note */}
+                <div className="flex items-start gap-3 p-3 bg-amber-50/70 border border-amber-200/60 rounded-xl text-xs text-amber-900">
+                  <span className="text-lg">🏛️</span>
+                  <div>
+                    <p className="font-semibold text-stone-900">Direct Bank Settlement via ConnectIPS</p>
+                    <p className="text-[11px] text-stone-600 leading-relaxed mt-0.5">
+                      Payment processed securely through authorized Nepali banking accounts via ConnectIPS.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Modal Footer Actions */}
+                <div className="flex gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setVoteModalOpen(false)}
+                    className="flex-1 py-3 border border-stone-200 hover:bg-stone-50 rounded-xl text-xs font-semibold text-stone-700 transition"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleConfirmVote}
+                    disabled={submittingVote || voteQuantity < 1}
+                    className="flex-[2] btn-resort-primary py-3 rounded-xl text-xs font-semibold text-center disabled:opacity-40 transition shadow-md"
+                  >
+                    {submittingVote ? 'Processing…' : `Pay Rs. ${((campaign?.price_per_vote ?? 10) * voteQuantity).toLocaleString()} via ConnectIPS →`}
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

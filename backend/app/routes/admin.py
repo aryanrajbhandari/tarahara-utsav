@@ -16,7 +16,7 @@ Full admin panel API covering:
 """
 
 from fastapi import APIRouter, HTTPException, Depends, Query, Request
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 from typing import Optional, List
 from datetime import datetime, timezone, timedelta
 import re
@@ -1440,6 +1440,7 @@ class VotingCampaignCreate(BaseModel):
     end_datetime: datetime
     cover_image: Optional[str] = None
     is_active: bool = True
+    price_per_vote: float = Field(default=10.0, ge=0.0)
 
 class VotingCampaignUpdate(BaseModel):
     title: Optional[str] = None
@@ -1450,6 +1451,7 @@ class VotingCampaignUpdate(BaseModel):
     end_datetime: Optional[datetime] = None
     cover_image: Optional[str] = None
     is_active: Optional[bool] = None
+    price_per_vote: Optional[float] = None
 
 class ContestantCreate(BaseModel):
     campaign_id: str
@@ -1516,6 +1518,28 @@ async def admin_create_campaign(body: VotingCampaignCreate, request: Request, ad
     campaign_data["event_id"] = clean_event_id
     campaign = VotingCampaign(**campaign_data)
     await campaign.insert()
+
+    # Ensure organizer platform and default allocation exist so voting is immediately ready
+    organizer_platform = await VotingPlatform.find_one({"slug": "organizer"})
+    if not organizer_platform:
+        organizer_platform = VotingPlatform(name="Organizer Web Platform", slug="organizer", is_active=True)
+        await organizer_platform.insert()
+    
+    existing_alloc = await VoteAllocation.find_one({
+        "campaign_id": str(campaign.id),
+        "platform_id": str(organizer_platform.id),
+    })
+    if not existing_alloc:
+        default_alloc = VoteAllocation(
+            campaign_id=str(campaign.id),
+            platform_id=str(organizer_platform.id),
+            organizer_id=campaign.organizer_id or str(admin.id),
+            allocated_votes=100000,
+            remaining_votes=100000,
+            used_votes=0,
+            status=AllocationStatus.active,
+        )
+        await default_alloc.insert()
     await log_action(str(admin.id), "create_voting_campaign", "voting_campaign", str(campaign.id), request)
     return campaign.model_dump(by_alias=True)
 
@@ -1888,15 +1912,20 @@ async def admin_campaign_vote_report(
 
     total_votes_sum = sum(c.total_votes for c in contestants)
 
+    price_per_vote = float(getattr(campaign, "price_per_vote", 0.0) or 0.0)
+    total_revenue = round(total_votes_sum * price_per_vote, 2)
+
     return {
-        "campaign_id":    campaign_id,
-        "campaign_title": campaign.title,
-        "event_id":       campaign.event_id,
-        "total_votes":    total_votes_sum,
+        "campaign_id":        campaign_id,
+        "campaign_title":     campaign.title,
+        "event_id":           campaign.event_id,
+        "price_per_vote":     price_per_vote,
+        "total_revenue":      total_revenue,
+        "total_votes":        total_votes_sum,
         "total_vote_records": grand_total_from_records,
-        "allocations":    allocation_stats,
-        "contestants":    contestant_stats,
-        "daily_breakdown": daily_breakdown,
+        "allocations":        allocation_stats,
+        "contestants":        contestant_stats,
+        "daily_breakdown":    daily_breakdown,
     }
 
 

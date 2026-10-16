@@ -13,14 +13,15 @@ from app.models.booking import Booking, BookingStatus
 from app.models.ecommerce import Order, OrderStatus
 from app.models.event import Ticket, TicketStatus
 
-from app.auth.dependencies import get_current_user, get_admin_user
+from app.models.user import User, UserRole
+from app.auth.dependencies import get_current_user, get_admin_user, get_optional_user
 from app.utils.connectips import generate_connectips_token, generate_connectips_validation_token
 from app.utils.helpers import send_booking_confirmation, send_ticket_confirmation
 
 router = APIRouter()
 
 
-ALLOWED_REFERENCE_TYPES = {"booking", "order", "ticket"}
+ALLOWED_REFERENCE_TYPES = {"booking", "order", "ticket", "vote"}
 
 
 # ── Schemas ───────────────────────────────────────────────────────────────────
@@ -48,6 +49,9 @@ async def _validate_reference(user, reference_id: str, reference_type: str, expe
     if reference_type not in ALLOWED_REFERENCE_TYPES:
         raise HTTPException(status_code=400, detail=f"Invalid reference_type '{reference_type}'")
 
+    if reference_type in ("booking", "order", "vote") and not user:
+        raise HTTPException(status_code=401, detail="Authentication required for this reservation")
+
     if reference_type == "booking":
         ref = await Booking.get(reference_id)
         if not ref or str(ref.user_id) != str(user.id):
@@ -64,10 +68,13 @@ async def _validate_reference(user, reference_id: str, reference_type: str, expe
             raise HTTPException(status_code=400, detail="Order is not pending payment")
         expected = ref.total
 
-    else:  # ticket
+    elif reference_type == "ticket":
         ref = await Ticket.get(reference_id)
-        if not ref or str(ref.user_id) != str(user.id):
+        if not ref:
             raise HTTPException(status_code=404, detail="Ticket not found")
+        if ref.user_id not in (None, "guest"):
+            if not user or (str(ref.user_id) != str(user.id) and getattr(user, "role", None) != UserRole.admin):
+                raise HTTPException(status_code=403, detail="Ticket does not belong to this account")
         if ref.status not in (TicketStatus.pending_payment, TicketStatus.active):
             raise HTTPException(status_code=400, detail=f"Ticket status is '{ref.status}'")
         if ref.payment_id:
@@ -75,6 +82,15 @@ async def _validate_reference(user, reference_id: str, reference_type: str, expe
             if paid and paid.status == PaymentStatus.completed:
                 raise HTTPException(status_code=400, detail="Ticket is already paid")
         expected = ref.total_price
+
+    elif reference_type == "vote":
+        from app.models.voting import VoteRecord, VoteStatus
+        ref = await VoteRecord.get(reference_id)
+        if not ref or str(ref.user_id) != str(user.id):
+            raise HTTPException(status_code=404, detail="Vote record not found")
+        if ref.status == VoteStatus.confirmed:
+            raise HTTPException(status_code=400, detail="This vote is already paid and confirmed")
+        expected = ref.total_amount
 
     if abs(float(expected_amount) - float(expected)) > 0.01:
         raise HTTPException(
@@ -97,8 +113,9 @@ async def _get_or_create_pending_payment(user, reference_id: str, reference_type
         existing.amount = amount
         existing.currency = currency
         return existing
+    user_id_val = str(user.id) if user else "guest"
     return Payment(
-        user_id=str(user.id),
+        user_id=user_id_val,
         amount=amount,
         currency=currency,
         status=PaymentStatus.pending,
@@ -113,7 +130,7 @@ _connectips_logger = logging.getLogger("connectips")
 
 
 @router.post("/connectips/initiate")
-async def initiate_connectips(body: ConnectIPSInitiateRequest, user=Depends(get_current_user)):
+async def initiate_connectips(body: ConnectIPSInitiateRequest, user: Optional[User] = Depends(get_optional_user)):
     await _validate_reference(user, body.reference_id, body.reference_type, body.amount)
 
     payment = await _get_or_create_pending_payment(
@@ -170,11 +187,14 @@ async def initiate_connectips(body: ConnectIPSInitiateRequest, user=Depends(get_
 
 
 @router.post("/connectips/verify")
-async def verify_connectips(body: ConnectIPSVerifyRequest, user=Depends(get_current_user)):
+async def verify_connectips(body: ConnectIPSVerifyRequest, user: Optional[User] = Depends(get_optional_user)):
     # Look up the payment record by txn_id instead of trusting client-supplied amount
     payment = await Payment.find_one(Payment.gateway_payment_id == body.txn_id)
-    if not payment or str(payment.user_id) != str(user.id):
+    if not payment:
         raise HTTPException(status_code=404, detail="Payment not found for this transaction")
+    if payment.user_id:
+        if not user or str(payment.user_id) != str(user.id):
+            raise HTTPException(status_code=403, detail="Payment not authorized for this account")
     if payment.status == PaymentStatus.completed:
         return {"message": "Payment already verified", "payment_id": str(payment.id)}
 
@@ -289,9 +309,57 @@ async def _fulfill_payment(gateway_id: str, reference_id: str, reference_type: s
                 event = await Event.get(ticket.event_id)
                 ticket_dict = ticket.model_dump()
                 ticket_dict["event_name"] = event.title if event else "Special Event"
+                ticket_dict["event_date"] = str(event.start_datetime) if event else ""
+                ticket_dict["venue"] = event.venue if event else ""
                 await send_ticket_confirmation(ticket.attendee_email, ticket.attendee_name, ticket_dict)
             except Exception as e:
                 _connectips_logger.warning("Failed to send ticket confirmation email: %s", e)
+
+    elif reference_type == "vote":
+        from app.models.voting import VoteRecord, VoteStatus, Contestant, VoteAllocation, VoteAuditLog, VoteAuditAction
+        from bson import ObjectId
+        vote = await VoteRecord.get(reference_id)
+        if vote and vote.status != VoteStatus.confirmed:
+            vote.status = VoteStatus.confirmed
+            vote.payment_id = payment_internal_id
+            vote.updated_at = datetime.now(timezone.utc)
+            await vote.save()
+
+            # Atomically increment contestant total_votes counter by quantity
+            await Contestant.get_motor_collection().update_one(
+                {"_id": ObjectId(vote.contestant_id)},
+                {"$inc": {"total_votes": vote.quantity}}
+            )
+
+            # Atomically decrement allocation capacity if valid allocation
+            if vote.allocation_id and vote.allocation_id != "default":
+                try:
+                    await VoteAllocation.get_motor_collection().update_one(
+                        {"_id": ObjectId(vote.allocation_id)},
+                        {"$inc": {"used_votes": vote.quantity, "remaining_votes": -vote.quantity}}
+                    )
+                except Exception:
+                    pass
+
+            # Record audit log
+            try:
+                audit = VoteAuditLog(
+                    action=VoteAuditAction.VOTE_CREATED,
+                    result="success",
+                    campaign_id=vote.campaign_id,
+                    event_id=vote.event_id,
+                    organizer_id=vote.organizer_id,
+                    vote_id=str(vote.id),
+                    user_id=vote.user_id,
+                    platform_id=vote.platform_id,
+                    allocation_id=vote.allocation_id,
+                    contestant_id=vote.contestant_id,
+                    reason=f"Paid {vote.quantity} vote(s) via ConnectIPS (NPR {amount})",
+                    vote_date=vote.vote_date,
+                )
+                await audit.insert()
+            except Exception as exc:
+                _connectips_logger.error("Failed to write vote audit log: %s", exc)
 
 
 # ── Cash on Delivery & Demo Gateway ──────────────────────────────────────────
@@ -304,10 +372,10 @@ class CODConfirmRequest(BaseModel):
 
 @router.post("/cod/confirm", summary="Confirm Cash on Delivery or Pay on Arrival")
 async def confirm_cod(body: CODConfirmRequest, user=Depends(get_current_user)):
-    if body.reference_type == "ticket":
+    if body.reference_type in ("ticket", "vote"):
         raise HTTPException(
             status_code=400,
-            detail="Cash on Delivery is not allowed for event tickets. Please pay online via ConnectIPS."
+            detail="Cash on Delivery is not allowed for tickets or voting. Please pay online via ConnectIPS."
         )
 
     ref = await _validate_reference(user, body.reference_id, body.reference_type, body.amount)
@@ -336,11 +404,12 @@ async def confirm_cod(body: CODConfirmRequest, user=Depends(get_current_user)):
 
 
 @router.post("/demo/confirm", summary="Simulate instant payment for test / sandbox")
-async def confirm_demo(body: CODConfirmRequest, user=Depends(get_current_user)):
+async def confirm_demo(body: CODConfirmRequest, user: Optional[User] = Depends(get_optional_user)):
+    user_id_log = str(user.id) if user else "guest"
     if settings.ENV == "production" and not settings.DEBUG:
         _connectips_logger.warning(
             "Blocked sandbox payment attempt in production by user %s for %s (%s)",
-            user.id, body.reference_id, body.reference_type
+            user_id_log, body.reference_id, body.reference_type
         )
         raise HTTPException(
             status_code=403,
@@ -457,6 +526,19 @@ async def refund_payment(payment_id: str, admin=Depends(get_admin_user)):
                     )
                 except Exception:
                     pass
+
+    elif payment.reference_type == "vote":
+        from app.models.voting import VoteRecord, VoteStatus, Contestant
+        from bson import ObjectId
+        vote = await VoteRecord.get(payment.reference_id)
+        if vote and vote.status == VoteStatus.confirmed:
+            vote.status = VoteStatus.reversed
+            vote.updated_at = datetime.now(timezone.utc)
+            await vote.save()
+            await Contestant.get_motor_collection().update_one(
+                {"_id": ObjectId(vote.contestant_id)},
+                {"$inc": {"total_votes": -vote.quantity}}
+            )
 
     return {"message": "Refund processed and resource cancelled successfully", "payment_id": payment_id}
 

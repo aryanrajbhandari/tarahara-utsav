@@ -53,7 +53,7 @@ function CheckoutContent() {
     phone: '',
   });
 
-  if (!isAuthenticated) {
+  if (!isAuthenticated && type !== 'ticket') {
     if (typeof window !== 'undefined') {
       router.push('/login');
     }
@@ -66,7 +66,7 @@ function CheckoutContent() {
 
   const isProduction = process.env.NODE_ENV === 'production';
   const availablePaymentMethods = PAYMENT_METHODS.filter((pm) => {
-    if (type === 'ticket' && pm.id === 'cod') return false;
+    if ((type === 'ticket' || type === 'vote') && pm.id === 'cod') return false;
     if (isProduction && pm.id === 'demo') return false;
     return true;
   });
@@ -323,7 +323,7 @@ function CheckoutContent() {
               {bookingId && (
                 <div className="bg-[#FAF8F5] border border-[#E6E1D8] p-3 text-xs rounded-[2px]">
                   <p className="font-medium text-[#181716] capitalize">
-                    {type === 'ticket' ? 'Event Admission Pass' : 'Suite Reservation'}
+                    {type === 'ticket' ? 'Event Admission Pass' : type === 'vote' ? 'Official Voting Ballot' : 'Suite Reservation'}
                   </p>
                   <p className="text-stone-400 font-mono text-[10px] mt-0.5">
                     Reference ID: {String(bookingId).slice(0, 16)}…

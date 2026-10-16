@@ -6,7 +6,7 @@ from app.config.settings import settings
 from app.models.user import User
 from app.models.palace import PartyPalace, BanquetHall, Hotel, Room
 from app.models.booking import Booking
-from app.models.event import Event, Ticket
+from app.models.event import Event, Ticket, GateStaff
 from app.models.ecommerce import Product, Order, Coupon
 from app.models.review import Review
 from app.models.payment import Payment
@@ -50,13 +50,19 @@ async def connect_db():
             database=db,
             document_models=[
                 User, PartyPalace, BanquetHall, Booking,
-                Event, Ticket, Product, Order, Coupon,
+                Event, Ticket, GateStaff, Product, Order, Coupon,
                 Review, Payment, VotingCampaign, Contestant, VoteRecord,
                 VotingPlatform, VoteAllocation, VoteAuditLog,
                 Platform, TicketAllocation,
                 AuditLog, AppConfig, AdCampaign, HeroBanner,
             ],
         )
+        # Drop legacy unique voting constraint if it exists so multiple votes can be placed
+        try:
+            await db["vote_records"].drop_index("uq_user_campaign_date")
+        except Exception:
+            pass
+
         client = temp_client
         logger.info(f"✓ Connected to MongoDB: {settings.DB_NAME} (pool max={settings.MONGODB_MAX_POOL_SIZE})")
         return client

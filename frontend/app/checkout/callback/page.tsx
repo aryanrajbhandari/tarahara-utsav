@@ -78,6 +78,8 @@ function CallbackContent() {
               <p className="text-sm text-stone-500 mt-1">
                 {status === 'cod'
                   ? 'Your order has been placed with Cash on Delivery / Pay on Arrival.'
+                  : type === 'vote'
+                  ? 'Your payment was confirmed via ConnectIPS and your official vote(s) have been tallied!'
                   : 'Your payment has been verified and your booking/order is confirmed.'}
               </p>
             </div>
@@ -94,12 +96,20 @@ function CallbackContent() {
             </div>
 
             <div className="pt-2 space-y-2.5">
-              {type === 'ticket' && (
+              {type === 'vote' && (
                 <Link
-                  href="/account/tickets"
+                  href="/voting"
                   className="block w-full bg-stone-900 text-amber-400 font-semibold py-3.5 rounded-xl hover:bg-amber-400 hover:text-stone-900 transition-all text-sm"
                 >
-                  🎟️ View My Tickets & QR Pass
+                  🗳️ View Voting Ballot &amp; Leaderboard
+                </Link>
+              )}
+              {type === 'ticket' && (
+                <Link
+                  href={refId ? `/tickets/pass/${refId}` : '/account/tickets'}
+                  className="block w-full bg-stone-900 text-amber-400 font-semibold py-3.5 rounded-xl hover:bg-amber-400 hover:text-stone-900 transition-all text-sm"
+                >
+                  🎟️ View & Download Your Digital Pass
                 </Link>
               )}
               {type === 'booking' && (

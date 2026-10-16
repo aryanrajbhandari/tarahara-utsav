@@ -26,7 +26,7 @@ Admin credentials: Set via ADMIN_EMAIL and ADMIN_SEED_PASSWORD environment varia
 - Frontend: Next.js 14, TypeScript, Tailwind CSS, Framer Motion
 - Backend:  FastAPI (Python), Beanie ODM, MongoDB Atlas
 - Auth:     JWT access+refresh token rotation, bcrypt
-- Payments: Stripe, Khalti, eSewa
+- Payments: ConnectIPS, Cash on Delivery (COD), Demo
 - Images:   Cloudinary
 - Tests:    pytest + httpx (30+ async tests)
 

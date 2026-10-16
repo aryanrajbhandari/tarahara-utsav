@@ -79,8 +79,13 @@ export default function VotingCampaignsPage() {
                         </div>
                       )}
                       <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-                      <div className="absolute top-3 left-3 bg-[#8A1F2D] text-white text-[9px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded-[1px]">
-                        Active Ballot
+                      <div className="absolute top-3 left-3 flex gap-2">
+                        <div className="bg-[#8A1F2D] text-white text-[9px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded-[1px]">
+                          Active Ballot
+                        </div>
+                        <div className="bg-[#0E0F12]/85 backdrop-blur-sm text-[#DFBF7A] border border-[#DFBF7A]/40 text-[9px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded-[1px]">
+                          Rs. {c.price_per_vote ?? 10} / vote
+                        </div>
                       </div>
                     </div>
 

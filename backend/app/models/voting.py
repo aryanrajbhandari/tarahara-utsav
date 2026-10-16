@@ -32,12 +32,14 @@ class AllocationStatus(str, Enum):
 
 
 class VoteStatus(str, Enum):
-    confirmed = "confirmed"
-    reversed  = "reversed"   # reserved for future refund/undo capability
+    pending_payment = "pending_payment"
+    confirmed       = "confirmed"
+    reversed        = "reversed"   # reserved for future refund/undo capability
 
 
 class VoteAuditAction(str, Enum):
     VOTE_CREATED                    = "VOTE_CREATED"
+    VOTE_PAYMENT_INITIATED          = "VOTE_PAYMENT_INITIATED"
     VOTE_REJECTED_DUPLICATE         = "VOTE_REJECTED_DUPLICATE"
     VOTE_REJECTED_CAMPAIGN_CLOSED   = "VOTE_REJECTED_CAMPAIGN_CLOSED"
     VOTE_REJECTED_ALLOCATION_EXHAUSTED = "VOTE_REJECTED_ALLOCATION_EXHAUSTED"
@@ -60,6 +62,7 @@ class VotingCampaign(Document):
     end_datetime:   datetime
     cover_image:    Optional[str] = None
     is_active:      bool = True
+    price_per_vote: float = Field(default=10.0, ge=0.0)
     created_at:     datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at:     datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
@@ -167,15 +170,10 @@ LEGACY_ALLOCATION_SLUG = "legacy"
 
 class VoteRecord(Document):
     """
-    One document per successful vote.
+    Record of a vote or vote batch transaction.
 
-    Uniqueness constraint: a user may cast only ONE vote per campaign per
-    calendar day (in Nepal Standard Time).
-
-    The compound unique index on (user_id, campaign_id, vote_date) is the
-    DB-level enforcement.  vote_date is stored as "YYYY-MM-DD" (NPT).
-
-    NOTE: quantity is always 1 — stored for auditability, never from client.
+    Paid voting: Users may purchase votes multiple times without daily limits.
+    Voting quantity, unit price, total amount, and payment reference are recorded.
     """
     campaign_id:   str
     event_id:      Optional[str] = None   # denormalised from campaign for easy querying
@@ -184,26 +182,19 @@ class VoteRecord(Document):
     user_id:       str
     platform_id:   str                    # references VotingPlatform._id
     allocation_id: str                    # references VoteAllocation._id
-    vote_date:     str                    # "YYYY-MM-DD" in NPT, for uniqueness key
-    quantity:      int = 1                # always 1; stored for history/audit
+    vote_date:     str                    # "YYYY-MM-DD" in NPT, for reporting/filtering
+    quantity:      int = 1                # number of votes in this transaction
+    unit_price:    float = 0.0            # price per vote in NPR
+    total_amount:  float = 0.0            # total amount paid in NPR
+    payment_id:    Optional[str] = None   # references Payment._id when paid
     status:        VoteStatus = VoteStatus.confirmed
     created_at:    datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at:    datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
     class Settings:
         name = "vote_records"
         indexes = [
-            # ── PRIMARY UNIQUENESS CONSTRAINT ──────────────────────────────
-            # Prevents duplicate votes at the DB level — even under concurrency.
-            pymongo.IndexModel(
-                [
-                    ("user_id",    pymongo.ASCENDING),
-                    ("campaign_id", pymongo.ASCENDING),
-                    ("vote_date",  pymongo.ASCENDING),
-                ],
-                unique=True,
-                name="uq_user_campaign_date",
-            ),
-            # ── Supporting query indexes ────────────────────────────────────
+            # Supporting query indexes (non-unique to allow multiple votes per day)
             pymongo.IndexModel([("campaign_id",   pymongo.ASCENDING)]),
             pymongo.IndexModel([("event_id",      pymongo.ASCENDING)]),
             pymongo.IndexModel([("organizer_id",  pymongo.ASCENDING)]),
@@ -212,7 +203,10 @@ class VoteRecord(Document):
             pymongo.IndexModel([("platform_id",   pymongo.ASCENDING)]),
             pymongo.IndexModel([("allocation_id", pymongo.ASCENDING)]),
             pymongo.IndexModel([("vote_date",     pymongo.ASCENDING)]),
+            pymongo.IndexModel([("status",        pymongo.ASCENDING)]),
+            pymongo.IndexModel([("payment_id",    pymongo.ASCENDING)]),
             pymongo.IndexModel([("created_at",    pymongo.DESCENDING)]),
+            pymongo.IndexModel([("user_id", pymongo.ASCENDING), ("campaign_id", pymongo.ASCENDING)]),
         ]
 
 
@@ -245,4 +239,10 @@ class VoteAuditLog(Document):
             pymongo.IndexModel([("user_id",      pymongo.ASCENDING)]),
             pymongo.IndexModel([("action",       pymongo.ASCENDING)]),
             pymongo.IndexModel([("created_at",   pymongo.DESCENDING)]),
+            # Auto-expire vote attempt logs older than 30 days
+            pymongo.IndexModel(
+                [("created_at", pymongo.ASCENDING)],
+                expireAfterSeconds=30 * 86400,
+                name="vote_audit_logs_created_at_ttl",
+            ),
         ]

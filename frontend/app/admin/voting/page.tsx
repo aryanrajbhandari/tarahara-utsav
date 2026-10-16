@@ -20,6 +20,7 @@ interface VotingCampaign {
   end_datetime: string;
   cover_image?: string;
   is_active: boolean;
+  price_per_vote?: number;
   contestants_count?: number;
   total_votes?: number;
   created_at?: string;
@@ -58,6 +59,7 @@ export default function AdminVotingPage() {
   const [eventId, setEventId] = useState('');
   const [startDatetime, setStartDatetime] = useState('');
   const [endDatetime, setEndDatetime] = useState('');
+  const [pricePerVote, setPricePerVote] = useState<number>(10);
   const [coverImage, setCoverImage] = useState('');
   const [isActive, setIsActive] = useState(true);
   const [submittingCampaign, setSubmittingCampaign] = useState(false);
@@ -140,6 +142,7 @@ export default function AdminVotingPage() {
     setEventId('');
     setStartDatetime('');
     setEndDatetime('');
+    setPricePerVote(10);
     setCoverImage('');
     setIsActive(true);
     setCampaignModalOpen(true);
@@ -151,6 +154,7 @@ export default function AdminVotingPage() {
     setSlug(camp.slug);
     setDescription(camp.description);
     setEventId(camp.event_id || '');
+    setPricePerVote(camp.price_per_vote ?? 10);
 
     if (camp.start_datetime) {
       const sDate = new Date(camp.start_datetime);
@@ -203,6 +207,7 @@ export default function AdminVotingPage() {
       event_id: eventId.trim() || undefined,
       start_datetime: new Date(startDatetime).toISOString(),
       end_datetime: new Date(endDatetime).toISOString(),
+      price_per_vote: Number(pricePerVote) >= 0 ? Number(pricePerVote) : 10,
       cover_image: coverImage.trim() || undefined,
       is_active: isActive,
     };
@@ -553,12 +558,15 @@ export default function AdminVotingPage() {
                       </td>
 
                       <td className="p-4">
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span className="text-xs font-semibold text-stone-800 bg-stone-100 px-2.5 py-1 rounded-lg">
                             👤 {camp.contestants_count ?? 0} contestants
                           </span>
                           <span className="text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200/60 px-2.5 py-1 rounded-lg">
                             🗳️ {camp.total_votes ?? 0} votes
+                          </span>
+                          <span className="text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200/60 px-2.5 py-1 rounded-lg">
+                            💰 Rs. {camp.price_per_vote ?? 10} / vote
                           </span>
                         </div>
                       </td>
@@ -708,6 +716,28 @@ export default function AdminVotingPage() {
                       className="w-full border border-stone-200 rounded-xl px-4 py-2 text-sm outline-none focus:border-amber-400 transition"
                     />
                   </div>
+                </div>
+
+                <div>
+                  <label className="text-[10px] font-semibold uppercase tracking-wide text-stone-400 block mb-1">
+                    Price Per Vote (NPR) *
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-3 top-2.5 text-xs text-stone-400 font-mono font-medium">Rs.</span>
+                    <input
+                      type="number"
+                      required
+                      min="0"
+                      step="1"
+                      value={pricePerVote}
+                      onChange={(e) => setPricePerVote(Number(e.target.value))}
+                      placeholder="e.g. 10"
+                      className="w-full pl-10 pr-4 py-2 border border-stone-200 rounded-xl text-sm outline-none focus:border-amber-400 transition"
+                    />
+                  </div>
+                  <p className="text-[10px] text-stone-400 mt-1">
+                    Each vote will cost this amount. Online payment is processed exclusively via ConnectIPS. Set 0 for free/complimentary voting.
+                  </p>
                 </div>
 
                 <div>

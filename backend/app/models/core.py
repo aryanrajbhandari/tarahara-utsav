@@ -20,6 +20,12 @@ class AuditLog(Document):
             pymongo.IndexModel([("user_id", pymongo.ASCENDING)]),
             pymongo.IndexModel([("action", pymongo.ASCENDING)]),
             pymongo.IndexModel([("created_at", pymongo.DESCENDING)]),
+            # Auto-expire audit logs older than 60 days to safeguard MongoDB Free Tier storage
+            pymongo.IndexModel(
+                [("created_at", pymongo.ASCENDING)],
+                expireAfterSeconds=60 * 86400,
+                name="audit_logs_created_at_ttl",
+            ),
         ]
 
 class AppConfig(Document):

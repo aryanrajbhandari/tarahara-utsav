@@ -270,7 +270,7 @@ export interface Order {
 }
 
 // ── Payments ──────────────────────────────────────────────────────────────────
-export type PaymentGateway = 'connectips' | 'cod' | 'demo' | 'esewa' | 'khalti';
+export type PaymentGateway = 'connectips' | 'cod' | 'demo';
 export type PaymentStatus = 'pending' | 'completed' | 'failed' | 'refunded';
 
 export interface Payment {

@@ -367,60 +367,78 @@ async def send_booking_confirmation(email: str, name: str, booking: dict):
 
 
 async def send_ticket_confirmation(email: str, name: str, ticket: dict):
+    from app.config.settings import settings
     ticket_number = html.escape(str(ticket.get("ticket_number", "—")))
+    raw_num = str(ticket.get("ticket_number", ticket.get("id", "")))
     event = html.escape(str(ticket.get("event_name", "Your Event")))
     category = html.escape(str(ticket.get("category_name", "General")))
     quantity = html.escape(str(ticket.get("quantity", 1)))
     total = html.escape(str(ticket.get("total_price", "—")))
     attendee = html.escape(str(ticket.get("attendee_name", name)))
+    phone = html.escape(str(ticket.get("attendee_phone") or "—"))
+    event_date = html.escape(str(ticket.get("event_date") or "Scheduled"))
+    venue = html.escape(str(ticket.get("venue") or "Main Venue"))
     safe_name = html.escape(name)
+    pass_url = f"{settings.APP_URL}/tickets/pass/{raw_num}"
 
     content = f"""
-      <h2 style="margin:0 0 8px;color:#1c1917;font-size:24px;font-weight:300;">Your Ticket is Ready! 🎟️</h2>
-      <p style="margin:0 0 24px;color:#78716c;font-size:15px;">Hi <strong>{safe_name}</strong>, enjoy the show! Here are your ticket details:</p>
+      <h2 style="margin:0 0 8px;color:#1c1917;font-size:24px;font-weight:300;">Your Event Pass is Ready! 🎟️</h2>
+      <p style="margin:0 0 20px;color:#78716c;font-size:15px;">Hi <strong>{safe_name}</strong>, your admission pass for <strong>{event}</strong> is confirmed.</p>
 
       <table width="100%" cellpadding="12" cellspacing="0"
              style="background:#fafaf9;border-radius:12px;border:1px solid #e7e5e4;margin-bottom:24px;">
         <tr>
-          <td style="color:#a8a29e;font-size:12px;font-weight:600;text-transform:uppercase;border-bottom:1px solid #e7e5e4;">Ticket No.</td>
+          <td style="color:#a8a29e;font-size:12px;font-weight:600;text-transform:uppercase;border-bottom:1px solid #e7e5e4;">Pass Number</td>
           <td style="color:#1c1917;font-size:13px;font-weight:700;font-family:monospace;border-bottom:1px solid #e7e5e4;text-align:right;">{ticket_number}</td>
         </tr>
         <tr>
           <td style="color:#a8a29e;font-size:12px;font-weight:600;text-transform:uppercase;border-bottom:1px solid #e7e5e4;">Event</td>
-          <td style="color:#1c1917;font-size:13px;border-bottom:1px solid #e7e5e4;text-align:right;">{event}</td>
+          <td style="color:#1c1917;font-size:13px;font-weight:600;border-bottom:1px solid #e7e5e4;text-align:right;">{event}</td>
         </tr>
         <tr>
-          <td style="color:#a8a29e;font-size:12px;font-weight:600;text-transform:uppercase;border-bottom:1px solid #e7e5e4;">Category</td>
-          <td style="color:#1c1917;font-size:13px;border-bottom:1px solid #e7e5e4;text-align:right;">{category}</td>
+          <td style="color:#a8a29e;font-size:12px;font-weight:600;text-transform:uppercase;border-bottom:1px solid #e7e5e4;">Venue & Date</td>
+          <td style="color:#1c1917;font-size:13px;border-bottom:1px solid #e7e5e4;text-align:right;">{venue} · {event_date}</td>
         </tr>
         <tr>
-          <td style="color:#a8a29e;font-size:12px;font-weight:600;text-transform:uppercase;border-bottom:1px solid #e7e5e4;">Attendee</td>
-          <td style="color:#1c1917;font-size:13px;border-bottom:1px solid #e7e5e4;text-align:right;">{attendee}</td>
+          <td style="color:#a8a29e;font-size:12px;font-weight:600;text-transform:uppercase;border-bottom:1px solid #e7e5e4;">Category & Qty</td>
+          <td style="color:#1c1917;font-size:13px;border-bottom:1px solid #e7e5e4;text-align:right;">{category} ({quantity} ticket{'s' if int(str(quantity)) > 1 else ''})</td>
         </tr>
         <tr>
-          <td style="color:#a8a29e;font-size:12px;font-weight:600;text-transform:uppercase;border-bottom:1px solid #e7e5e4;">Quantity</td>
-          <td style="color:#1c1917;font-size:13px;border-bottom:1px solid #e7e5e4;text-align:right;">{quantity}</td>
+          <td style="color:#a8a29e;font-size:12px;font-weight:600;text-transform:uppercase;border-bottom:1px solid #e7e5e4;">Attendee & Contact</td>
+          <td style="color:#1c1917;font-size:13px;border-bottom:1px solid #e7e5e4;text-align:right;">{attendee} {f'· {phone}' if phone != '—' else ''}</td>
         </tr>
         <tr>
-          <td style="color:#a8a29e;font-size:12px;font-weight:600;text-transform:uppercase;">Total Paid</td>
-          <td style="color:#fbbf24;font-size:15px;font-weight:700;text-align:right;">Rs. {total}</td>
+          <td style="color:#a8a29e;font-size:12px;font-weight:600;text-transform:uppercase;">Total Settlement</td>
+          <td style="color:#d97706;font-size:15px;font-weight:700;text-align:right;">NPR {total}</td>
+        </tr>
+      </table>
+
+      <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:24px;">
+        <tr>
+          <td align="center">
+            <a href="{pass_url}"
+               style="display:inline-block;background:#181716;color:#fbbf24;font-weight:700;font-size:14px;
+                      text-decoration:none;padding:14px 32px;border-radius:8px;letter-spacing:0.5px;box-shadow:0 4px 12px rgba(0,0,0,0.15);">
+              🎟️ View & Download Your Digital Pass
+            </a>
+          </td>
         </tr>
       </table>
 
       <div style="padding:16px;background:#f0fdf4;border-radius:10px;border:1px solid #bbf7d0;margin-bottom:16px;">
         <p style="margin:0;color:#166534;font-size:12px;line-height:1.6;">
-          📱 Present your <strong>Ticket Number</strong> or this email at the entrance for verification.
+          📱 <strong>Fast Gate Check-in:</strong> Click the button above to view your scannable QR pass on your phone. You can save or screenshot it for instant scanning at the entrance.
         </p>
       </div>
 
       <p style="margin:0;color:#78716c;font-size:13px;line-height:1.7;">
-        We can't wait to see you there. Have an amazing experience at Krazy Nepal!
+        We look forward to hosting you! For support, reach out with your Pass Number {ticket_number}.
       </p>
     """
 
     await _send_email(
         to=email,
-        subject=f"🎟️ Your Ticket — {event}",
+        subject=f"🎟️ Your Digital Ticket Pass — {event}",
         html=_base_template(content),
         recipient_name=safe_name,
     )

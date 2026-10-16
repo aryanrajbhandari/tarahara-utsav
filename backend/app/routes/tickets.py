@@ -1,6 +1,5 @@
-from fastapi import APIRouter, HTTPException, Depends, Response
-from fastapi import Request
-from pydantic import BaseModel, EmailStr
+from fastapi import APIRouter, HTTPException, Depends, Response, Request
+from pydantic import BaseModel, EmailStr, Field
 from typing import Optional
 from datetime import datetime, timezone, timedelta
 import qrcode
@@ -8,8 +7,8 @@ import io
 import base64
 import secrets
 
-from app.models.event import Ticket, Event, TicketStatus
-from app.models.user import UserRole
+from app.models.event import Ticket, Event, TicketStatus, GateStaff
+from app.models.user import User, UserRole
 from app.models.payment import Payment, PaymentStatus
 from app.models.ticket_allocation import (
     Platform,
@@ -19,7 +18,7 @@ from app.models.ticket_allocation import (
     hash_api_key,
 )
 from beanie import PydanticObjectId
-from app.auth.dependencies import get_current_user, get_admin_user, get_admin_or_owner_user
+from app.auth.dependencies import get_current_user, get_admin_user, get_admin_or_owner_user, get_optional_user
 from app.utils.helpers import log_action, send_ticket_confirmation
 from app.config.settings import settings
 
@@ -57,8 +56,6 @@ async def expire_stale_pending_tickets() -> int:
     return len(stale)
 
 
-from pydantic import BaseModel, EmailStr, Field
-
 # ── Schemas ───────────────────────────────────────────────────────────────────
 
 class TicketPurchase(BaseModel):
@@ -67,6 +64,7 @@ class TicketPurchase(BaseModel):
     quantity: int = Field(..., ge=1, le=20, description="Ticket quantity must be between 1 and 20")
     attendee_name: str = Field(..., min_length=1, max_length=100, description="Attendee full name")
     attendee_email: EmailStr
+    attendee_phone: Optional[str] = Field(default=None, description="Attendee mobile/contact phone number")
     platform_id: Optional[str] = None
     allocation_id: Optional[str] = None
 
@@ -88,7 +86,7 @@ def _make_qr(data: str) -> str:
 # ── Endpoints ─────────────────────────────────────────────────────────────────
 
 @router.post("", status_code=201, summary="Purchase ticket(s) for an event")
-async def purchase_ticket(body: TicketPurchase, request: Request, user=Depends(get_current_user)):
+async def purchase_ticket(body: TicketPurchase, request: Request, user: Optional[User] = Depends(get_optional_user)):
     if body.quantity < 1 or body.quantity > 20:
         raise HTTPException(400, "Ticket quantity must be between 1 and 20")
     
@@ -263,9 +261,12 @@ async def purchase_ticket(body: TicketPurchase, request: Request, user=Depends(g
     platform_ref = str(platform.id) if platform else None
     allocation_ref = str(allocation.id) if allocation else None
 
+    user_id_val = str(user.id) if user else "guest"
+    clean_phone = body.attendee_phone.strip() if body.attendee_phone else None
+
     ticket = Ticket(
         event_id       = body.event_id,
-        user_id        = str(user.id),
+        user_id        = user_id_val,
         category_name  = body.category_name,
         quantity       = body.quantity,
         unit_price     = unit_price,
@@ -275,6 +276,7 @@ async def purchase_ticket(body: TicketPurchase, request: Request, user=Depends(g
         status         = ticket_status,
         attendee_name  = clean_name,
         attendee_email = body.attendee_email,
+        attendee_phone = clean_phone,
         platform_id    = platform_ref,
         allocation_id  = allocation_ref,
     )
@@ -282,7 +284,7 @@ async def purchase_ticket(body: TicketPurchase, request: Request, user=Depends(g
 
     # Record a payment entry with platform & commission reconciliation
     payment = Payment(
-        user_id           = str(user.id),
+        user_id           = user_id_val,
         amount            = total_price,
         currency          = "NPR",
         status            = PaymentStatus.completed if is_free else PaymentStatus.pending,
@@ -296,11 +298,15 @@ async def purchase_ticket(body: TicketPurchase, request: Request, user=Depends(g
     ticket.payment_id = str(payment.id)
     await ticket.save()
 
-    await log_action(str(user.id), "purchase_ticket", "ticket", str(ticket.id), request)
+    await log_action(user_id_val, "purchase_ticket", "ticket", str(ticket.id), request)
     
     # Only send confirmation email immediately if ticket is free; paid tickets receive email upon payment fulfillment
     if is_free:
-        await send_ticket_confirmation(body.attendee_email, body.attendee_name, ticket.model_dump())
+        ticket_dict = ticket.model_dump()
+        ticket_dict["event_name"] = event.title
+        ticket_dict["event_date"] = str(event.start_datetime)
+        ticket_dict["venue"] = event.venue
+        await send_ticket_confirmation(body.attendee_email, body.attendee_name, ticket_dict)
 
     return {
         **ticket.model_dump(by_alias=True),
@@ -332,23 +338,54 @@ async def my_tickets(user=Depends(get_current_user)):
     return {"data": result}
 
 
+@router.get("/pass/{ticket_identifier}", summary="Public on-screen digital ticket pass for attendee")
+async def get_ticket_pass(ticket_identifier: str):
+    ticket = await Ticket.find_one(Ticket.ticket_number == ticket_identifier)
+    if not ticket:
+        try:
+            ticket = await Ticket.get(ticket_identifier)
+        except Exception:
+            ticket = None
+    if not ticket:
+        raise HTTPException(status_code=404, detail="Digital ticket pass not found")
+    
+    event = await Event.get(ticket.event_id)
+    return {
+        **ticket.model_dump(by_alias=True),
+        "event_title": event.title if event else "Special Event",
+        "event_date":  str(event.start_datetime) if event else None,
+        "venue":       event.venue if event else "Main Venue",
+        "address":     event.address if event else None,
+    }
+
+
 @router.get("/{ticket_id}", summary="Get a single ticket by ID")
-async def get_ticket(ticket_id: str, user=Depends(get_current_user)):
+async def get_ticket(ticket_id: str, user: Optional[User] = Depends(get_optional_user)):
     ticket = await Ticket.get(ticket_id)
     if not ticket:
         raise HTTPException(404, "Ticket not found")
-    if str(ticket.user_id) != str(user.id) and user.role != UserRole.admin:
-        raise HTTPException(403, "Access denied")
-    return ticket.model_dump(by_alias=True)
+    if ticket.user_id not in (None, "guest"):
+        if not user or (str(ticket.user_id) != str(user.id) and user.role != UserRole.admin):
+            raise HTTPException(403, "Access denied")
+    
+    event = await Event.get(ticket.event_id)
+    return {
+        **ticket.model_dump(by_alias=True),
+        "event_title": event.title if event else "Special Event",
+        "event_date":  str(event.start_datetime) if event else None,
+        "venue":       event.venue if event else "Main Venue",
+        "address":     event.address if event else None,
+    }
 
 
 @router.get("/{ticket_id}/qr", summary="Return raw QR code PNG for a ticket")
-async def get_ticket_qr(ticket_id: str, user=Depends(get_current_user)):
+async def get_ticket_qr(ticket_id: str, user: Optional[User] = Depends(get_optional_user)):
     ticket = await Ticket.get(ticket_id)
     if not ticket:
         raise HTTPException(404, "Ticket not found")
-    if str(ticket.user_id) != str(user.id) and user.role != UserRole.admin:
-        raise HTTPException(403, "Access denied")
+    if ticket.user_id not in (None, "guest"):
+        if not user or (str(ticket.user_id) != str(user.id) and user.role != UserRole.admin):
+            raise HTTPException(403, "Access denied")
 
     # Strip data-URL prefix if present
     qr_data = ticket.qr_code
@@ -415,6 +452,7 @@ async def get_ticket_checkin_info(ticket_number: str):
         "ticket_number": ticket.ticket_number,
         "attendee_name": ticket.attendee_name,
         "attendee_email": ticket.attendee_email,
+        "attendee_phone": getattr(ticket, "attendee_phone", None),
         "category_name": ticket.category_name,
         "quantity": ticket.quantity,
         "total_price": ticket.total_price,
@@ -536,3 +574,179 @@ async def all_tickets(
     )
     total = await Ticket.find(query).count()
     return {"data": [t.model_dump(by_alias=True) for t in tickets], "total": total}
+
+
+# ── Gate Staff Management & Instant Auto-Admit ───────────────────────────────
+
+class CreateStaffRequest(BaseModel):
+    name: str = Field(..., min_length=2, max_length=60)
+    access_code: Optional[str] = Field(None, min_length=4, max_length=12)
+    event_id: Optional[str] = None
+    staff_id: Optional[str] = None
+
+
+class VerifyStaffRequest(BaseModel):
+    staff_id: str
+    access_code: str
+
+
+class AutoAdmitRequest(BaseModel):
+    ticket_number: str
+    staff_id: str
+    access_code: str
+
+
+@router.get("/staff/all", summary="List all gate staff (admin)", dependencies=[Depends(get_admin_or_owner_user)])
+async def list_gate_staff():
+    staff_list = await GateStaff.find().sort([("created_at", -1)]).to_list()
+    result = []
+    for s in staff_list:
+        data = s.model_dump(by_alias=True)
+        event_title = "All Events"
+        if s.event_id:
+            ev = await Event.get(s.event_id)
+            if ev:
+                event_title = ev.title
+        data["event_title"] = event_title
+        result.append(data)
+    return {"data": result}
+
+
+@router.post("/staff", summary="Generate a new Gate Staff ID (admin)", dependencies=[Depends(get_admin_or_owner_user)])
+async def create_gate_staff(body: CreateStaffRequest, admin=Depends(get_admin_or_owner_user)):
+    staff_id = (body.staff_id or f"STAFF-{secrets.token_hex(2).upper()}").strip().upper()
+    existing = await GateStaff.find_one(GateStaff.staff_id == staff_id)
+    if existing:
+        raise HTTPException(400, f"Staff ID '{staff_id}' already exists")
+
+    access_code = body.access_code.strip() if body.access_code else str(secrets.randbelow(9000) + 1000)
+
+    staff = GateStaff(
+        staff_id=staff_id,
+        name=body.name.strip(),
+        access_code=access_code,
+        event_id=body.event_id,
+        is_active=True,
+        created_by=str(admin.id),
+    )
+    await staff.insert()
+    return staff.model_dump(by_alias=True)
+
+
+@router.patch("/staff/{staff_id}/toggle", summary="Toggle Gate Staff active state (admin)", dependencies=[Depends(get_admin_or_owner_user)])
+async def toggle_gate_staff(staff_id: str):
+    staff = await GateStaff.find_one(GateStaff.staff_id == staff_id.upper())
+    if not staff:
+        raise HTTPException(404, "Staff ID not found")
+    staff.is_active = not staff.is_active
+    await staff.save()
+    return {"message": f"Staff {'activated' if staff.is_active else 'deactivated'}", "is_active": staff.is_active}
+
+
+@router.delete("/staff/{staff_id}", summary="Delete a Gate Staff member (admin)", dependencies=[Depends(get_admin_or_owner_user)])
+async def delete_gate_staff(staff_id: str):
+    staff = await GateStaff.find_one(GateStaff.staff_id == staff_id.upper())
+    if not staff:
+        raise HTTPException(404, "Staff ID not found")
+    await staff.delete()
+    return {"message": "Staff deleted successfully"}
+
+
+@router.post("/staff/verify-credentials", summary="Verify gate staff credentials for scanner login")
+async def verify_gate_staff(body: VerifyStaffRequest):
+    staff = await GateStaff.find_one(GateStaff.staff_id == body.staff_id.strip().upper())
+    if not staff:
+        raise HTTPException(401, "Invalid Staff ID")
+    if staff.access_code != body.access_code.strip():
+        raise HTTPException(401, "Invalid Access PIN / Code")
+    if not staff.is_active:
+        raise HTTPException(403, "This Staff ID has been deactivated by the administrator")
+
+    event_title = "All Events"
+    if staff.event_id:
+        ev = await Event.get(staff.event_id)
+        if ev:
+            event_title = ev.title
+
+    return {
+        "staff_id": staff.staff_id,
+        "name": staff.name,
+        "event_id": staff.event_id,
+        "event_title": event_title,
+        "total_scanned": staff.total_scanned,
+        "is_active": staff.is_active,
+    }
+
+
+@router.post("/auto-admit", summary="Instant gate scanner auto-admit endpoint")
+async def auto_admit_ticket(body: AutoAdmitRequest, request: Request):
+    # 1. Verify Gate Staff credentials
+    staff = await GateStaff.find_one(GateStaff.staff_id == body.staff_id.strip().upper())
+    if not staff:
+        raise HTTPException(401, "Invalid Gate Staff ID")
+    if staff.access_code != body.access_code.strip():
+        raise HTTPException(401, "Invalid Gate Staff Access PIN")
+    if not staff.is_active:
+        raise HTTPException(403, "Gate Staff account is deactivated")
+
+    # 2. Extract ticket identifier (supports raw number SN-XXXX or URL)
+    raw_input = body.ticket_number.strip().strip("\"' ")
+    ticket_num = raw_input
+    if "/tickets/checkin/" in raw_input:
+        ticket_num = raw_input.split("/tickets/checkin/")[-1].split("?")[0].split("#")[0].split("/")[0].strip()
+    elif "/tickets/pass/" in raw_input:
+        ticket_num = raw_input.split("/tickets/pass/")[-1].split("?")[0].split("#")[0].split("/")[0].strip()
+
+    ticket = await Ticket.find_one(Ticket.ticket_number == ticket_num)
+    if not ticket:
+        try:
+            ticket = await Ticket.get(ticket_num)
+        except Exception:
+            ticket = None
+
+    if not ticket:
+        raise HTTPException(404, "Invalid Ticket: Pass not found in system")
+
+    # 3. Check event isolation if staff is assigned to a specific event
+    if staff.event_id and ticket.event_id != staff.event_id:
+        raise HTTPException(400, "Wrong Event: This ticket is for a different event")
+
+    # 4. Check payment status
+    if ticket.status == TicketStatus.pending_payment:
+        raise HTTPException(400, "Cannot Admit: Payment is still pending")
+
+    if ticket.status == TicketStatus.cancelled:
+        raise HTTPException(400, "Cannot Admit: Ticket was cancelled or refunded")
+
+    # 5. Check duplicate entry
+    if ticket.status == TicketStatus.used:
+        used_time_str = ticket.used_at.strftime("%I:%M %p") if ticket.used_at else "earlier"
+        raise HTTPException(400, f"ALREADY USED: Admitted earlier at {used_time_str}")
+
+    # 6. Execute instant admission
+    now_utc = datetime.now(timezone.utc)
+    ticket.status = TicketStatus.used
+    ticket.used_at = now_utc
+    await ticket.save()
+
+    staff.total_scanned += 1
+    staff.last_scanned_at = now_utc
+    await staff.save()
+
+    event = await Event.get(ticket.event_id)
+    await log_action(staff.staff_id, "gate_auto_admit", "ticket", str(ticket.id), request)
+
+    return {
+        "status": "admitted",
+        "success": True,
+        "message": f"Successfully admitted {ticket.attendee_name}",
+        "attendee_name": ticket.attendee_name,
+        "attendee_email": ticket.attendee_email,
+        "attendee_phone": ticket.attendee_phone,
+        "category_name": ticket.category_name,
+        "quantity": ticket.quantity,
+        "ticket_number": ticket.ticket_number,
+        "event_title": event.title if event else "Special Event",
+        "admitted_at": now_utc.strftime("%I:%M %p"),
+        "total_staff_scans": staff.total_scanned,
+    }

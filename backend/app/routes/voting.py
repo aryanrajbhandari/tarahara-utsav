@@ -45,6 +45,7 @@ from app.models.voting import (
     VoteAuditAction, VoteStatus, AllocationStatus,
     NPT_OFFSET_SECONDS,
 )
+from app.models.payment import Payment, PaymentStatus
 from app.models.user import User
 from app.auth.dependencies import get_current_user
 from app.database.connection import get_db
@@ -110,6 +111,7 @@ async def _write_audit(
 # ── Request schema ─────────────────────────────────────────────────────────────
 
 class CastVoteRequest(BaseModel):
+    quantity: int = 1
     allocation_id: Optional[str] = None
 
 
@@ -358,153 +360,34 @@ async def cast_vote(
         )
         raise HTTPException(status_code=400, detail="The platform associated with this allocation is inactive")
 
-    # Quick pre-check (not the enforcement — the atomic update below enforces it)
-    if allocation.remaining_votes <= 0:
+    qty = max(1, body.quantity if body and body.quantity else 1)
+
+    # Pre-check remaining allocation capacity
+    if allocation.remaining_votes < qty:
         await _write_audit(
             VoteAuditAction.VOTE_REJECTED_ALLOCATION_EXHAUSTED,
             "failure",
-            reason="Allocation exhausted (pre-check)",
+            reason=f"Allocation capacity insufficient for {qty} votes (remaining: {allocation.remaining_votes})",
             platform_id=allocation.platform_id,
             allocation_id=str(allocation.id),
             **_audit_ctx,
         )
-        raise HTTPException(status_code=400, detail="This platform's vote allocation is exhausted")
+        raise HTTPException(
+            status_code=400,
+            detail=f"This platform's remaining vote quota ({allocation.remaining_votes}) is insufficient for {qty} votes."
+        )
 
     _audit_ctx["platform_id"]   = allocation.platform_id
     _audit_ctx["allocation_id"] = str(allocation.id)
 
-    # ── 6. Duplicate-vote pre-check (friendly message) ────────────────────────
-    # The DB unique index prevents the actual duplicate even under concurrency.
-    # This pre-check just gives a better user-facing error message.
-    existing = await VoteRecord.find_one({
-        "user_id":    str(current_user.id),
-        "campaign_id": str(campaign.id),
-        "vote_date":  vote_date,
-    })
-    if existing:
-        await _write_audit(
-            VoteAuditAction.VOTE_REJECTED_DUPLICATE,
-            "failure",
-            reason="User already voted today",
-            **_audit_ctx,
-        )
-        raise HTTPException(
-            status_code=400,
-            detail="You have already cast your vote for today. Come back tomorrow!",
-        )
+    # ── 6. Pricing & Paid Voting Flow ──────────────────────────────────────────
+    unit_price = float(getattr(campaign, "price_per_vote", 0.0) or 0.0)
+    total_amount = round(unit_price * qty, 2)
 
-    # ── 7, 8, 9. Atomic Vote Execution ─────────────────────────────────────────
-    # In MongoDB Atlas and replica set environments, we execute a true ACID
-    # multi-document transaction across vote_allocations, vote_records, and contestants.
-    # In standalone single-node deployments (e.g. local test environments without rs0),
-    # we automatically fall back to atomic conditional find_one_and_update + rollback.
     db = get_db()
-    import app.database.connection as conn
-    client = conn.client
 
-    txn_successful = False
-    vote_record_id: Optional[str] = None
-
-    if client is not None:
-        try:
-            async with await client.start_session() as session:
-                async with session.start_transaction():
-                    # 1. Decrement allocation capacity within transaction ($gt: 0 guard)
-                    alloc_result = await db["vote_allocations"].find_one_and_update(
-                        {
-                            "_id":             ObjectId(str(allocation.id)),
-                            "remaining_votes": {"$gt": 0},
-                            "status":          AllocationStatus.active.value,
-                        },
-                        {
-                            "$inc": {"used_votes": 1, "remaining_votes": -1},
-                            "$set": {"updated_at": now_utc},
-                        },
-                        session=session,
-                        return_document=True,
-                    )
-                    if alloc_result is None:
-                        await _write_audit(
-                            VoteAuditAction.VOTE_REJECTED_ALLOCATION_EXHAUSTED,
-                            "failure",
-                            reason="Allocation exhausted (transactional check)",
-                            **_audit_ctx,
-                        )
-                        raise HTTPException(
-                            status_code=400,
-                            detail="Vote allocation is exhausted. No more votes can be accepted from this platform.",
-                        )
-
-                    # 2. Insert VoteRecord within transaction (unique index enforced)
-                    vote_dict = {
-                        "campaign_id":   str(campaign.id),
-                        "event_id":      campaign.event_id,
-                        "organizer_id":  campaign.organizer_id or allocation.organizer_id,
-                        "contestant_id": str(contestant.id),
-                        "user_id":       str(current_user.id),
-                        "platform_id":   allocation.platform_id,
-                        "allocation_id": str(allocation.id),
-                        "vote_date":     vote_date,
-                        "quantity":      1,
-                        "status":        VoteStatus.confirmed.value,
-                        "created_at":    now_utc,
-                    }
-                    insert_res = await db["vote_records"].insert_one(vote_dict, session=session)
-                    vote_record_id = str(insert_res.inserted_id)
-
-                    # 3. Increment contestant total_votes counter within transaction
-                    await db["contestants"].update_one(
-                        {"_id": ObjectId(str(contestant.id))},
-                        {"$inc": {"total_votes": 1}, "$set": {"updated_at": now_utc}},
-                        session=session,
-                    )
-                    txn_successful = True
-        except (pymongo.errors.OperationFailure, pymongo.errors.InvalidOperation, pymongo.errors.ConfigurationError) as txn_err:
-            # Multi-document transactions unsupported on this standalone engine
-            txn_successful = False
-        except pymongo.errors.DuplicateKeyError:
-            # Concurrent duplicate in transaction — automatically aborted
-            await _write_audit(
-                VoteAuditAction.VOTE_REJECTED_DUPLICATE,
-                "failure",
-                reason="Concurrent duplicate (DB unique index in transaction)",
-                **_audit_ctx,
-            )
-            raise HTTPException(
-                status_code=400,
-                detail="You have already cast your vote for today. Come back tomorrow!",
-            )
-        except HTTPException:
-            raise
-
-    # Fallback for standalone MongoDB environments without replica set support:
-    if not txn_successful:
-        # Atomic allocation conditional decrement
-        alloc_result = await db["vote_allocations"].find_one_and_update(
-            {
-                "_id":             ObjectId(str(allocation.id)),
-                "remaining_votes": {"$gt": 0},
-                "status":          AllocationStatus.active.value,
-            },
-            {
-                "$inc": {"used_votes": 1, "remaining_votes": -1},
-                "$set": {"updated_at": now_utc},
-            },
-            return_document=True,
-        )
-        if alloc_result is None:
-            await _write_audit(
-                VoteAuditAction.VOTE_REJECTED_ALLOCATION_EXHAUSTED,
-                "failure",
-                reason="Allocation exhausted (atomic check)",
-                **_audit_ctx,
-            )
-            raise HTTPException(
-                status_code=400,
-                detail="Vote allocation is exhausted. No more votes can be accepted from this platform.",
-            )
-
-        # Insert VoteRecord with unique index guard
+    if total_amount > 0:
+        # Create pending VoteRecord awaiting ConnectIPS payment
         vote_record = VoteRecord(
             campaign_id=str(campaign.id),
             event_id=campaign.event_id,
@@ -514,51 +397,112 @@ async def cast_vote(
             platform_id=allocation.platform_id,
             allocation_id=str(allocation.id),
             vote_date=vote_date,
-            quantity=1,
-            status=VoteStatus.confirmed,
+            quantity=qty,
+            unit_price=unit_price,
+            total_amount=total_amount,
+            status=VoteStatus.pending_payment,
         )
-        try:
-            await vote_record.insert()
-            vote_record_id = str(vote_record.id)
-        except pymongo.errors.DuplicateKeyError:
-            # Roll back allocation decrement on duplicate
-            await db["vote_allocations"].find_one_and_update(
-                {"_id": ObjectId(str(allocation.id))},
-                {
-                    "$inc": {"used_votes": -1, "remaining_votes": 1},
-                    "$set": {"updated_at": now_utc},
-                },
-            )
-            await _write_audit(
-                VoteAuditAction.VOTE_REJECTED_DUPLICATE,
-                "failure",
-                reason="Concurrent duplicate (DB unique index)",
-                **_audit_ctx,
-            )
-            raise HTTPException(
-                status_code=400,
-                detail="You have already cast your vote for today. Come back tomorrow!",
-            )
+        await vote_record.insert()
 
-        # Atomically increment contestant total_votes
-        await db["contestants"].update_one(
-            {"_id": ObjectId(str(contestant.id))},
-            {"$inc": {"total_votes": 1}, "$set": {"updated_at": now_utc}},
+        # Create pending Payment record for ConnectIPS checkout
+        payment = Payment(
+            user_id=str(current_user.id),
+            amount=total_amount,
+            currency="NPR",
+            status=PaymentStatus.pending,
+            reference_id=str(vote_record.id),
+            reference_type="vote",
+        )
+        await payment.insert()
+
+        vote_record.payment_id = str(payment.id)
+        vote_record.updated_at = now_utc
+        await vote_record.save()
+
+        await _write_audit(
+            VoteAuditAction.VOTE_PAYMENT_INITIATED,
+            "success",
+            vote_id=str(vote_record.id),
+            reason=f"Payment pending: NPR {total_amount} for {qty} votes",
+            **_audit_ctx,
         )
 
-    # ── 10. Audit success ─────────────────────────────────────────────────────
+        return {
+            "requires_payment":  True,
+            "vote_id":           str(vote_record.id),
+            "payment_id":        str(payment.id),
+            "contestant_id":     str(contestant.id),
+            "contestant_name":   contestant.name,
+            "contestant_number": contestant.contestant_number,
+            "campaign_title":    campaign.title,
+            "campaign_slug":     campaign.slug,
+            "quantity":          qty,
+            "unit_price":        unit_price,
+            "total_amount":      total_amount,
+            "message":           f"Please complete payment of NPR {total_amount} via ConnectIPS to confirm your {qty} vote(s).",
+        }
+
+    # ── 7. Free Vote Fallback (if campaign price_per_vote is 0) ────────────────
+    # Atomic allocation decrement
+    alloc_result = await db["vote_allocations"].find_one_and_update(
+        {
+            "_id":             ObjectId(str(allocation.id)),
+            "remaining_votes": {"$gte": qty},
+            "status":          AllocationStatus.active.value,
+        },
+        {
+            "$inc": {"used_votes": qty, "remaining_votes": -qty},
+            "$set": {"updated_at": now_utc},
+        },
+        return_document=True,
+    )
+    if alloc_result is None:
+        await _write_audit(
+            VoteAuditAction.VOTE_REJECTED_ALLOCATION_EXHAUSTED,
+            "failure",
+            reason="Allocation exhausted during atomic fulfillment",
+            **_audit_ctx,
+        )
+        raise HTTPException(
+            status_code=400,
+            detail="Vote allocation exhausted. No more votes can be accepted.",
+        )
+
+    vote_record = VoteRecord(
+        campaign_id=str(campaign.id),
+        event_id=campaign.event_id,
+        organizer_id=campaign.organizer_id or allocation.organizer_id,
+        contestant_id=str(contestant.id),
+        user_id=str(current_user.id),
+        platform_id=allocation.platform_id,
+        allocation_id=str(allocation.id),
+        vote_date=vote_date,
+        quantity=qty,
+        unit_price=0.0,
+        total_amount=0.0,
+        status=VoteStatus.confirmed,
+    )
+    await vote_record.insert()
+
+    # Atomically increment contestant total_votes
+    await db["contestants"].update_one(
+        {"_id": ObjectId(str(contestant.id))},
+        {"$inc": {"total_votes": qty}, "$set": {"updated_at": now_utc}},
+    )
+
     await _write_audit(
         VoteAuditAction.VOTE_CREATED,
         "success",
-        vote_id=vote_record_id,
+        vote_id=str(vote_record.id),
+        reason=f"Complimentary vote of {qty} cast",
         **_audit_ctx,
     )
 
-    # Return the updated total
     updated_contestant = await Contestant.get(contestant.id)
-    new_total = updated_contestant.total_votes if updated_contestant else contestant.total_votes + 1
+    new_total = updated_contestant.total_votes if updated_contestant else contestant.total_votes + qty
 
     return {
-        "message":  "Vote cast successfully!",
-        "new_total": new_total,
+        "requires_payment": False,
+        "message":          f"{qty} vote(s) cast successfully!",
+        "new_total":        new_total,
     }

@@ -124,6 +124,7 @@ async def campaign_setup():
         start_datetime=now - timedelta(days=1),
         end_datetime=now + timedelta(days=5),
         is_active=True,
+        price_per_vote=0.0,
     )
     await campaign.insert()
 
@@ -266,85 +267,104 @@ async def test_successful_vote_auto_resolves_default_allocation(client: AsyncCli
 
 
 @pytest.mark.asyncio
-async def test_duplicate_vote_rejected_same_day(client: AsyncClient, campaign_setup, voter_headers):
+async def test_multiple_votes_allowed_same_day(client: AsyncClient, campaign_setup, voter_headers, voter_user):
     """
-    A user cannot cast more than one vote per campaign per calendar day.
+    Paid/modern voting requirement: Users can vote multiple times without daily locks.
     """
     c1 = campaign_setup["c1"]
     alloc = campaign_setup["alloc_org"]
+    camp = campaign_setup["campaign"]
 
     # 1st vote succeeds
     r1 = await client.post(
         f"/api/v1/voting/{c1.id}/vote",
         headers=voter_headers,
-        json={"allocation_id": str(alloc.id)},
+        json={"allocation_id": str(alloc.id), "quantity": 1},
     )
     assert r1.status_code == 200
+    assert r1.json()["new_total"] == 1
 
-    # 2nd vote fails
+    # 2nd vote on the SAME day also succeeds!
     r2 = await client.post(
         f"/api/v1/voting/{c1.id}/vote",
         headers=voter_headers,
-        json={"allocation_id": str(alloc.id)},
+        json={"allocation_id": str(alloc.id), "quantity": 2},
     )
-    assert r2.status_code == 400
-    assert "already cast your vote" in r2.json()["detail"]
+    assert r2.status_code == 200
+    assert r2.json()["new_total"] == 3
 
-    # Contestant votes remain 1
+    # Contestant votes updated to 3
     c1_after = await Contestant.get(c1.id)
-    assert c1_after.total_votes == 1
+    assert c1_after.total_votes == 3
 
-    # Allocation used remains 1
-    alloc_after = await VoteAllocation.get(alloc.id)
-    assert alloc_after.used_votes == 1
-
-    # Audit log contains duplicate rejection
-    audit = await VoteAuditLog.find_one({"action": VoteAuditAction.VOTE_REJECTED_DUPLICATE.value})
-    assert audit is not None
-    assert audit.result == "failure"
+    # Total vote records for user = 2
+    records = await VoteRecord.find({"user_id": str(voter_user.id), "contestant_id": str(c1.id)}).to_list()
+    assert len(records) == 2
 
 
 @pytest.mark.asyncio
-async def test_concurrent_duplicate_votes(campaign_setup, voter_user):
+async def test_paid_voting_and_connectips_fulfillment(client: AsyncClient, campaign_setup, voter_headers, voter_user):
     """
-    Concurrency test: simulate simultaneous requests from the SAME user.
-    The database-level unique index on (user_id, campaign_id, vote_date)
-    guarantees that exactly one write succeeds.
+    Test paid voting flow:
+      1. Campaign with price_per_vote = 25.0
+      2. User votes for 4 votes -> requires_payment = True, total_amount = 100.0
+      3. ConnectIPS validation succeeds and fulfills vote
+      4. Contestant total_votes increases by 4
     """
+    from app.routes.payments import _fulfill_payment
+    from app.models.payment import Payment, PaymentStatus
+
+    camp = campaign_setup["campaign"]
+    camp.price_per_vote = 25.0
+    await camp.save()
+
     c1 = campaign_setup["c1"]
     alloc = campaign_setup["alloc_org"]
-    camp = campaign_setup["campaign"]
-    today_npt = npt_date_from_dt(datetime.now(timezone.utc))
 
-    async def attempt_vote():
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://localhost") as c:
-            headers = await get_user_headers(c, voter_user.email, "Password@123")
-            return await c.post(
-                f"/api/v1/voting/{c1.id}/vote",
-                headers=headers,
-                json={"allocation_id": str(alloc.id)},
-            )
+    r = await client.post(
+        f"/api/v1/voting/{c1.id}/vote",
+        headers=voter_headers,
+        json={"allocation_id": str(alloc.id), "quantity": 4},
+    )
+    assert r.status_code == 200
+    data = r.json()
+    assert data["requires_payment"] is True
+    assert data["quantity"] == 4
+    assert data["unit_price"] == 25.0
+    assert data["total_amount"] == 100.0
+    vote_id = data["vote_id"]
 
-    # Fire 5 simultaneous vote requests from the same user
-    responses = await asyncio.gather(*(attempt_vote() for _ in range(5)))
+    # Verify pending VoteRecord
+    vote_record = await VoteRecord.get(vote_id)
+    assert vote_record is not None
+    assert vote_record.status == VoteStatus.pending_payment
+    assert vote_record.quantity == 4
+    assert vote_record.total_amount == 100.0
 
-    status_codes = [r.status_code for r in responses]
-    successes = status_codes.count(200)
-    failures  = status_codes.count(400)
+    # Verify pending Payment
+    payment = await Payment.find_one(Payment.reference_id == vote_id)
+    assert payment is not None
+    assert payment.amount == 100.0
+    assert payment.reference_type == "vote"
+    assert payment.status == PaymentStatus.pending
 
-    assert successes == 1, f"Expected exactly 1 success, got {successes}. Statuses: {status_codes}"
-    assert failures == 4, f"Expected 4 failures, got {failures}"
+    # Contestant should NOT have received votes yet (pending payment)
+    c1_before = await Contestant.get(c1.id)
+    assert c1_before.total_votes == 0
 
-    # Verify database state
-    records = await VoteRecord.find({"user_id": str(voter_user.id), "campaign_id": str(camp.id)}).to_list()
-    assert len(records) == 1
+    # Simulate ConnectIPS payment verification & fulfillment
+    txn_id = f"TXN-TEST-{payment.id}"
+    payment.gateway_payment_id = txn_id
+    await payment.save()
 
-    c1_doc = await Contestant.get(c1.id)
-    assert c1_doc.total_votes == 1
+    await _fulfill_payment(txn_id, vote_id, "vote", 100.0)
 
-    alloc_doc = await VoteAllocation.get(alloc.id)
-    assert alloc_doc.used_votes == 1
-    assert alloc_doc.remaining_votes == 999
+    # After payment fulfillment:
+    updated_vote = await VoteRecord.get(vote_id)
+    assert updated_vote.status == VoteStatus.confirmed
+
+    updated_c1 = await Contestant.get(c1.id)
+    assert updated_c1.total_votes == 4
 
 
 @pytest.mark.asyncio
@@ -519,30 +539,29 @@ async def test_unauthorized_vote_rejected(client: AsyncClient, campaign_setup):
 
 
 @pytest.mark.asyncio
-async def test_client_cannot_increase_vote_quantity(client: AsyncClient, campaign_setup, voter_headers, voter_user):
+async def test_vote_quantity_batch_casting(client: AsyncClient, campaign_setup, voter_headers, voter_user):
     """
-    Audit requirement: backend ignores/removes client quantity manipulation.
-    A vote action counts as exactly 1 vote regardless of client parameters.
+    In free mode or with valid parameters, users can cast a batch of votes (e.g. quantity=5)
+    and contestant total_votes increases by 5.
     """
     c1 = campaign_setup["c1"]
     alloc = campaign_setup["alloc_org"]
 
-    # Attempt to send quantity=50 via query parameter and body
     r = await client.post(
-        f"/api/v1/voting/{c1.id}/vote?quantity=50",
+        f"/api/v1/voting/{c1.id}/vote",
         headers=voter_headers,
-        json={"allocation_id": str(alloc.id), "quantity": 50},
+        json={"allocation_id": str(alloc.id), "quantity": 5},
     )
     assert r.status_code == 200
-    assert r.json()["new_total"] == 1
+    assert r.json()["new_total"] == 5
 
     # Check VoteRecord
     record = await VoteRecord.find_one({"user_id": str(voter_user.id)})
-    assert record.quantity == 1
+    assert record.quantity == 5
 
     # Check Contestant
     c1_doc = await Contestant.get(c1.id)
-    assert c1_doc.total_votes == 1
+    assert c1_doc.total_votes == 5
 
 
 @pytest.mark.asyncio
