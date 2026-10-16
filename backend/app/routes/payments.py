@@ -139,12 +139,28 @@ async def initiate_connectips(body: ConnectIPSInitiateRequest, user: Optional[Us
     if not payment.id:
         await payment.insert()
 
-    # Build transaction parameters
+    # ── Transaction parameters strictly conforming to NCHL specifications ──
+    # 1. Amount in paisa (integer string, e.g. "10000" for Rs 100.00)
     amt_paisa = str(int(round(body.amount * 100)))
-    txn_date = datetime.now().strftime("%d-%m-%Y")
-    txn_id = f"TXN-{int(datetime.now().timestamp())}-{str(payment.id)[-6:]}"
-    remarks = body.remarks or "KrazyNepal Payment"
-    particulars = body.particulars or "KrazyNepal Order"
+
+    # 2. Date in Nepal Standard Time (UTC+5:45) as DD-MM-YYYY to match gateway server clock
+    npt_tz = timezone(timedelta(hours=5, minutes=45))
+    txn_date = datetime.now(npt_tz).strftime("%d-%m-%Y")
+
+    # 3. Unique Transaction ID: strictly <= 20 characters, alphanumeric
+    # Format: TXN{epoch_sec}{pay_suffix} -> 3 + 10 + 6 = 19 characters max
+    epoch_sec = int(datetime.now(timezone.utc).timestamp())
+    pay_suffix = str(payment.id)[-6:] if payment.id else "000000"
+    txn_id = f"TXN{epoch_sec}{pay_suffix}"[:20]
+
+    # 4. REFERENCEID: strictly <= 20 characters, alphanumeric
+    clean_ref = "".join(c for c in str(body.reference_id) if c.isalnum() or c in "-_")
+    connectips_ref_id = clean_ref[-20:] if clean_ref else "REF"
+
+    # 5. Remarks & Particulars: sanitize commas (to avoid breaking comma-separated token string) and truncate
+    remarks = (body.remarks or "KrazyNepal Payment").replace(",", " ").strip()[:50]
+    particulars = (body.particulars or "KrazyNepal Order").replace(",", " ").strip()[:100]
+    app_name = settings.CONNECTIPS_APP_NAME[:30]
 
     # Set all fields before single save
     payment.gateway = PaymentGateway.connectips
@@ -154,12 +170,13 @@ async def initiate_connectips(body: ConnectIPSInitiateRequest, user: Optional[Us
     try:
         token = generate_connectips_token(
             merchant_id=settings.CONNECTIPS_MERCHANT_ID,
-            app_name=settings.CONNECTIPS_APP_NAME,
+            app_id=settings.CONNECTIPS_USER_ID,
+            app_name=app_name,
             txn_id=txn_id,
             txn_date=txn_date,
             txn_crncy="NPR",
             txn_amt=amt_paisa,
-            reference_id=body.reference_id,
+            reference_id=connectips_ref_id,
             remarks=remarks,
             particulars=particulars,
         )
@@ -171,12 +188,12 @@ async def initiate_connectips(body: ConnectIPSInitiateRequest, user: Optional[Us
         "gateway_url": settings.CONNECTIPS_LOGIN_URL,
         "merchant_id": settings.CONNECTIPS_MERCHANT_ID,
         "app_id": settings.CONNECTIPS_USER_ID,
-        "app_name": settings.CONNECTIPS_APP_NAME,
+        "app_name": app_name,
         "txn_id": txn_id,
         "txn_date": txn_date,
         "txn_crncy": "NPR",
         "txn_amt": amt_paisa,
-        "reference_id": body.reference_id,
+        "reference_id": connectips_ref_id,
         "remarks": remarks,
         "particulars": particulars,
         "token": token,

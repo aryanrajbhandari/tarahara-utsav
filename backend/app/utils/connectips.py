@@ -9,6 +9,7 @@ import base64
 import logging
 from functools import lru_cache
 from pathlib import Path
+from typing import Optional
 
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import padding
@@ -90,24 +91,28 @@ def _load_private_key():
 
 def generate_connectips_token(
     merchant_id: str,
-    app_name: str,
-    txn_id: str,
-    txn_date: str,
-    txn_crncy: str,
-    txn_amt: str,
-    reference_id: str,
+    app_id: Optional[str] = None,
+    app_name: str = "",
+    txn_id: str = "",
+    txn_date: str = "",
+    txn_crncy: str = "NPR",
+    txn_amt: str = "",
+    reference_id: str = "",
     remarks: str = "Payment",
     particulars: str = "Payment",
 ) -> str:
     """
     Generate SHA256withRSA signature token for ConnectIPS payment request.
 
-    The signing string format (per NCHL documentation):
-    MERCHANTID={},APPNAME={},TXNID={},TXNDATE={},TXNCRNCY={},TXNAMT={},
+    The signing string format (per official NCHL documentation):
+    MERCHANTID={},APPID={},APPNAME={},TXNID={},TXNDATE={},TXNCRNCY={},TXNAMT={},
     REFERENCEID={},REMARKS={},PARTICULARS={},TOKEN=TOKEN
     """
+    resolved_app_id = app_id or settings.CONNECTIPS_USER_ID
+
     raw_string = (
         f"MERCHANTID={merchant_id},"
+        f"APPID={resolved_app_id},"
         f"APPNAME={app_name},"
         f"TXNID={txn_id},"
         f"TXNDATE={txn_date},"

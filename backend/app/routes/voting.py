@@ -46,6 +46,7 @@ from app.models.voting import (
     NPT_OFFSET_SECONDS,
 )
 from app.models.payment import Payment, PaymentStatus
+from app.models.user import User
 from app.auth.dependencies import get_current_user, get_optional_user
 from app.database.connection import get_db
 

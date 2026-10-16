@@ -1058,41 +1058,58 @@ export default function AdminVotingPage() {
                 ) : campaignReport ? (
                   <>
                     {/* KPI Summary */}
-                    <div className="grid grid-cols-3 gap-3">
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                       <div className="bg-stone-50 border border-stone-200 rounded-2xl p-4">
                         <span className="text-[10px] uppercase font-bold text-stone-400 block tracking-wider">
                           Total Votes (Tallies)
                         </span>
                         <span className="font-serif text-2xl font-light text-stone-900 mt-1 block">
-                          {campaignReport.total_votes ?? 0}
+                          {(campaignReport.total_votes ?? 0).toLocaleString()}
                         </span>
                       </div>
                       <div className="bg-stone-50 border border-stone-200 rounded-2xl p-4">
                         <span className="text-[10px] uppercase font-bold text-stone-400 block tracking-wider">
-                          Vote Records (DB Count)
+                          Confirmed Votes (Audit)
                         </span>
                         <span className="font-serif text-2xl font-light text-amber-600 mt-1 block">
-                          {campaignReport.total_vote_records ?? 0}
+                          {(campaignReport.total_confirmed_votes ?? campaignReport.total_votes ?? 0).toLocaleString()}
                         </span>
                       </div>
                       <div className="bg-stone-50 border border-stone-200 rounded-2xl p-4">
                         <span className="text-[10px] uppercase font-bold text-stone-400 block tracking-wider">
-                          Counter Sync Status
+                          Transactions (DB)
                         </span>
-                        <span
-                          className={`text-xs font-bold px-2 py-0.5 rounded-full inline-block mt-2 ${
-                            campaignReport.total_votes ===
-                            campaignReport.total_vote_records
-                              ? 'bg-green-100 text-green-700'
-                              : 'bg-red-100 text-red-700'
-                          }`}
-                        >
-                          {campaignReport.total_votes ===
-                          campaignReport.total_vote_records
-                            ? '✓ 100% In Sync'
-                            : '⚠️ Divergence Detected (Click Reconcile)'}
+                        <span className="font-serif text-2xl font-light text-stone-700 mt-1 block">
+                          {(campaignReport.total_vote_records ?? 0).toLocaleString()}
                         </span>
                       </div>
+                      <div className="bg-stone-50 border border-stone-200 rounded-2xl p-4">
+                        <span className="text-[10px] uppercase font-bold text-stone-400 block tracking-wider">
+                          Total Revenue (Paid)
+                        </span>
+                        <span className="font-serif text-2xl font-light text-emerald-700 mt-1 block">
+                          Rs. {(campaignReport.total_revenue ?? 0).toLocaleString()}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between bg-stone-50/70 border border-stone-200 rounded-xl px-4 py-2.5 text-xs">
+                      <span className="text-stone-500 font-medium">
+                        Live Integrity Check (Candidate Tallies vs Confirmed Records):
+                      </span>
+                      <span
+                        className={`text-xs font-bold px-2.5 py-1 rounded-full inline-block ${
+                          (campaignReport.total_votes ?? 0) ===
+                          (campaignReport.total_confirmed_votes ?? campaignReport.total_votes ?? 0)
+                            ? 'bg-green-100 text-green-700'
+                            : 'bg-red-100 text-red-700'
+                        }`}
+                      >
+                        {(campaignReport.total_votes ?? 0) ===
+                        (campaignReport.total_confirmed_votes ?? campaignReport.total_votes ?? 0)
+                          ? '✓ 100% In Sync (Tamper-Free)'
+                          : '⚠️ Divergence Detected (Click Reconcile)'}
+                      </span>
                     </div>
 
                     {/* Platform Allocations List */}

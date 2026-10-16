@@ -33,7 +33,7 @@ from app.models.core import AuditLog, AppConfig
 from app.models.voting import (
     VotingCampaign, Contestant, VoteRecord,
     VotingPlatform, VoteAllocation, VoteAuditLog,
-    AllocationStatus,
+    AllocationStatus, VoteStatus,
 )
 
 from app.auth.dependencies import get_admin_user, get_admin_or_owner_user
@@ -1543,6 +1543,88 @@ async def admin_create_campaign(body: VotingCampaignCreate, request: Request, ad
     await log_action(str(admin.id), "create_voting_campaign", "voting_campaign", str(campaign.id), request)
     return campaign.model_dump(by_alias=True)
 
+
+async def reconcile_campaign_counters(campaign_id: str) -> dict:
+    """
+    Automated Counter Reconciliation Engine:
+    Recalculates Contestant total_votes and VoteAllocation used_votes / remaining_votes
+    directly from immutable confirmed VoteRecord quantities, repairing any counter drift.
+    """
+    db = get_db()
+    contestants = await Contestant.find({"campaign_id": campaign_id}).to_list()
+    contestant_corrections = []
+
+    for c in contestants:
+        pipeline = [
+            {"$match": {"contestant_id": str(c.id), "status": VoteStatus.confirmed.value}},
+            {"$group": {"_id": None, "total": {"$sum": "$quantity"}}},
+        ]
+        res = await db["vote_records"].aggregate(pipeline).to_list(1)
+        actual_votes = int(res[0]["total"]) if res and res[0].get("total") is not None else 0
+
+        if c.total_votes != actual_votes:
+            old = c.total_votes
+            c.total_votes = actual_votes
+            c.updated_at = datetime.now(timezone.utc)
+            await c.save()
+            contestant_corrections.append({
+                "contestant_id": str(c.id),
+                "name": c.name,
+                "old_votes": old,
+                "new_votes": actual_votes,
+            })
+
+    allocations = await VoteAllocation.find({"campaign_id": campaign_id}).to_list()
+    allocation_corrections = []
+
+    for alloc in allocations:
+        pipeline = [
+            {"$match": {"allocation_id": str(alloc.id), "status": VoteStatus.confirmed.value}},
+            {"$group": {"_id": None, "total": {"$sum": "$quantity"}}},
+        ]
+        res = await db["vote_records"].aggregate(pipeline).to_list(1)
+        actual_used = int(res[0]["total"]) if res and res[0].get("total") is not None else 0
+        expected_remaining = max(0, alloc.allocated_votes - actual_used)
+
+        if alloc.used_votes != actual_used or alloc.remaining_votes != expected_remaining:
+            old_used = alloc.used_votes
+            old_rem = alloc.remaining_votes
+            alloc.used_votes = actual_used
+            alloc.remaining_votes = expected_remaining
+            alloc.updated_at = datetime.now(timezone.utc)
+            await alloc.save()
+            allocation_corrections.append({
+                "allocation_id": str(alloc.id),
+                "platform_id": alloc.platform_id,
+                "old_used": old_used,
+                "new_used": actual_used,
+                "old_remaining": old_rem,
+                "new_remaining": expected_remaining,
+            })
+
+    total_records = await VoteRecord.find({
+        "campaign_id": campaign_id,
+        "status": VoteStatus.confirmed.value,
+    }).count()
+
+    tot_pipeline = [
+        {"$match": {"campaign_id": campaign_id, "status": VoteStatus.confirmed.value}},
+        {"$group": {"_id": None, "total_votes": {"$sum": "$quantity"}}},
+    ]
+    tot_res = await db["vote_records"].aggregate(tot_pipeline).to_list(1)
+    total_confirmed_votes = int(tot_res[0]["total_votes"]) if tot_res and tot_res[0].get("total_votes") is not None else 0
+
+    return {
+        "campaign_id": campaign_id,
+        "total_vote_records": total_records,
+        "total_confirmed_votes": total_confirmed_votes,
+        "contestant_corrections": contestant_corrections,
+        "allocation_corrections": allocation_corrections,
+        "status": "reconciled",
+        "message": f"Successfully verified {total_confirmed_votes} confirmed votes across {total_records} transactions for {len(contestants)} contestants.",
+    }
+
+
 @router.patch("/voting-campaigns/{id}", summary="Update Voting Campaign")
 async def admin_update_campaign(id: str, body: VotingCampaignUpdate, request: Request, admin=Depends(get_admin_or_owner_user)):
     _require_super_admin(admin)
@@ -1564,6 +1646,8 @@ async def admin_update_campaign(id: str, body: VotingCampaignUpdate, request: Re
             setattr(campaign, k, v)
         campaign.updated_at = datetime.now(timezone.utc)
         await campaign.save()
+        # Automatically recount and reconcile all counters on edit
+        await reconcile_campaign_counters(id)
         await log_action(str(admin.id), "update_voting_campaign", "voting_campaign", id, request, update_data)
     return campaign.model_dump(by_alias=True)
 
@@ -1611,6 +1695,11 @@ async def admin_update_contestant(id: str, body: ContestantUpdate, request: Requ
             setattr(contestant, k, v)
         contestant.updated_at = datetime.now(timezone.utc)
         await contestant.save()
+        # Automatically recount and reconcile all counters on edit
+        await reconcile_campaign_counters(contestant.campaign_id)
+        refreshed = await Contestant.get(id)
+        if refreshed:
+            contestant = refreshed
         await log_action(str(admin.id), "update_contestant", "contestant", id, request, update_data)
     return contestant.model_dump(by_alias=True)
 
@@ -1869,14 +1958,20 @@ async def admin_campaign_vote_report(
     # 1. Per-allocation stats
     allocations = await VoteAllocation.find({"campaign_id": campaign_id}).to_list()
     allocation_stats = []
-    grand_total_from_records = 0
     for alloc in allocations:
         platform = await VotingPlatform.get(alloc.platform_id)
-        votes = await VoteRecord.find({
-            "campaign_id": campaign_id,
-            "allocation_id": str(alloc.id),
-        }).count()
-        grand_total_from_records += votes
+        alloc_pipeline = [
+            {
+                "$match": {
+                    "campaign_id": campaign_id,
+                    "allocation_id": str(alloc.id),
+                    "status": VoteStatus.confirmed.value,
+                }
+            },
+            {"$group": {"_id": None, "total": {"$sum": "$quantity"}}},
+        ]
+        alloc_res = await db["vote_records"].aggregate(alloc_pipeline).to_list(1)
+        votes = int(alloc_res[0]["total"]) if alloc_res and alloc_res[0].get("total") is not None else 0
         allocation_stats.append({
             "allocation_id":           str(alloc.id),
             "platform_id":             alloc.platform_id,
@@ -1903,29 +1998,45 @@ async def admin_campaign_vote_report(
 
     # 3. Daily breakdown using MongoDB aggregation
     daily_pipeline = [
-        {"$match": {"campaign_id": campaign_id}},
-        {"$group": {"_id": "$vote_date", "votes": {"$sum": 1}}},
+        {"$match": {"campaign_id": campaign_id, "status": VoteStatus.confirmed.value}},
+        {"$group": {"_id": "$vote_date", "votes": {"$sum": "$quantity"}}},
         {"$sort": {"_id": 1}},
         {"$project": {"date": "$_id", "votes": 1, "_id": 0}},
     ]
     daily_breakdown = await db["vote_records"].aggregate(daily_pipeline).to_list(None)
 
-    total_votes_sum = sum(c.total_votes for c in contestants)
+    # 4. Verified Confirmed Votes & Revenue from confirmed records
+    rec_pipeline = [
+        {"$match": {"campaign_id": campaign_id, "status": VoteStatus.confirmed.value}},
+        {
+            "$group": {
+                "_id": None,
+                "total_votes": {"$sum": "$quantity"},
+                "total_revenue": {"$sum": "$total_amount"},
+                "record_count": {"$sum": 1},
+            }
+        },
+    ]
+    rec_res = await db["vote_records"].aggregate(rec_pipeline).to_list(1)
+    total_confirmed_from_records = int(rec_res[0]["total_votes"]) if rec_res and rec_res[0].get("total_votes") is not None else 0
+    total_revenue = round(float(rec_res[0]["total_revenue"]), 2) if rec_res and rec_res[0].get("total_revenue") is not None else 0.0
+    total_vote_records = int(rec_res[0]["record_count"]) if rec_res and rec_res[0].get("record_count") is not None else 0
 
+    total_votes_sum = sum(c.total_votes for c in contestants)
     price_per_vote = float(getattr(campaign, "price_per_vote", 0.0) or 0.0)
-    total_revenue = round(total_votes_sum * price_per_vote, 2)
 
     return {
-        "campaign_id":        campaign_id,
-        "campaign_title":     campaign.title,
-        "event_id":           campaign.event_id,
-        "price_per_vote":     price_per_vote,
-        "total_revenue":      total_revenue,
-        "total_votes":        total_votes_sum,
-        "total_vote_records": grand_total_from_records,
-        "allocations":        allocation_stats,
-        "contestants":        contestant_stats,
-        "daily_breakdown":    daily_breakdown,
+        "campaign_id":           campaign_id,
+        "campaign_title":        campaign.title,
+        "event_id":              campaign.event_id,
+        "price_per_vote":        price_per_vote,
+        "total_revenue":         total_revenue,
+        "total_votes":           total_votes_sum,
+        "total_confirmed_votes": total_confirmed_from_records,
+        "total_vote_records":    total_vote_records,
+        "allocations":           allocation_stats,
+        "contestants":           contestant_stats,
+        "daily_breakdown":       daily_breakdown,
     }
 
 
@@ -2010,7 +2121,7 @@ async def admin_aggregated_vote_report(
     Executed completely via MongoDB aggregation.
     """
     db = get_db()
-    match_stage: dict = {}
+    match_stage: dict = {"status": VoteStatus.confirmed.value}
     if campaign_id:
         match_stage["campaign_id"] = campaign_id
     if event_id:
@@ -2026,11 +2137,11 @@ async def admin_aggregated_vote_report(
     field = group_field_map.get(group_by, "$platform_id")
 
     pipeline = [
-        {"$match": match_stage} if match_stage else {"$match": {}},
+        {"$match": match_stage},
         {
             "$group": {
                 "_id":   field,
-                "votes": {"$sum": 1},
+                "votes": {"$sum": "$quantity"},
             }
         },
         {"$sort": {"votes": -1}},
@@ -2049,58 +2160,13 @@ async def admin_reconcile_campaign(
     """
     Automated Counter Reconciliation Engine:
     Recalculates Contestant total_votes and VoteAllocation used_votes / remaining_votes
-    directly from immutable VoteRecord counts, repairing any counter drift.
+    directly from immutable confirmed VoteRecord quantities, repairing any counter drift.
     """
     _require_super_admin(admin)
     campaign = await VotingCampaign.get(campaign_id)
     if not campaign:
         raise HTTPException(404, "Voting campaign not found")
 
-    contestant_corrections = []
-    contestants = await Contestant.find({"campaign_id": campaign_id}).to_list()
-    for c in contestants:
-        actual_votes = await VoteRecord.find({"contestant_id": str(c.id)}).count()
-        if c.total_votes != actual_votes:
-            old = c.total_votes
-            c.total_votes = actual_votes
-            c.updated_at = datetime.now(timezone.utc)
-            await c.save()
-            contestant_corrections.append({
-                "contestant_id": str(c.id),
-                "name": c.name,
-                "old_votes": old,
-                "new_votes": actual_votes,
-            })
-
-    allocation_corrections = []
-    allocations = await VoteAllocation.find({"campaign_id": campaign_id}).to_list()
-    for alloc in allocations:
-        actual_used = await VoteRecord.find({"allocation_id": str(alloc.id)}).count()
-        expected_remaining = max(0, alloc.allocated_votes - actual_used)
-        if alloc.used_votes != actual_used or alloc.remaining_votes != expected_remaining:
-            old_used = alloc.used_votes
-            old_rem = alloc.remaining_votes
-            alloc.used_votes = actual_used
-            alloc.remaining_votes = expected_remaining
-            alloc.updated_at = datetime.now(timezone.utc)
-            await alloc.save()
-            allocation_corrections.append({
-                "allocation_id": str(alloc.id),
-                "platform_id": alloc.platform_id,
-                "old_used": old_used,
-                "new_used": actual_used,
-                "old_remaining": old_rem,
-                "new_remaining": expected_remaining,
-            })
-
-    total_records = await VoteRecord.find({"campaign_id": campaign_id}).count()
+    result = await reconcile_campaign_counters(campaign_id)
     await log_action(str(admin.id), "reconcile_voting_counters", "voting_campaign", campaign_id, request)
-
-    return {
-        "campaign_id": campaign_id,
-        "total_vote_records": total_records,
-        "contestant_corrections": contestant_corrections,
-        "allocation_corrections": allocation_corrections,
-        "status": "reconciled",
-        "message": f"Successfully verified {total_records} vote records across {len(contestants)} contestants and {len(allocations)} allocations.",
-    }
+    return result

@@ -32,7 +32,8 @@ function CallbackContent() {
       return;
     }
 
-    if (status === 'cancel' || status === 'cancelled' || status === 'failure') {
+    const statusLower = status?.toLowerCase();
+    if (statusLower && ['cancel', 'cancelled', 'failure', 'failed', 'error'].includes(statusLower)) {
       setLoading(false);
       setErrorMsg('Payment was cancelled or closed on the gateway. No funds were debited.');
       return;
