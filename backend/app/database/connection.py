@@ -35,17 +35,20 @@ async def connect_db():
         "socketTimeoutMS": 15000,
     }
 
+    mongo_url = str(settings.MONGODB_URL).strip().strip("'\"")
+    db_name = str(settings.DB_NAME).strip().strip("'\"")
+
     # Use certifi CA certificates for MongoDB Atlas SSL/TLS on shared hosting
-    if "mongodb+srv" in settings.MONGODB_URL or "tls=true" in settings.MONGODB_URL.lower() or "ssl=true" in settings.MONGODB_URL.lower():
+    if "mongodb+srv" in mongo_url or "tls=true" in mongo_url.lower() or "ssl=true" in mongo_url.lower():
         try:
             import certifi
             client_kwargs["tlsCAFile"] = certifi.where()
         except ImportError:
             pass
 
-    temp_client = AsyncIOMotorClient(settings.MONGODB_URL, **client_kwargs)
+    temp_client = AsyncIOMotorClient(mongo_url, **client_kwargs)
     try:
-        db = temp_client[settings.DB_NAME]
+        db = temp_client[db_name]
         await init_beanie(
             database=db,
             document_models=[

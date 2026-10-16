@@ -48,6 +48,13 @@ class Settings(BaseSettings):
     ALLOWED_HOSTS: Union[List[str], str] = ["*"]
     TRUST_PROXY_HEADERS: bool = True
 
+    @field_validator("MONGODB_URL", "DB_NAME", mode="before")
+    @classmethod
+    def strip_mongo_strings(cls, v):
+        if isinstance(v, str):
+            return v.strip().strip("'\"")
+        return v
+
     @field_validator("ALLOWED_ORIGINS", "ALLOWED_HOSTS", mode="after")
     @classmethod
     def parse_str_or_list(cls, v):
