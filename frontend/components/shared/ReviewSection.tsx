@@ -25,6 +25,7 @@ interface ReviewSectionProps {
 
 export default function ReviewSection({ targetId, targetType }: ReviewSectionProps) {
   const { isAuthenticated } = useAuthStore();
+  const [mounted, setMounted] = useState(false);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -40,6 +41,10 @@ export default function ReviewSection({ targetId, targetType }: ReviewSectionPro
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     loadReviews();
@@ -113,7 +118,7 @@ export default function ReviewSection({ targetId, targetType }: ReviewSectionPro
           <h3 className="font-serif text-2xl sm:text-3xl font-light text-[#181716]">
             Reflections &amp; Verified Reviews
           </h3>
-          {isAuthenticated && !showForm && (
+          {mounted && isAuthenticated && !showForm && (
             <button
               onClick={() => setShowForm(true)}
               className="text-xs uppercase tracking-[0.16em] font-semibold text-[#8A1F2D] hover:underline"

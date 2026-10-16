@@ -27,6 +27,16 @@ export default function Navbar() {
   const { user, isAuthenticated, logout } = useAuthStore();
   const itemCount = useCartStore((s) => s.itemCount());
   const [isVenuesEnabled, setIsVenuesEnabled] = useState(true);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const effectiveAuth = mounted && isAuthenticated;
+  const effectiveUser = mounted ? user : null;
+  const effectiveItemCount = mounted ? itemCount : 0;
+  const effectiveIsAdmin = mounted && (user?.role === 'admin' || user?.role === 'palace_owner' || user?.role === 'hotel_owner');
 
   useEffect(() => {
     palacesApi.getStatus()
@@ -184,21 +194,21 @@ export default function Navbar() {
                   <line x1="3" y1="6" x2="21" y2="6" />
                   <path d="M16 10a4 4 0 0 1-8 0" />
                 </svg>
-                {itemCount > 0 && (
+                {effectiveItemCount > 0 && (
                   <span className="absolute -top-1 -right-1 bg-[#8A1F2D] text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center border border-[#0E0F12]">
-                    {itemCount > 9 ? '9+' : itemCount}
+                    {effectiveItemCount > 9 ? '9+' : effectiveItemCount}
                   </span>
                 )}
               </button>
 
               {/* User Account / Profile */}
-              {isAuthenticated ? (
+              {effectiveAuth ? (
                 <div className="relative group">
                   <button className="flex items-center gap-2 text-[12px] uppercase tracking-wider text-white/90 hover:text-[#C5A059] px-3 py-1.5 border border-white/20 hover:border-[#C5A059]/50 transition-all rounded-[2px]">
                     <span className="w-5 h-5 rounded-full bg-[#C5A059] text-[#0E0F12] font-serif font-bold text-[11px] flex items-center justify-center">
-                      {user?.first_name?.[0] || 'U'}
+                      {effectiveUser?.first_name?.[0] || 'U'}
                     </span>
-                    <span className="hidden sm:inline font-sans text-xs">{user?.first_name}</span>
+                    <span className="hidden sm:inline font-sans text-xs">{effectiveUser?.first_name}</span>
                   </button>
                   <div className="absolute right-0 top-full mt-2 w-48 bg-[#0E0F12] border border-white/10 rounded-[2px] shadow-2xl py-2 opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto transition-all">
                     <div className="px-4 py-2 border-b border-white/10 text-white/40 text-[10px] uppercase tracking-widest">
@@ -365,7 +375,7 @@ export default function Navbar() {
                     Local crafts, curated products and festival merchandise
                   </p>
                 </div>
-                {isAdmin && (
+                {effectiveIsAdmin && (
                   <div className="border-b border-white/5 pb-3">
                     <Link
                       href="/admin"
@@ -381,7 +391,7 @@ export default function Navbar() {
 
             {/* Mobile Bottom Actions */}
             <div className="space-y-4 pt-6 border-t border-white/10">
-              {!isAuthenticated ? (
+              {!effectiveAuth ? (
                 <div className="grid grid-cols-2 gap-3 pt-2">
                   <Link
                     href="/login"
@@ -400,7 +410,7 @@ export default function Navbar() {
                 </div>
               ) : (
                 <div className="flex items-center justify-between text-xs text-white/60 pt-2">
-                  <span>Signed in as {user?.email}</span>
+                  <span>Signed in as {effectiveUser?.email}</span>
                   <button
                     onClick={() => {
                       logout();
