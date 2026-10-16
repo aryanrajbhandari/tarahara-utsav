@@ -14,6 +14,8 @@ class HeroBanner(Document):
     cta_link: Optional[str] = None
     priority: int = 1
     is_active: bool = True
+    event_id: Optional[str] = None
+    event_date: Optional[datetime] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 

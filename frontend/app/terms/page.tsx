@@ -25,7 +25,7 @@ export default function TermsPage() {
           <h2 className="font-serif text-xl font-light text-stone-900 pt-2">Account responsibility</h2>
           <p>
             You are responsible for keeping your account credentials confidential and for all activity under
-            your account. Report any unauthorised use to support@krazynepal.com.
+            your account. Report any unauthorised use to krazynepal9@gmail.com (Phone: +977 981-7302575).
           </p>
           <h2 className="font-serif text-xl font-light text-stone-900 pt-2">Limitation of liability</h2>
           <p>

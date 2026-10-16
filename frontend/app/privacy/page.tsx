@@ -25,7 +25,7 @@ export default function PrivacyPage() {
           <h2 className="font-serif text-xl font-light text-stone-900 pt-2">Your rights</h2>
           <p>
             You may access, correct, or delete your account information at any time from your account settings,
-            or by contacting us at support@krazynepal.com.
+            or by contacting us at krazynepal9@gmail.com (Phone: +977 981-7302575).
           </p>
         </div>
       </div>

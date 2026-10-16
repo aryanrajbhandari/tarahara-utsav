@@ -138,7 +138,7 @@ export default function Footer() {
               <span className="text-[10px] uppercase tracking-[0.2em] text-[#C5A059] font-medium block mb-2.5">
                 Connect With Us
               </span>
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2.5 mb-3">
                 {SOCIAL_LINKS.map((network) => (
                   <a
                     key={network.name}
@@ -152,6 +152,20 @@ export default function Footer() {
                     {network.icon}
                   </a>
                 ))}
+              </div>
+              <div className="space-y-1.5 text-xs text-white/70 font-light pt-1">
+                <a
+                  href="tel:+9779817302575"
+                  className="hover:text-[#C5A059] transition-colors flex items-center gap-1.5"
+                >
+                  <span className="text-stone-400">📞</span> +977 981-7302575
+                </a>
+                <a
+                  href="mailto:krazynepal9@gmail.com"
+                  className="hover:text-[#C5A059] transition-colors flex items-center gap-1.5"
+                >
+                  <span className="text-stone-400">✉️</span> krazynepal9@gmail.com
+                </a>
               </div>
             </div>
           </div>

@@ -224,7 +224,7 @@ export default function PartyPalaceVendors({ venueName = 'this venue' }: Props) 
             Showcase your photography studio, bridal salon, or decor services directly to couples and families booking celebration venues across Nepal.
           </p>
           <a
-            href="mailto:contact@krazynepal.com?subject=Vendor%20Partnership%20Inquiry"
+            href="mailto:krazynepal9@gmail.com?subject=Vendor%20Partnership%20Inquiry"
             className="inline-flex items-center gap-2 btn-resort-primary text-xs uppercase tracking-wider"
           >
             Partner With KrazyNepal →

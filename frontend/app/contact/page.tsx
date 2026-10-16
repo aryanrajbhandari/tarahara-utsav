@@ -31,10 +31,10 @@ export default function ContactPage() {
               For general inquiries, reservation assistance, or corporate partnerships:
             </p>
             <a
-              href="mailto:support@krazynepal.com"
+              href="mailto:krazynepal9@gmail.com"
               className="font-serif text-lg text-[#8A1F2D] hover:underline"
             >
-              support@krazynepal.com
+              krazynepal9@gmail.com
             </a>
           </div>
 
@@ -45,9 +45,24 @@ export default function ContactPage() {
             </span>
             <h3 className="font-serif text-2xl font-light text-[#181716] mb-3">Concierge Line &amp; WhatsApp</h3>
             <p className="text-xs text-stone-500 font-light mb-4">
-              Direct line for urgent check-in queries and itinerary modifications:
+              Direct line for urgent inquiries, ticket assistance, and reservation support:
             </p>
-            <p className="font-serif text-lg text-[#181716] font-medium">+977-1-400-0000</p>
+            <div className="space-y-2">
+              <a
+                href="tel:+9779817302575"
+                className="font-serif text-xl text-[#181716] hover:text-[#8A1F2D] font-medium block transition-colors"
+              >
+                +977 981-7302575
+              </a>
+              <a
+                href="https://wa.me/9779817302575"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-full border border-emerald-200 transition-colors"
+              >
+                <span>💬</span> Connect on WhatsApp (+977 981-7302575)
+              </a>
+            </div>
           </div>
 
           {/* Location Reception */}

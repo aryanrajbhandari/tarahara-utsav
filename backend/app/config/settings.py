@@ -85,7 +85,7 @@ class Settings(BaseSettings):
     # ── Email (Brevo / Resend) ──────────────────────────
     BREVO_API_KEY: str = ""
     RESEND_API_KEY: str = ""
-    EMAIL_FROM: str = "noreply@krazynepal.com"
+    EMAIL_FROM: str = "krazynepal9@gmail.com"
     EMAIL_FROM_NAME: str = "Krazy Nepal"
     APP_URL: str = "http://localhost:3000"
 

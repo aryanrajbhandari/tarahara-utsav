@@ -20,6 +20,8 @@ class CreateBannerRequest(BaseModel):
     cta_link: Optional[str] = None
     priority: int = 1
     is_active: bool = True
+    event_id: Optional[str] = None
+    event_date: Optional[datetime] = None
 
 
 class UpdateBannerRequest(BaseModel):
@@ -31,6 +33,8 @@ class UpdateBannerRequest(BaseModel):
     cta_link: Optional[str] = None
     priority: Optional[int] = None
     is_active: Optional[bool] = None
+    event_id: Optional[str] = None
+    event_date: Optional[datetime] = None
 
 
 class UpdateIntervalRequest(BaseModel):
@@ -102,6 +106,8 @@ async def create_banner(
         cta_link=data.cta_link.strip() if data.cta_link else None,
         priority=data.priority,
         is_active=data.is_active,
+        event_id=data.event_id.strip() if data.event_id else None,
+        event_date=data.event_date,
     )
     await banner.insert()
 

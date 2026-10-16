@@ -379,6 +379,30 @@ export interface HeroBanner {
   cta_link?: string;
   priority: number;
   is_active: boolean;
+  event_id?: string;
+  event_date?: string;
+  event_slug?: string;
   created_at?: string;
   updated_at?: string;
 }
+
+export interface CarouselSlide {
+  id: string;
+  _id?: string;
+  title: string;
+  subtitle?: string;
+  eyebrow?: string;
+  image_url: string;
+  cta_text?: string;
+  cta_link?: string;
+  priority?: number;
+  is_active?: boolean;
+  is_event?: boolean;
+  event_id?: string;
+  event_slug?: string;
+  event_start_datetime?: string;
+  event_end_datetime?: string;
+  event_venue?: string;
+  event_category?: string;
+}
+

@@ -83,6 +83,43 @@ export default function AboutPage() {
             </Link>
           </div>
         </div>
+
+        {/* Direct Connect & Concierge Section */}
+        <div className="bg-[#0E0F12] text-white p-8 sm:p-10 rounded-[2px] shadow-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 border border-white/10">
+          <div>
+            <span className="text-[10px] uppercase tracking-[0.22em] font-semibold text-[#DFBF7A] block mb-1.5">
+              Direct Inquiries &amp; Partnerships
+            </span>
+            <h3 className="font-serif text-2xl font-light text-white mb-2">
+              Connect With Our Team
+            </h3>
+            <p className="text-white/60 text-xs sm:text-sm font-light leading-relaxed max-w-md">
+              Have questions about celebration venue bookings, event ticketing, or brand collaborations? Reach out directly.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+            <a
+              href="tel:+9779817302575"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-[2px] bg-white/10 hover:bg-white/15 text-white border border-white/20 text-xs tracking-wider font-medium transition-all"
+            >
+              <span>📞</span> +977 981-7302575
+            </a>
+            <a
+              href="https://wa.me/9779817302575"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-[2px] bg-emerald-600 hover:bg-emerald-500 text-white text-xs tracking-wider font-semibold transition-all shadow"
+            >
+              <span>💬</span> WhatsApp
+            </a>
+            <a
+              href="mailto:krazynepal9@gmail.com"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-[2px] bg-[#DFBF7A] hover:bg-[#c9a75d] text-[#181716] text-xs tracking-wider font-semibold transition-all shadow"
+            >
+              <span>✉️</span> krazynepal9@gmail.com
+            </a>
+          </div>
+        </div>
       </div>
     </div>
   );
