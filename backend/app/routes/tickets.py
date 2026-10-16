@@ -111,11 +111,11 @@ async def purchase_ticket(body: TicketPurchase, request: Request, user: Optional
     if category.get("available_quantity", 0) < body.quantity:
         raise HTTPException(400, "Not enough tickets available")
 
-    # ── Platform & Allocation Resolution (Requirement #1, #2, #8) ────────────
+    # ── Platform & Allocation Resolution (Optional / Auxiliary) ──────────────
     platform: Optional[Platform] = None
     allocation: Optional[TicketAllocation] = None
 
-    # 1. Check Platform API Key in headers (external platform integration)
+    # Check Platform API Key in headers if external partner is calling
     api_key = request.headers.get("X-API-Key") or request.headers.get("X-Platform-Key")
     if api_key:
         platform = await Platform.find_one(
@@ -124,115 +124,31 @@ async def purchase_ticket(body: TicketPurchase, request: Request, user: Optional
         )
         if not platform:
             raise HTTPException(status_code=401, detail="Invalid or deactivated Platform API Key")
-    elif body.platform_id:
-        if body.platform_id == ORGANIZER_PLATFORM_SLUG:
-            platform = await Platform.find_one(Platform.slug == ORGANIZER_PLATFORM_SLUG)
-        else:
-            try:
-                platform = await Platform.get(body.platform_id)
-            except Exception:
-                platform = None
-        if not platform or not platform.is_active:
-            raise HTTPException(status_code=404, detail="Specified selling platform not found or inactive")
+    elif body.platform_id and body.platform_id != "direct" and body.platform_id != ORGANIZER_PLATFORM_SLUG:
+        try:
+            platform = await Platform.get(body.platform_id)
+        except Exception:
+            platform = None
 
-    # 2. Resolve Allocation & Enforce Isolation
+    # If external platform partner was specified, locate its allocation if available
     if platform:
-        # Platform isolation check: Platform can only sell from its own allocation
         alloc_query = {
             "event_id": body.event_id,
             "category_name": body.category_name,
             "platform_id": str(platform.id),
         }
         allocation = await TicketAllocation.find_one(alloc_query)
-        if body.allocation_id:
-            if not allocation or str(allocation.id) != body.allocation_id:
-                raise HTTPException(
-                    status_code=403,
-                    detail="Requested allocation does not belong to the authorized platform",
-                )
-        if not allocation:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Platform '{platform.name}' has no active ticket allocation for category '{body.category_name}'",
-            )
-        if allocation.status != AllocationStatus.active:
-            raise HTTPException(status_code=400, detail="This ticket allocation is currently paused or inactive")
-        if allocation.remaining_quantity < body.quantity:
-            raise HTTPException(status_code=400, detail="Platform allocation capacity exceeded; no tickets remaining in this quota")
-    elif body.allocation_id:
-        # Allocation ID provided directly
-        allocation = await TicketAllocation.get(body.allocation_id)
-        if not allocation:
-            raise HTTPException(status_code=404, detail="Ticket allocation not found")
-        if allocation.event_id != body.event_id or allocation.category_name != body.category_name:
-            raise HTTPException(status_code=400, detail="Allocation does not match requested event or category")
-        if allocation.status != AllocationStatus.active:
-            raise HTTPException(status_code=400, detail="This ticket allocation is currently paused or inactive")
-        if allocation.remaining_quantity < body.quantity:
-            raise HTTPException(status_code=400, detail="Platform allocation capacity exceeded; no tickets remaining in this quota")
-        platform = await Platform.get(allocation.platform_id)
-    else:
-        # Standard purchase on Tarahara Utsav storefront:
-        # Resolve our distributor platform and its allocated quota
-        platform = await Platform.find_one({"slug": {"$in": ["taraharautsav", ORGANIZER_PLATFORM_SLUG]}})
-        if not platform:
-            from app.routes.platforms import get_or_create_default_platform
-            platform = await get_or_create_default_platform()
-
-        allocation = await TicketAllocation.find_one(
-            TicketAllocation.event_id == body.event_id,
-            TicketAllocation.category_name == body.category_name,
-            TicketAllocation.platform_id == str(platform.id),
-            TicketAllocation.status == AllocationStatus.active,
-        )
-        if not allocation:
-            # Auto-provision allocation directly from event category quota
-            total_qty = int(category.get("total_quantity", 100))
-            avail_qty = int(category.get("available_quantity", total_qty))
-            allocation = TicketAllocation(
-                event_id=body.event_id,
-                category_name=body.category_name,
-                platform_id=str(platform.id),
-                allocated_quantity=total_qty,
-                sold_quantity=max(0, total_qty - avail_qty),
-                remaining_quantity=avail_qty,
-                status=AllocationStatus.active if avail_qty > 0 else AllocationStatus.depleted,
-            )
-            await allocation.insert()
-
-        if allocation.remaining_quantity < body.quantity:
-            raise HTTPException(status_code=400, detail="Tarahara Utsav ticket allocation capacity exceeded; this quota is sold out")
 
     unit_price    = max(0.0, float(category.get("price", 0.0)))
     total_price   = round(unit_price * body.quantity, 2)
     ticket_number = f"SN-{secrets.token_hex(6).upper()}"
 
-    # Calculate financial reconciliation figures (Requirement #5)
     comm_rate = platform.commission_rate if platform else 0.0
     commission_amount = round(total_price * comm_rate, 2)
     organizer_payout = round(total_price - commission_amount, 2)
 
-    # ── Atomic Capacity Updates (Requirement #6) ─────────────────────────────
-    # 1. If allocation exists, atomically decrement allocation remaining quota
-    if allocation:
-        alloc_res = await TicketAllocation.get_motor_collection().find_one_and_update(
-            {
-                "_id": PydanticObjectId(allocation.id),
-                "status": AllocationStatus.active.value,
-                "remaining_quantity": {"$gte": body.quantity},
-            },
-            {
-                "$inc": {
-                    "remaining_quantity": -body.quantity,
-                    "sold_quantity": body.quantity,
-                }
-            },
-            return_document=True,
-        )
-        if not alloc_res:
-            raise HTTPException(status_code=400, detail="Platform allocation sold out while processing your request")
-
-    # 2. Atomically decrement global event category quantity
+    # ── Authoritative Atomic Capacity Decrement directly on Event Category ──
+    # Manually entered ticket capacity on the event is the source of truth
     event_res = await Event.get_motor_collection().find_one_and_update(
         {
             "_id": event.id,
@@ -240,15 +156,20 @@ async def purchase_ticket(body: TicketPurchase, request: Request, user: Optional
             "ticket_categories.available_quantity": {"$gte": body.quantity},
         },
         {"$inc": {"ticket_categories.$.available_quantity": -body.quantity}},
+        return_document=True,
     )
     if not event_res:
-        # Rollback allocation decrement if global decrement failed
-        if allocation:
+        raise HTTPException(status_code=400, detail="Tickets for this category are sold out or remaining capacity is insufficient")
+
+    # If an external partner allocation exists, sync its counters in the background
+    if allocation:
+        try:
             await TicketAllocation.get_motor_collection().update_one(
                 {"_id": PydanticObjectId(allocation.id)},
-                {"$inc": {"remaining_quantity": body.quantity, "sold_quantity": -body.quantity}},
+                {"$inc": {"remaining_quantity": -body.quantity, "sold_quantity": body.quantity}},
             )
-        raise HTTPException(400, "Event tickets sold out while processing your request")
+        except Exception:
+            pass
 
     # QR encodes direct mobile check-in URL for universal phone camera scanning
     qr_code = _make_qr(

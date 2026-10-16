@@ -58,6 +58,26 @@ interface Attendee {
   created_at?: string;
 }
 
+interface TicketInventoryTier {
+  name: string;
+  price: number;
+  total_quantity: number;
+  sold_quantity: number;
+  available_quantity: number;
+  revenue: number;
+  description?: string;
+}
+
+interface TicketInventoryData {
+  event_id: string;
+  event_title: string;
+  total_tickets_we_have: number;
+  total_sold: number;
+  total_available: number;
+  total_revenue: number;
+  tiers: TicketInventoryTier[];
+}
+
 const EVENT_CATEGORIES = ['Music', 'Art', 'Food', 'Wellness', 'Sports', 'Conference', 'Festival', 'Workshop'];
 
 export default function AdminEventsPage() {
@@ -76,6 +96,22 @@ export default function AdminEventsPage() {
   const [attendees, setAttendees] = useState<Attendee[]>([]);
   const [loadingAttendees, setLoadingAttendees] = useState(false);
   const [attendeeSearchQuery, setAttendeeSearchQuery] = useState('');
+
+  // Ticket Inventory Modal State
+  const [inventoryModalOpen, setInventoryModalOpen] = useState(false);
+  const [inventoryEvent, setInventoryEvent] = useState<Event | null>(null);
+  const [inventoryData, setInventoryData] = useState<TicketInventoryData | null>(null);
+  const [loadingInventory, setLoadingInventory] = useState(false);
+  const [savingTier, setSavingTier] = useState<string | null>(null);
+  const [tierAdjustValues, setTierAdjustValues] = useState<Record<string, number>>({});
+  const [tierAdjustModes, setTierAdjustModes] = useState<Record<string, 'add' | 'set'>>({});
+
+  // Quick Add New Tier inside Inventory Modal
+  const [quickTierName, setQuickTierName] = useState('');
+  const [quickTierPrice, setQuickTierPrice] = useState<number>(500);
+  const [quickTierQty, setQuickTierQty] = useState<number>(100);
+  const [quickTierDesc, setQuickTierDesc] = useState('');
+  const [addingQuickTier, setAddingQuickTier] = useState(false);
 
   // Form Fields
   const [title, setTitle] = useState('');
@@ -236,6 +272,91 @@ export default function AdminEventsPage() {
       console.error(err);
     } finally {
       setLoadingAttendees(false);
+    }
+  };
+
+  const openInventoryModal = async (event: Event) => {
+    const eventId = event.id ?? event._id;
+    if (!eventId) return;
+    setInventoryEvent(event);
+    setInventoryModalOpen(true);
+    setLoadingInventory(true);
+    try {
+      const res = await adminApi.getEventTicketInventory(eventId);
+      setInventoryData(res.data);
+      const initialVals: Record<string, number> = {};
+      const initialModes: Record<string, 'add' | 'set'> = {};
+      (res.data.tiers || []).forEach((tier: TicketInventoryTier) => {
+        initialVals[tier.name] = 50; // default +50 tickets to add
+        initialModes[tier.name] = 'add';
+      });
+      setTierAdjustValues(initialVals);
+      setTierAdjustModes(initialModes);
+    } catch (err: any) {
+      toast.error('Failed to load ticket inventory: ' + (err.response?.data?.detail || err.message));
+    } finally {
+      setLoadingInventory(false);
+    }
+  };
+
+  const handleUpdateTierStock = async (tier: TicketInventoryTier) => {
+    if (!inventoryEvent) return;
+    const eventId = inventoryEvent.id ?? inventoryEvent._id;
+    if (!eventId) return;
+
+    const mode = tierAdjustModes[tier.name] || 'add';
+    const val = Number(tierAdjustValues[tier.name] ?? 0);
+    if (val < 0) return toast.error('Ticket quantity cannot be negative');
+
+    setSavingTier(tier.name);
+    try {
+      const payloadTier: any = { name: tier.name };
+      if (mode === 'add') {
+        payloadTier.add_quantity = val;
+      } else {
+        payloadTier.total_quantity = val;
+      }
+      const res = await adminApi.updateEventTicketInventory(eventId, { tiers: [payloadTier] });
+      setInventoryData(res.data);
+      toast.success(`Updated ticket stock for "${tier.name}"!`);
+      fetchEvents();
+    } catch (err: any) {
+      toast.error('Failed to update ticket count: ' + (err.response?.data?.detail || err.message));
+    } finally {
+      setSavingTier(null);
+    }
+  };
+
+  const handleCreateQuickTier = async () => {
+    if (!inventoryEvent) return;
+    const eventId = inventoryEvent.id ?? inventoryEvent._id;
+    if (!eventId) return;
+
+    if (!quickTierName.trim()) return toast.error('Ticket tier name is required');
+    if (quickTierPrice < 0) return toast.error('Price cannot be negative');
+    if (quickTierQty <= 0) return toast.error('Number of tickets must be at least 1');
+
+    setAddingQuickTier(true);
+    try {
+      const res = await adminApi.updateEventTicketInventory(eventId, {
+        tiers: [{
+          name: quickTierName.trim(),
+          price: quickTierPrice,
+          total_quantity: quickTierQty,
+          description: quickTierDesc.trim() || undefined,
+        }]
+      });
+      setInventoryData(res.data);
+      setQuickTierName('');
+      setQuickTierPrice(500);
+      setQuickTierQty(100);
+      setQuickTierDesc('');
+      toast.success('New ticket tier created and added to inventory!');
+      fetchEvents();
+    } catch (err: any) {
+      toast.error('Failed to add tier: ' + (err.response?.data?.detail || err.message));
+    } finally {
+      setAddingQuickTier(false);
     }
   };
 
@@ -436,6 +557,7 @@ export default function AdminEventsPage() {
                   <th className="p-4 pl-6 font-medium text-xs uppercase tracking-wide">Event Title</th>
                   <th className="p-4 font-medium text-xs uppercase tracking-wide">Category & SKU</th>
                   <th className="p-4 font-medium text-xs uppercase tracking-wide">Date & Time</th>
+                  <th className="p-4 font-medium text-xs uppercase tracking-wide">Tickets In Hand</th>
                   <th className="p-4 font-medium text-xs uppercase tracking-wide">Status</th>
                   <th className="p-4 font-medium text-xs uppercase tracking-wide">Featured</th>
                   <th className="p-4 pr-6 font-medium text-xs uppercase tracking-wide text-right">Actions</th>
@@ -447,6 +569,9 @@ export default function AdminEventsPage() {
                   const formattedDate = event.start_datetime
                     ? new Date(event.start_datetime).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
                     : '—';
+                  const totalTickets = event.ticket_categories?.reduce((acc, cat) => acc + (cat.total_quantity || 0), 0) || 0;
+                  const availTickets = event.ticket_categories?.reduce((acc, cat) => acc + (cat.available_quantity || 0), 0) || 0;
+                  const soldTickets = Math.max(0, totalTickets - availTickets);
                   return (
                     <tr key={eventId} className="hover:bg-stone-50/30 transition-colors">
                       <td className="p-4 pl-6">
@@ -472,6 +597,24 @@ export default function AdminEventsPage() {
                           {event.start_datetime ? new Date(event.start_datetime).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : ''}
                         </p>
                       </td>
+                      <td className="p-4 text-xs">
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-semibold text-stone-900">{availTickets} / {totalTickets}</span>
+                            <span className="text-[10px] text-stone-400">avail</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-[10px] text-emerald-700 font-medium">{soldTickets} sold</span>
+                            <button
+                              type="button"
+                              onClick={() => openInventoryModal(event)}
+                              className="text-[10px] text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200/80 rounded px-1.5 py-0.5 font-semibold transition"
+                            >
+                              🎟️ Stock
+                            </button>
+                          </div>
+                        </div>
+                      </td>
                       <td className="p-4">
                         <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                           event.is_active ? 'bg-green-50 text-green-700 border border-green-200' : 'bg-red-50 text-red-600 border border-red-200'
@@ -492,7 +635,8 @@ export default function AdminEventsPage() {
                           {actionLoading === eventId ? '...' : event.is_featured ? 'Featured' : 'Toggle'}
                         </button>
                       </td>
-                      <td className="p-4 pr-6 text-right space-x-3">
+                      <td className="p-4 pr-6 text-right space-x-2 sm:space-x-3">
+                        <button onClick={() => openInventoryModal(event)} className="text-amber-700 hover:text-amber-900 text-xs font-semibold">Stock</button>
                         <button onClick={() => openAttendeesModal(event)} className="text-stone-600 hover:text-stone-900 text-xs font-semibold underline">Attendees</button>
                         <button onClick={() => openEditModal(event)} className="text-amber-600 hover:text-amber-800 text-xs font-medium">Edit</button>
                         {event.is_active && (
@@ -980,6 +1124,326 @@ export default function AdminEventsPage() {
                     </table>
                   </div>
                 )}
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Ticket Inventory & Stock Manager Modal */}
+      <AnimatePresence>
+        {inventoryModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setInventoryModalOpen(false)}
+              className="fixed inset-0 bg-stone-950/40 backdrop-blur-sm"
+            />
+
+            <motion.div
+              initial={{ scale: 0.96, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.96, opacity: 0 }}
+              className="bg-white border border-stone-200 rounded-3xl w-full max-w-4xl overflow-hidden shadow-2xl relative z-10 max-h-[90vh] flex flex-col"
+            >
+              {/* Modal Header */}
+              <div className="p-6 border-b border-stone-100 flex items-start justify-between bg-stone-50/50">
+                <div>
+                  <span className="text-[10px] uppercase tracking-widest font-bold text-amber-600 block mb-1">
+                    Manual Ticket Inventory Manager
+                  </span>
+                  <h3 className="font-serif text-2xl font-light text-stone-900">
+                    {inventoryData?.event_title || inventoryEvent?.title || 'Event Ticket Inventory'}
+                  </h3>
+                  <p className="text-stone-500 text-xs mt-1">
+                    Enter the tickets received from the organizer or your exclusive quota. Inventory is directly tracked against these numbers.
+                  </p>
+                </div>
+                <button
+                  onClick={() => setInventoryModalOpen(false)}
+                  className="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center text-stone-600 font-bold text-sm transition"
+                >
+                  ✕
+                </button>
+              </div>
+
+              {/* Modal Content */}
+              <div className="p-6 overflow-y-auto space-y-6 flex-1">
+                {loadingInventory ? (
+                  <div className="py-16 text-center space-y-3">
+                    <div className="w-8 h-8 border-3 border-amber-400 border-t-transparent rounded-full animate-spin mx-auto" />
+                    <p className="text-xs text-stone-400">Loading live ticket inventory…</p>
+                  </div>
+                ) : (
+                  <>
+                    {/* Top Stat Summary Cards */}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                      <div className="bg-stone-50 border border-stone-200/80 rounded-2xl p-4">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-stone-400 block mb-1">
+                          Tickets In Hand
+                        </span>
+                        <p className="font-serif text-2xl font-semibold text-stone-900">
+                          {inventoryData?.total_tickets_we_have || 0}
+                        </p>
+                        <p className="text-[10px] text-stone-500 mt-0.5">Total stock entered</p>
+                      </div>
+
+                      <div className="bg-emerald-50/60 border border-emerald-200/80 rounded-2xl p-4">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block mb-1">
+                          Available To Sell
+                        </span>
+                        <p className="font-serif text-2xl font-semibold text-emerald-800">
+                          {inventoryData?.total_available || 0}
+                        </p>
+                        <p className="text-[10px] text-emerald-600 mt-0.5">Remaining unsold</p>
+                      </div>
+
+                      <div className="bg-amber-50/60 border border-amber-200/80 rounded-2xl p-4">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 block mb-1">
+                          Tickets Sold
+                        </span>
+                        <p className="font-serif text-2xl font-semibold text-amber-800">
+                          {inventoryData?.total_sold || 0}
+                        </p>
+                        <p className="text-[10px] text-amber-600 mt-0.5">Confirmed / pending</p>
+                      </div>
+
+                      <div className="bg-stone-900 text-white border border-stone-800 rounded-2xl p-4">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400 block mb-1">
+                          Gross Revenue
+                        </span>
+                        <p className="font-serif text-xl sm:text-2xl font-light text-white">
+                          Rs. {(inventoryData?.total_revenue || 0).toLocaleString()}
+                        </p>
+                        <p className="text-[10px] text-white/50 mt-0.5">Ticket sales tally</p>
+                      </div>
+                    </div>
+
+                    {/* Ticket Tiers Inventory List */}
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between border-b border-stone-100 pb-2">
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-stone-700">
+                          Ticket Categories &amp; Stock Levels
+                        </h4>
+                        <span className="text-[11px] text-stone-400">
+                          {inventoryData?.tiers?.length || 0} active tier(s)
+                        </span>
+                      </div>
+
+                      {inventoryData?.tiers && inventoryData.tiers.length > 0 ? (
+                        <div className="space-y-3">
+                          {inventoryData.tiers.map((tier) => {
+                            const soldPct = Math.min(
+                              100,
+                              Math.round((tier.sold_quantity / (tier.total_quantity || 1)) * 100)
+                            );
+                            const mode = tierAdjustModes[tier.name] || 'add';
+                            const inputVal = tierAdjustValues[tier.name] ?? 50;
+
+                            return (
+                              <div
+                                key={tier.name}
+                                className="border border-stone-200 rounded-2xl p-5 bg-white space-y-4 shadow-sm"
+                              >
+                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                  <div>
+                                    <div className="flex items-center gap-2">
+                                      <h5 className="font-serif text-lg font-medium text-stone-900">
+                                        {tier.name}
+                                      </h5>
+                                      <span className="font-mono text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
+                                        Rs. {tier.price.toLocaleString()}
+                                      </span>
+                                    </div>
+                                    {tier.description && (
+                                      <p className="text-xs text-stone-400 mt-0.5">{tier.description}</p>
+                                    )}
+                                  </div>
+
+                                  <div className="flex items-center gap-6 text-xs text-stone-600 bg-stone-50 px-4 py-2 rounded-xl border border-stone-100">
+                                    <div>
+                                      <span className="text-[10px] text-stone-400 block font-semibold uppercase">Total Held</span>
+                                      <span className="font-semibold text-stone-900">{tier.total_quantity}</span>
+                                    </div>
+                                    <div>
+                                      <span className="text-[10px] text-stone-400 block font-semibold uppercase">Sold</span>
+                                      <span className="font-semibold text-amber-700">{tier.sold_quantity}</span>
+                                    </div>
+                                    <div>
+                                      <span className="text-[10px] text-stone-400 block font-semibold uppercase">Available</span>
+                                      <span className="font-bold text-emerald-700">{tier.available_quantity}</span>
+                                    </div>
+                                  </div>
+                                </div>
+
+                                {/* Capacity Bar */}
+                                <div>
+                                  <div className="flex justify-between text-[11px] text-stone-400 mb-1">
+                                    <span>Sales Progress ({soldPct}% sold)</span>
+                                    <span>{tier.available_quantity} tickets remaining to sell</span>
+                                  </div>
+                                  <div className="w-full h-2 bg-stone-100 rounded-full overflow-hidden">
+                                    <div
+                                      className={`h-full transition-all ${
+                                        soldPct >= 90 ? 'bg-red-500' : soldPct >= 50 ? 'bg-amber-500' : 'bg-emerald-500'
+                                      }`}
+                                      style={{ width: `${soldPct}%` }}
+                                    />
+                                  </div>
+                                </div>
+
+                                {/* Stock Adjust Panel */}
+                                <div className="pt-3 border-t border-stone-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-stone-50/50 -mx-5 -mb-5 p-4 rounded-b-2xl">
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-xs font-semibold text-stone-600">Action:</span>
+                                    <div className="flex rounded-lg border border-stone-200 bg-white p-0.5 text-xs">
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setTierAdjustModes((prev) => ({ ...prev, [tier.name]: 'add' }))
+                                        }
+                                        className={`px-3 py-1 rounded-md transition font-medium ${
+                                          mode === 'add'
+                                            ? 'bg-stone-900 text-white font-semibold'
+                                            : 'text-stone-500 hover:text-stone-900'
+                                        }`}
+                                      >
+                                        + Add Tickets Received
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setTierAdjustModes((prev) => ({ ...prev, [tier.name]: 'set' }))
+                                        }
+                                        className={`px-3 py-1 rounded-md transition font-medium ${
+                                          mode === 'set'
+                                            ? 'bg-stone-900 text-white font-semibold'
+                                            : 'text-stone-500 hover:text-stone-900'
+                                        }`}
+                                      >
+                                        Set Total In Hand
+                                      </button>
+                                    </div>
+                                  </div>
+
+                                  <div className="flex items-center gap-2">
+                                    <div className="flex items-center gap-1.5">
+                                      <label className="text-xs text-stone-500">
+                                        {mode === 'add' ? 'Add Qty:' : 'New Total:'}
+                                      </label>
+                                      <input
+                                        type="number"
+                                        min={mode === 'add' ? 1 : tier.sold_quantity}
+                                        value={inputVal}
+                                        onChange={(e) =>
+                                          setTierAdjustValues((prev) => ({
+                                            ...prev,
+                                            [tier.name]: Number(e.target.value),
+                                          }))
+                                        }
+                                        className="w-24 border border-stone-200 bg-white rounded-lg px-2.5 py-1 text-xs outline-none focus:border-amber-400 font-mono"
+                                      />
+                                    </div>
+
+                                    <button
+                                      type="button"
+                                      disabled={savingTier === tier.name}
+                                      onClick={() => handleUpdateTierStock(tier)}
+                                      className="bg-amber-400 hover:bg-amber-500 text-stone-950 font-bold text-xs px-3.5 py-1.5 rounded-lg transition disabled:opacity-50"
+                                    >
+                                      {savingTier === tier.name ? 'Saving…' : 'Save Count'}
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <p className="text-xs text-stone-400 italic py-4">No ticket tiers currently active for this event.</p>
+                      )}
+                    </div>
+
+                    {/* Add New Tier Box */}
+                    <div className="border border-dashed border-stone-300 rounded-2xl p-5 bg-stone-50/40 space-y-4">
+                      <div className="flex items-center gap-2">
+                        <span className="text-base">➕</span>
+                        <h5 className="text-xs font-bold uppercase tracking-wider text-stone-700">
+                          Add Another Ticket Tier to This Event
+                        </h5>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                          <label className="text-[10px] font-bold text-stone-500 block mb-1">Tier Name *</label>
+                          <input
+                            type="text"
+                            value={quickTierName}
+                            onChange={(e) => setQuickTierName(e.target.value)}
+                            placeholder="e.g. VIP Front Row / Early Bird"
+                            className="w-full border border-stone-200 bg-white rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-400"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[10px] font-bold text-stone-500 block mb-1">Price (Rs.) *</label>
+                          <input
+                            type="number"
+                            min={0}
+                            value={quickTierPrice}
+                            onChange={(e) => setQuickTierPrice(Number(e.target.value))}
+                            className="w-full border border-stone-200 bg-white rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-400"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[10px] font-bold text-stone-500 block mb-1">Total Tickets In Hand *</label>
+                          <input
+                            type="number"
+                            min={1}
+                            value={quickTierQty}
+                            onChange={(e) => setQuickTierQty(Number(e.target.value))}
+                            className="w-full border border-stone-200 bg-white rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-400"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex flex-col sm:flex-row gap-3 items-end">
+                        <div className="flex-1 w-full">
+                          <label className="text-[10px] font-bold text-stone-500 block mb-1">Perks / Description (Optional)</label>
+                          <input
+                            type="text"
+                            value={quickTierDesc}
+                            onChange={(e) => setQuickTierDesc(e.target.value)}
+                            placeholder="e.g. Complimentary welcome drink & front lounge access"
+                            className="w-full border border-stone-200 bg-white rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-400"
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          disabled={addingQuickTier}
+                          onClick={handleCreateQuickTier}
+                          className="bg-stone-900 hover:bg-stone-800 text-white font-semibold text-xs px-5 py-2 rounded-xl transition whitespace-nowrap disabled:opacity-50"
+                        >
+                          {addingQuickTier ? 'Adding…' : '+ Add Tier to Inventory'}
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+
+              {/* Modal Footer */}
+              <div className="p-4 border-t border-stone-100 bg-stone-50 flex justify-between items-center text-xs text-stone-500">
+                <span className="text-[11px]">
+                  💡 <em>All tickets entered here are directly available for purchase on the customer frontend.</em>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setInventoryModalOpen(false)}
+                  className="bg-stone-900 text-white font-semibold px-4 py-2 rounded-xl hover:bg-stone-800 transition text-xs"
+                >
+                  Close Manager
+                </button>
               </div>
             </motion.div>
           </div>

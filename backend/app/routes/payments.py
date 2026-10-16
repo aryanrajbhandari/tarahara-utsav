@@ -6,6 +6,7 @@ import httpx
 from datetime import datetime, timezone, timedelta
 
 from beanie import PydanticObjectId
+from bson import ObjectId
 
 from app.config.settings import settings
 from app.models.payment import Payment, PaymentStatus, PaymentGateway
@@ -48,6 +49,9 @@ async def _validate_reference(user, reference_id: str, reference_type: str, expe
     amount matches what is stored server-side (prevents underpayment)."""
     if reference_type not in ALLOWED_REFERENCE_TYPES:
         raise HTTPException(status_code=400, detail=f"Invalid reference_type '{reference_type}'")
+
+    if not ObjectId.is_valid(reference_id):
+        raise HTTPException(status_code=400, detail="Invalid reference_id format")
 
     if reference_type in ("booking", "order", "vote") and not user:
         raise HTTPException(status_code=401, detail="Authentication required for this reservation")
@@ -209,11 +213,16 @@ async def verify_connectips(body: ConnectIPSVerifyRequest, user: Optional[User] 
     payment = await Payment.find_one(Payment.gateway_payment_id == body.txn_id)
     if not payment:
         raise HTTPException(status_code=404, detail="Payment not found for this transaction")
-    if payment.user_id and payment.user_id != "guest":
-        if not user or str(payment.user_id) != str(user.id):
+    if user and payment.user_id and payment.user_id != "guest":
+        if str(payment.user_id) != str(user.id):
             raise HTTPException(status_code=403, detail="Payment not authorized for this account")
     if payment.status == PaymentStatus.completed:
-        return {"message": "Payment already verified", "payment_id": str(payment.id)}
+        return {
+            "message": "Payment already verified",
+            "payment_id": str(payment.id),
+            "reference_id": payment.reference_id,
+            "reference_type": payment.reference_type,
+        }
 
     # Use the server-stored amount (not client-supplied) to prevent manipulation
     amt_paisa = int(round(payment.amount * 100))
@@ -271,7 +280,12 @@ async def verify_connectips(body: ConnectIPSVerifyRequest, user: Optional[User] 
     await payment.save()
 
     await _fulfill_payment(body.txn_id, payment.reference_id, payment.reference_type, payment.amount)
-    return {"message": "ConnectIPS payment verified successfully", "payment_id": str(payment.id)}
+    return {
+        "message": "ConnectIPS payment verified successfully",
+        "payment_id": str(payment.id),
+        "reference_id": payment.reference_id,
+        "reference_type": payment.reference_type,
+    }
 
 
 # ── Internal fulfillment ──────────────────────────────────────────────────────

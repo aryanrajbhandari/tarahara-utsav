@@ -73,7 +73,10 @@ export default function EventDetailPage() {
       .then((r) => {
         setEvent(r.data);
         if (r.data.ticket_categories?.length > 0) {
-          setSelCat(r.data.ticket_categories[0]);
+          const firstAvail = r.data.ticket_categories.find(
+            (c: TicketCategory) => (c.available_quantity ?? 0) > 0
+          ) || r.data.ticket_categories[0];
+          setSelCat(firstAvail);
         }
       })
       .catch(() => toast.error('Event programme not found'))
@@ -82,6 +85,9 @@ export default function EventDetailPage() {
 
   async function handleBuy() {
     if (!selCat) return toast.error('Please select an admission category');
+    if ((selCat.available_quantity ?? 0) < qty) {
+      return toast.error(`Only ${selCat.available_quantity ?? 0} tickets remaining in this tier`);
+    }
     if (!name.trim() || !email.trim() || !phone.trim()) {
       return toast.error('Please provide attendee full name, email address, and mobile number');
     }
@@ -168,15 +174,26 @@ export default function EventDetailPage() {
               </span>
             </div>
 
-            <div className="absolute bottom-6 left-6 right-6 z-20 max-w-3xl text-white">
-              <h1 className="font-serif text-3xl sm:text-5xl font-light text-white leading-tight mb-2">
-                {event.title}
-              </h1>
-              <p className="text-white/80 text-xs sm:text-sm font-light flex flex-wrap items-center gap-4">
-                <span>📅 {dt.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</span>
-                <span>🕐 {dt.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</span>
-                <span>📍 {event.venue}</span>
-              </p>
+            <div className="absolute bottom-6 left-6 right-6 z-20 flex flex-col sm:flex-row sm:items-end justify-between gap-4 text-white">
+              <div className="max-w-2xl">
+                <h1 className="font-serif text-3xl sm:text-5xl font-light text-white leading-tight mb-2">
+                  {event.title}
+                </h1>
+                <p className="text-white/80 text-xs sm:text-sm font-light flex flex-wrap items-center gap-4">
+                  <span>📅 {dt.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</span>
+                  <span>🕐 {dt.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</span>
+                  <span>📍 {event.venue}</span>
+                </p>
+              </div>
+
+              {isUpcoming && (
+                <a
+                  href="#admission-desk"
+                  className="btn-resort-primary py-2.5 px-5 text-xs text-center shrink-0 w-fit"
+                >
+                  🎟️ Get Tickets / Passes ↓
+                </a>
+              )}
             </div>
           </div>
         </div>
@@ -258,16 +275,37 @@ export default function EventDetailPage() {
         </div>
 
         {/* Right 4 Cols: Admission Pass Reservation Console */}
-        <div className="lg:col-span-4">
+        <div className="lg:col-span-4" id="admission-desk">
           <div className="bg-white border border-[#E6E1D8] p-6 sm:p-8 rounded-[2px] sticky top-28 shadow-editorial">
             <div className="border-b border-[#F0ECE4] pb-4 mb-6">
-              <span className="text-[10px] uppercase tracking-[0.25em] font-medium text-[#A07840] block mb-1">
-                Admission Desk
-              </span>
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] uppercase tracking-[0.25em] font-medium text-[#A07840] block mb-1">
+                  Admission Desk
+                </span>
+                {(() => {
+                  const totalAvail = event.ticket_categories?.reduce((s, c) => s + (c.available_quantity || 0), 0) || 0;
+                  return totalAvail > 0 ? (
+                    <span className="text-[9px] uppercase tracking-wider font-semibold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded border border-emerald-200">
+                      ● Passes Available
+                    </span>
+                  ) : (
+                    <span className="text-[9px] uppercase tracking-wider font-semibold bg-red-50 text-red-700 px-2 py-0.5 rounded border border-red-200">
+                      ✕ Sold Out
+                    </span>
+                  );
+                })()}
+              </div>
               <h3 className="font-serif text-2xl font-light text-[#181716]">
                 Reserve Admission
               </h3>
             </div>
+
+            {!isUpcoming && (
+              <div className="mb-6 p-4 bg-amber-50 border border-amber-200 text-amber-900 rounded-[2px] text-xs">
+                <p className="font-medium">Event Has Concluded</p>
+                <p className="text-[11px] text-amber-700 mt-0.5">Online admission pass sales are closed for this programme.</p>
+              </div>
+            )}
 
             {/* Category selection */}
             <div className="space-y-4 mb-6">
@@ -275,49 +313,76 @@ export default function EventDetailPage() {
                 Admission Tier
               </label>
               <div className="space-y-2">
-                {event.ticket_categories?.map((cat) => {
-                  const isSelected = selCat?.name === cat.name;
-                  return (
-                    <div
-                      key={cat.name}
-                      onClick={() => setSelCat(cat)}
-                      className={`p-3.5 border rounded-[2px] cursor-pointer transition-all ${
-                        isSelected
-                          ? 'border-[#8A1F2D] bg-[#FAF8F5]'
-                          : 'border-[#E6E1D8] hover:border-stone-400'
-                      }`}
-                    >
-                      <div className="flex justify-between items-center">
-                        <span className="font-medium text-xs text-[#181716]">{cat.name}</span>
-                        <span className="font-serif font-semibold text-sm text-[#181716]">
-                          {cat.price > 0 ? `Rs. ${cat.price.toLocaleString()}` : 'Free'}
-                        </span>
+                {event.ticket_categories && event.ticket_categories.length > 0 ? (
+                  event.ticket_categories.map((cat) => {
+                    const isSelected = selCat?.name === cat.name;
+                    const isSoldOut = (cat.available_quantity ?? 0) <= 0;
+                    return (
+                      <div
+                        key={cat.name}
+                        onClick={() => {
+                          if (!isSoldOut) setSelCat(cat);
+                        }}
+                        className={`p-3.5 border rounded-[2px] transition-all ${
+                          isSoldOut
+                            ? 'border-stone-200 bg-stone-50/70 opacity-60 cursor-not-allowed'
+                            : isSelected
+                            ? 'border-[#8A1F2D] bg-[#FAF8F5] cursor-pointer'
+                            : 'border-[#E6E1D8] hover:border-stone-400 cursor-pointer'
+                        }`}
+                      >
+                        <div className="flex justify-between items-center">
+                          <span className={`font-medium text-xs ${isSoldOut ? 'text-stone-400 line-through' : 'text-[#181716]'}`}>
+                            {cat.name}
+                          </span>
+                          <span className="font-serif font-semibold text-sm text-[#181716]">
+                            {cat.price > 0 ? `Rs. ${cat.price.toLocaleString()}` : 'Free'}
+                          </span>
+                        </div>
+                        <div className="flex justify-between items-center mt-1">
+                          <p className="text-[11px] text-stone-400 font-light">
+                            {cat.description || (cat.price === 0 ? 'General entry pass' : 'Official admission')}
+                          </p>
+                          {isSoldOut ? (
+                            <span className="text-[9px] uppercase font-bold text-red-600 bg-red-100/80 px-1.5 py-0.5 rounded">
+                              Sold Out
+                            </span>
+                          ) : (
+                            <span className="text-[10px] font-medium text-[#A07840]">
+                              {cat.available_quantity} remaining
+                            </span>
+                          )}
+                        </div>
                       </div>
-                      <p className="text-[11px] text-stone-400 font-light mt-0.5">
-                        {cat.available_quantity} passes remaining
-                      </p>
-                    </div>
-                  );
-                })}
+                    );
+                  })
+                ) : (
+                  <p className="text-xs text-stone-400 italic">No ticket categories scheduled for this event yet.</p>
+                )}
               </div>
 
               {/* Quantity */}
-              <div>
-                <label className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#726D64] block mb-1.5">
-                  Number of Passes
-                </label>
-                <select
-                  value={qty}
-                  onChange={(e) => setQty(Number(e.target.value))}
-                  className="w-full border border-[#E6E1D8] rounded-[2px] px-3.5 py-2.5 text-xs text-[#181716] outline-none focus:border-[#C5A059] bg-[#FAF8F5]/50 cursor-pointer"
-                >
-                  {[1, 2, 3, 4, 5, 6, 8, 10].map((n) => (
-                    <option key={n} value={n}>
-                      {n} {n === 1 ? 'Pass' : 'Passes'}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {selCat && (selCat.available_quantity ?? 0) > 0 && (
+                <div>
+                  <label className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#726D64] block mb-1.5">
+                    Number of Passes
+                  </label>
+                  <select
+                    value={qty}
+                    onChange={(e) => setQty(Number(e.target.value))}
+                    className="w-full border border-[#E6E1D8] rounded-[2px] px-3.5 py-2.5 text-xs text-[#181716] outline-none focus:border-[#C5A059] bg-[#FAF8F5]/50 cursor-pointer"
+                  >
+                    {Array.from(
+                      { length: Math.min(10, Math.max(1, selCat.available_quantity ?? 1)) },
+                      (_, i) => i + 1
+                    ).map((n) => (
+                      <option key={n} value={n}>
+                        {n} {n === 1 ? 'Pass' : 'Passes'}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
 
               {/* Attendee Info */}
               <div>
@@ -379,13 +444,27 @@ export default function EventDetailPage() {
             )}
 
             {/* Reserve CTA */}
-            <button
-              onClick={handleBuy}
-              disabled={buying || !selCat}
-              className="w-full btn-resort-primary py-3.5 text-xs text-center disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              {buying ? 'Securing Passes…' : 'Reserve Admission Passes →'}
-            </button>
+            {(() => {
+              const isCatSoldOut = !selCat || (selCat.available_quantity ?? 0) <= 0;
+              const isDisabled = buying || !isUpcoming || isCatSoldOut;
+              const buttonText = buying
+                ? 'Securing Passes…'
+                : !isUpcoming
+                ? 'Event Concluded (Sales Closed)'
+                : isCatSoldOut
+                ? 'Selected Tier Sold Out'
+                : 'Reserve Admission Passes →';
+
+              return (
+                <button
+                  onClick={handleBuy}
+                  disabled={isDisabled}
+                  className="w-full btn-resort-primary py-3.5 text-xs text-center disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  {buttonText}
+                </button>
+              );
+            })()}
 
             <p className="text-[10px] text-stone-400 text-center uppercase tracking-widest mt-4 font-light">
               QR Digital pass issued instantly

@@ -223,18 +223,44 @@ async def update_event(event_id: str, body: EventUpdate):
 
     if "title" in update_data:
         event.slug = slugify(update_data["title"])
+
+    # If ticket_categories is being updated, preserve past sales and recalculate available_quantity
+    if "ticket_categories" in update_data and update_data["ticket_categories"] is not None:
+        tickets = await Ticket.find(
+            Ticket.event_id == event_id,
+            Ticket.status != TicketStatus.cancelled,
+        ).to_list()
+        
+        sanitized_cats = []
+        for cat in update_data["ticket_categories"]:
+            cat_name = str(cat.get("name", "Standard Admission")).strip()
+            total_qty = max(0, int(cat.get("total_quantity", 100)))
+            sold_count = sum(t.quantity for t in tickets if t.category_name == cat_name and t.status in (TicketStatus.active, TicketStatus.used, TicketStatus.pending_payment))
+            
+            total_qty = max(sold_count, total_qty)
+            avail_qty = max(0, total_qty - sold_count)
+
+            sanitized_cats.append({
+                "name": cat_name,
+                "price": max(0.0, float(cat.get("price", 0.0))),
+                "total_quantity": total_qty,
+                "available_quantity": avail_qty,
+                "description": cat.get("description"),
+            })
+        update_data["ticket_categories"] = sanitized_cats
+
     for k, v in update_data.items():
         setattr(event, k, v)
     event.updated_at = datetime.now(timezone.utc)
     await event.save()
 
-    # Automatically input / sync distributor ticket allocations on update
+    # Silently attempt optional sync for legacy partner tables
     try:
         from app.routes.platforms import sync_event_allocations
         await sync_event_allocations(event)
     except Exception as e:
         import logging
-        logging.getLogger(__name__).warning(f"Could not auto-sync allocations on update_event: {e}")
+        logging.getLogger(__name__).debug(f"Optional platform sync: {e}")
 
     return event.model_dump(by_alias=True)
 

@@ -797,6 +797,17 @@ async def admin_get_event(event_id: str):
     }
 
 
+class TicketTierStockUpdate(BaseModel):
+    name: str
+    price: Optional[float] = None
+    total_quantity: Optional[int] = None      # Set exact number of tickets we have
+    add_quantity: Optional[int] = None        # Or add N tickets received from organizer
+    description: Optional[str] = None
+
+class EventTicketStockUpdateRequest(BaseModel):
+    tiers: List[TicketTierStockUpdate]
+
+
 @router.patch("/events/{event_id}", summary="Update event")
 async def admin_update_event(event_id: str, body: EventAdminUpdate, request: Request, admin=Depends(get_admin_or_owner_user)):
     _require_super_admin(admin)
@@ -813,12 +824,170 @@ async def admin_update_event(event_id: str, body: EventAdminUpdate, request: Req
 
     if "title" in updates:
         event.slug = slugify(updates["title"])
+
+    # If ticket_categories is being updated, preserve past sales and recalculate available_quantity cleanly
+    if "ticket_categories" in updates:
+        tickets = await Ticket.find(
+            Ticket.event_id == event_id,
+            Ticket.status != TicketStatus.cancelled,
+        ).to_list()
+        
+        old_categories = {c.get("name"): c for c in (event.ticket_categories or [])}
+        sanitized_cats = []
+        for cat in updates["ticket_categories"]:
+            cat_name = str(cat.get("name", "Standard Admission")).strip()
+            total_qty = max(0, int(cat.get("total_quantity", 100)))
+            sold_count = sum(t.quantity for t in tickets if t.category_name == cat_name and t.status in (TicketStatus.active, TicketStatus.used, TicketStatus.pending_payment))
+            
+            # Make sure total_quantity is at least equal to what's already sold
+            total_qty = max(sold_count, total_qty)
+            avail_qty = max(0, total_qty - sold_count)
+
+            sanitized_cats.append({
+                "name": cat_name,
+                "price": max(0.0, float(cat.get("price", 0.0))),
+                "total_quantity": total_qty,
+                "available_quantity": avail_qty,
+                "description": cat.get("description"),
+            })
+        updates["ticket_categories"] = sanitized_cats
+
     for k, v in updates.items():
         setattr(event, k, v)
     event.updated_at = datetime.now(timezone.utc)
     await event.save()
     await log_action(str(admin.id), "update_event", "event", event_id, request, updates)
     return event.model_dump(by_alias=True)
+
+
+@router.get("/events/{event_id}/tickets/inventory", summary="Get live event ticket inventory and sales")
+async def admin_get_event_ticket_inventory(event_id: str, admin=Depends(get_admin_or_owner_user)):
+    _require_super_admin(admin)
+    event = await Event.get(event_id)
+    if not event:
+        raise HTTPException(404, "Event not found")
+
+    tickets = await Ticket.find(
+        Ticket.event_id == event_id,
+        Ticket.status != TicketStatus.cancelled,
+    ).to_list()
+
+    tier_stats = []
+    total_we_have = 0
+    total_sold = 0
+    total_available = 0
+    total_revenue = 0.0
+
+    for cat in event.ticket_categories:
+        cat_name = cat.get("name", "")
+        price = float(cat.get("price", 0.0))
+        total_qty = int(cat.get("total_quantity", 0))
+        
+        sold_count = sum(
+            t.quantity for t in tickets
+            if t.category_name == cat_name and t.status in (TicketStatus.active, TicketStatus.used, TicketStatus.pending_payment)
+        )
+        effective_avail = max(0, total_qty - sold_count)
+        cat_rev = sum(
+            t.total_price for t in tickets
+            if t.category_name == cat_name and t.status in (TicketStatus.active, TicketStatus.used)
+        )
+
+        tier_stats.append({
+            "name": cat_name,
+            "price": price,
+            "total_quantity": total_qty,
+            "sold_quantity": sold_count,
+            "available_quantity": effective_avail,
+            "revenue": round(cat_rev, 2),
+            "description": cat.get("description"),
+        })
+
+        total_we_have += total_qty
+        total_sold += sold_count
+        total_available += effective_avail
+        total_revenue += cat_rev
+
+    return {
+        "event_id": str(event.id),
+        "event_title": event.title,
+        "total_tickets_we_have": total_we_have,
+        "total_sold": total_sold,
+        "total_available": total_available,
+        "total_revenue": round(total_revenue, 2),
+        "tiers": tier_stats,
+    }
+
+
+@router.patch("/events/{event_id}/tickets/inventory", summary="Manually update ticket quantities we have for an event")
+async def admin_update_event_ticket_inventory(
+    event_id: str,
+    body: EventTicketStockUpdateRequest,
+    request: Request,
+    admin=Depends(get_admin_or_owner_user),
+):
+    _require_super_admin(admin)
+    event = await Event.get(event_id)
+    if not event:
+        raise HTTPException(404, "Event not found")
+
+    tickets = await Ticket.find(
+        Ticket.event_id == event_id,
+        Ticket.status != TicketStatus.cancelled,
+    ).to_list()
+
+    categories = list(event.ticket_categories or [])
+    updated_tiers = []
+
+    for tier_input in body.tiers:
+        tier_name = tier_input.name.strip()
+        existing_idx = next((i for i, c in enumerate(categories) if c.get("name") == tier_name), None)
+        
+        sold_count = sum(
+            t.quantity for t in tickets
+            if t.category_name == tier_name and t.status in (TicketStatus.active, TicketStatus.used, TicketStatus.pending_payment)
+        )
+
+        if existing_idx is not None:
+            cat = dict(categories[existing_idx])
+            curr_total = int(cat.get("total_quantity", 0))
+            
+            if tier_input.add_quantity is not None:
+                new_total = max(sold_count, curr_total + tier_input.add_quantity)
+            elif tier_input.total_quantity is not None:
+                new_total = max(sold_count, tier_input.total_quantity)
+            else:
+                new_total = curr_total
+
+            new_avail = max(0, new_total - sold_count)
+            cat["total_quantity"] = new_total
+            cat["available_quantity"] = new_avail
+            if tier_input.price is not None:
+                cat["price"] = max(0.0, tier_input.price)
+            if tier_input.description is not None:
+                cat["description"] = tier_input.description.strip() or None
+
+            categories[existing_idx] = cat
+            updated_tiers.append(cat)
+        else:
+            # Completely new category tier added manually by admin
+            init_total = max(1, tier_input.total_quantity or tier_input.add_quantity or 100)
+            new_cat = {
+                "name": tier_name,
+                "price": max(0.0, tier_input.price or 0.0),
+                "total_quantity": init_total,
+                "available_quantity": init_total,
+                "description": tier_input.description.strip() if tier_input.description else None,
+            }
+            categories.append(new_cat)
+            updated_tiers.append(new_cat)
+
+    event.ticket_categories = categories
+    event.updated_at = datetime.now(timezone.utc)
+    await event.save()
+
+    await log_action(str(admin.id), "update_ticket_inventory", "event", event_id, request, {"updated_tiers": updated_tiers})
+    return await admin_get_event_ticket_inventory(event_id, admin)
 
 
 @router.delete("/events/{event_id}", summary="Deactivate event")

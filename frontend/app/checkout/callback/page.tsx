@@ -22,6 +22,8 @@ function CallbackContent() {
   const [loading, setLoading] = useState(!isPreConfirmed);
   const [success, setSuccess] = useState(isPreConfirmed);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [resolvedRefId, setResolvedRefId] = useState<string | null>(refId);
+  const [resolvedType, setResolvedType] = useState<string>(type);
 
   useEffect(() => {
     toast.dismiss();
@@ -47,11 +49,13 @@ function CallbackContent() {
 
     async function verify() {
       try {
-        await paymentsApi.verifyConnectIPS({
+        const res = await paymentsApi.verifyConnectIPS({
           txn_id: txnId as string,
           reference_id: refId || undefined,
           reference_type: type || undefined,
         });
+        if (res.data?.reference_id) setResolvedRefId(res.data.reference_id);
+        if (res.data?.reference_type) setResolvedType(res.data.reference_type);
         setSuccess(true);
       } catch (e: any) {
         const detail = e?.response?.data?.detail;
@@ -89,14 +93,16 @@ function CallbackContent() {
               <p className="text-sm text-stone-500 mt-1">
                 {status === 'cod'
                   ? 'Your order has been placed with Cash on Delivery / Pay on Arrival.'
-                  : type === 'vote'
+                  : resolvedType === 'vote'
                   ? 'Your payment was confirmed via ConnectIPS and your official vote(s) have been tallied!'
+                  : resolvedType === 'ticket'
+                  ? 'Your payment was confirmed via ConnectIPS and your event pass is ready!'
                   : 'Your payment has been verified and your booking/order is confirmed.'}
               </p>
             </div>
 
             <div className="bg-stone-50 rounded-2xl p-4 text-xs font-mono text-stone-600 border border-stone-200 text-left space-y-1">
-              {refId && <p><span className="text-stone-400 font-sans">Reference:</span> #{String(refId).slice(0, 12)}…</p>}
+              {resolvedRefId && <p><span className="text-stone-400 font-sans">Reference:</span> #{String(resolvedRefId).slice(0, 12)}…</p>}
               {txnId && <p><span className="text-stone-400 font-sans">Transaction:</span> {txnId}</p>}
               <p>
                 <span className="text-stone-400 font-sans">Status:</span>{' '}
@@ -107,7 +113,7 @@ function CallbackContent() {
             </div>
 
             <div className="pt-2 space-y-2.5">
-              {type === 'vote' && (
+              {resolvedType === 'vote' && (
                 <Link
                   href="/voting"
                   className="block w-full bg-stone-900 text-amber-400 font-semibold py-3.5 rounded-xl hover:bg-amber-400 hover:text-stone-900 transition-all text-sm"
@@ -115,15 +121,15 @@ function CallbackContent() {
                   🗳️ View Voting Ballot &amp; Leaderboard
                 </Link>
               )}
-              {type === 'ticket' && (
+              {resolvedType === 'ticket' && (
                 <Link
-                  href={refId ? `/tickets/pass/${refId}` : '/account/tickets'}
+                  href={resolvedRefId ? `/tickets/pass/${resolvedRefId}` : '/account/tickets'}
                   className="block w-full bg-stone-900 text-amber-400 font-semibold py-3.5 rounded-xl hover:bg-amber-400 hover:text-stone-900 transition-all text-sm"
                 >
                   🎟️ View & Download Your Digital Pass
                 </Link>
               )}
-              {type === 'booking' && (
+              {resolvedType === 'booking' && (
                 <Link
                   href="/account/bookings"
                   className="block w-full bg-stone-900 text-amber-400 font-semibold py-3.5 rounded-xl hover:bg-amber-400 hover:text-stone-900 transition-all text-sm"
@@ -131,7 +137,7 @@ function CallbackContent() {
                   🏨 View My Bookings
                 </Link>
               )}
-              {type === 'order' && (
+              {resolvedType === 'order' && (
                 <Link
                   href="/account/orders"
                   className="block w-full bg-stone-900 text-amber-400 font-semibold py-3.5 rounded-xl hover:bg-amber-400 hover:text-stone-900 transition-all text-sm"

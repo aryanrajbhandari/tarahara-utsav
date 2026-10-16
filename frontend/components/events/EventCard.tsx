@@ -53,11 +53,15 @@ export default function EventCard({ event }: { event: Event }) {
           <div>
             <div className="flex items-center justify-between text-[10px] tracking-[0.2em] uppercase text-[#A07840] font-medium mb-1">
               <span>Community Event</span>
-              {availableCap > 0 && (
-                <span className="text-stone-400 font-sans tracking-normal">
+              {availableCap > 0 ? (
+                <span className="text-emerald-700 bg-emerald-50 border border-emerald-200/60 font-semibold px-2 py-0.5 rounded text-[9px] tracking-normal">
                   {availableCap} Passes Left
                 </span>
-              )}
+              ) : categories.length > 0 ? (
+                <span className="text-red-600 bg-red-50 border border-red-200/60 font-semibold px-2 py-0.5 rounded text-[9px] tracking-normal">
+                  Sold Out
+                </span>
+              ) : null}
             </div>
 
             <h3 className="font-serif text-lg sm:text-xl font-normal text-[#181716] group-hover:text-[#8A1F2D] transition-colors duration-200 line-clamp-1 mb-1.5">
@@ -85,7 +89,7 @@ export default function EventCard({ event }: { event: Event }) {
             </div>
 
             <span className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[#8A1F2D] group-hover:translate-x-1 transition-transform duration-200 flex items-center gap-1">
-              <span>View Event</span>
+              <span>{availableCap > 0 ? 'Get Tickets' : 'View Event'}</span>
               <span>→</span>
             </span>
           </div>

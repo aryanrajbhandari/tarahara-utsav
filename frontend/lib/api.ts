@@ -294,6 +294,9 @@ export const adminApi = {
   updateEvent: (id: string, data: unknown) => api.patch(`/admin/events/${id}`, data),
   deleteEvent: (id: string) => api.delete(`/admin/events/${id}`),
   listEventAttendees: (id: string) => api.get(`/admin/events/${id}/attendees`),
+  getEventTicketInventory: (id: string) => api.get(`/admin/events/${id}/tickets/inventory`),
+  updateEventTicketInventory: (id: string, data: { tiers: Array<{ name: string; price?: number; total_quantity?: number; add_quantity?: number; description?: string }> }) =>
+    api.patch(`/admin/events/${id}/tickets/inventory`, data),
   // Products CRUD
   listProducts: (params?: Record<string, unknown>) => api.get('/admin/products', { params }),
   getProduct: (id: string) => api.get(`/admin/products/${id}`),
