@@ -107,6 +107,7 @@ export default function CampaignDetailPage() {
   const [contestants, setContestants] = useState<any[]>([]);
   const [allocations, setAllocations] = useState<VoteAllocation[]>([]);
   const [selectedAllocationId, setSelectedAllocationId] = useState<string>('');
+  const [userHasFreeVote, setUserHasFreeVote] = useState<boolean>(true);
   const [loading, setLoading] = useState(true);
 
   // Paid Voting Modal State
@@ -123,6 +124,7 @@ export default function CampaignDetailPage() {
       setContestants(data.contestants ?? []);
       const allocs: VoteAllocation[] = data.allocations ?? [];
       setAllocations(allocs);
+      setUserHasFreeVote(data.user_has_free_vote ?? true);
 
       // Select allocation based on URL query param (?allocation=... or ?platform=...) or default to first
       if (allocs.length > 0) {
@@ -251,18 +253,12 @@ export default function CampaignDetailPage() {
             Official Community Ballot
           </span>
           <div className="flex flex-wrap items-center justify-center gap-2 mb-3">
-            {((campaign.price_per_vote ?? 10) > 0) ? (
-              <div className="inline-flex items-center gap-2 bg-[#DFBF7A]/15 border border-[#DFBF7A]/40 text-[#DFBF7A] text-xs font-semibold px-4 py-1.5 rounded-full">
-                <span>💳 Official Paid Ballot:</span>
-                <span className="font-bold text-white">Rs. {campaign.price_per_vote} / Vote</span>
-                <span className="text-[10px] text-white/60">• ConnectIPS Bank Transfer</span>
-              </div>
-            ) : (
-              <div className="inline-flex items-center gap-2 bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-semibold px-4 py-1.5 rounded-full">
-                <span>✨ Complimentary Community Ballot:</span>
-                <span className="font-bold text-white">Free Voting</span>
-              </div>
-            )}
+            <div className="inline-flex items-center gap-2 bg-[#DFBF7A]/15 border border-[#DFBF7A]/40 text-[#DFBF7A] text-xs font-semibold px-4 py-1.5 rounded-full">
+              <span>✨ 1 Free Complimentary Vote Included</span>
+              <span className="text-white/40">•</span>
+              <span className="font-bold text-white">Rs. {campaign.price_per_vote ?? 10} / Extra Vote</span>
+              <span className="text-[10px] text-white/60">• ConnectIPS Bank Transfer</span>
+            </div>
           </div>
           {campaign.event_slug && (
             <div className="mb-3">
@@ -425,7 +421,9 @@ export default function CampaignDetailPage() {
                         </span>
                       </span>
                       <span className="text-[10px] text-amber-700 font-medium block">
-                        {(campaign?.price_per_vote ?? 10) > 0 ? `Rs. ${campaign?.price_per_vote ?? 10} / vote` : 'Free Vote'}
+                        {userHasFreeVote
+                          ? `1st Vote Free • Rs. ${campaign?.price_per_vote ?? 10}/extra`
+                          : `Rs. ${campaign?.price_per_vote ?? 10} / vote`}
                       </span>
                     </div>
 
@@ -495,9 +493,9 @@ export default function CampaignDetailPage() {
                       Candidate #{selectedContestant.contestant_number} • Current Tally: {selectedContestant.total_votes || 0} votes
                     </p>
                     <p className="text-xs text-[#8A1F2D] font-medium mt-0.5">
-                      {(campaign?.price_per_vote ?? 10) > 0
-                        ? `Price: Rs. ${campaign?.price_per_vote ?? 10} per vote`
-                        : 'Complimentary Community Vote (Free)'}
+                      {userHasFreeVote
+                        ? `1 Complimentary Free Vote Included • Extra: Rs. ${campaign?.price_per_vote ?? 10}/vote`
+                        : `Price: Rs. ${campaign?.price_per_vote ?? 10} per vote`}
                     </p>
                   </div>
                 </div>
@@ -549,66 +547,92 @@ export default function CampaignDetailPage() {
                 </div>
 
                 {/* Pricing & ConnectIPS Summary */}
-                {((campaign?.price_per_vote ?? 10) > 0) ? (
-                  <>
-                    <div className="bg-[#FAF8F5] border border-[#E6E1D8] p-4 rounded-xl space-y-2">
-                      <div className="flex justify-between text-xs text-stone-600">
-                        <span>Vote Calculation ({voteQuantity} × Rs. {campaign?.price_per_vote ?? 10})</span>
-                        <span className="font-mono">Rs. {((campaign?.price_per_vote ?? 10) * voteQuantity).toLocaleString()}</span>
-                      </div>
-                      <div className="flex justify-between items-baseline pt-2 border-t border-[#E6E1D8]">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-stone-900">
-                          Total Payable
-                        </span>
-                        <span className="font-serif text-2xl font-bold text-[#8A1F2D]">
-                          Rs. {((campaign?.price_per_vote ?? 10) * voteQuantity).toLocaleString()}
-                        </span>
-                      </div>
-                    </div>
+                {(() => {
+                  const unitPrice = Number(campaign?.price_per_vote ?? 10);
+                  const freeVotes = userHasFreeVote ? 1 : 0;
+                  const paidVotes = Math.max(0, voteQuantity - freeVotes);
+                  const totalPayable = paidVotes * unitPrice;
 
-                    {/* Gateway Assurance Note */}
-                    <div className="flex items-start gap-3 p-3 bg-amber-50/70 border border-amber-200/60 rounded-xl text-xs text-amber-900">
-                      <span className="text-lg">🏛️</span>
-                      <div>
-                        <p className="font-semibold text-stone-900">Direct Bank Settlement via ConnectIPS</p>
-                        <p className="text-[11px] text-stone-600 leading-relaxed mt-0.5">
-                          Payment processed securely through authorized Nepali banking accounts via ConnectIPS.
-                        </p>
-                      </div>
-                    </div>
-                  </>
-                ) : (
-                  <div className="p-4 bg-emerald-50 border border-emerald-200/80 rounded-xl flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2 text-emerald-800">
-                      <span className="text-base">✨</span>
-                      <span>Complimentary Community Vote ({voteQuantity} {voteQuantity === 1 ? 'vote' : 'votes'})</span>
-                    </div>
-                    <span className="font-semibold text-emerald-700 uppercase tracking-wider font-mono">Free</span>
-                  </div>
-                )}
+                  return (
+                    <>
+                      {totalPayable > 0 ? (
+                        <>
+                          <div className="bg-[#FAF8F5] border border-[#E6E1D8] p-4 rounded-xl space-y-2">
+                            {userHasFreeVote && (
+                              <div className="flex justify-between text-xs text-emerald-700 pb-1.5 border-b border-[#E6E1D8]">
+                                <span className="flex items-center gap-1.5 font-medium">
+                                  <span>✨</span> 1 Complimentary Vote Included
+                                </span>
+                                <span className="font-mono font-semibold uppercase">Free</span>
+                              </div>
+                            )}
+                            <div className="flex justify-between text-xs text-stone-600">
+                              <span>
+                                {userHasFreeVote
+                                  ? `Additional Paid Votes (${paidVotes} × Rs. ${unitPrice})`
+                                  : `Vote Calculation (${paidVotes} × Rs. ${unitPrice})`}
+                              </span>
+                              <span className="font-mono">Rs. {totalPayable.toLocaleString()}</span>
+                            </div>
+                            <div className="flex justify-between items-baseline pt-2 border-t border-[#E6E1D8]">
+                              <span className="text-xs font-semibold uppercase tracking-wider text-stone-900">
+                                Total Payable ({voteQuantity} {voteQuantity === 1 ? 'Vote' : 'Votes'})
+                              </span>
+                              <span className="font-serif text-2xl font-bold text-[#8A1F2D]">
+                                Rs. {totalPayable.toLocaleString()}
+                              </span>
+                            </div>
+                          </div>
 
-                {/* Modal Footer Actions */}
-                <div className="flex gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setVoteModalOpen(false)}
-                    className="flex-1 py-3 border border-stone-200 hover:bg-stone-50 rounded-xl text-xs font-semibold text-stone-700 transition"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleConfirmVote}
-                    disabled={submittingVote || voteQuantity < 1}
-                    className="flex-[2] btn-resort-primary py-3 rounded-xl text-xs font-semibold text-center disabled:opacity-40 transition shadow-md"
-                  >
-                    {submittingVote
-                      ? 'Processing…'
-                      : (campaign?.price_per_vote ?? 10) > 0
-                      ? `Pay Rs. ${((campaign?.price_per_vote ?? 10) * voteQuantity).toLocaleString()} via ConnectIPS →`
-                      : `Cast ${voteQuantity} Free ${voteQuantity === 1 ? 'Vote' : 'Votes'} →`}
-                  </button>
-                </div>
+                          {/* Gateway Assurance Note */}
+                          <div className="flex items-start gap-3 p-3 bg-amber-50/70 border border-amber-200/60 rounded-xl text-xs text-amber-900">
+                            <span className="text-lg">🏛️</span>
+                            <div>
+                              <p className="font-semibold text-stone-900">Direct Bank Settlement via ConnectIPS</p>
+                              <p className="text-[11px] text-stone-600 leading-relaxed mt-0.5">
+                                Payment processed securely through authorized Nepali banking accounts via ConnectIPS.
+                              </p>
+                            </div>
+                          </div>
+                        </>
+                      ) : (
+                        <div className="p-4 bg-emerald-50 border border-emerald-200/80 rounded-xl flex items-center justify-between text-xs">
+                          <div className="flex items-center gap-2 text-emerald-800">
+                            <span className="text-base">✨</span>
+                            <div>
+                              <p className="font-semibold text-stone-900">1 Complimentary Community Vote</p>
+                              <p className="text-[11px] text-stone-500">Every community member receives 1 free vote in this competition</p>
+                            </div>
+                          </div>
+                          <span className="font-semibold text-emerald-700 uppercase tracking-wider font-mono">Free</span>
+                        </div>
+                      )}
+
+                      {/* Modal Footer Actions */}
+                      <div className="flex gap-3 pt-2">
+                        <button
+                          type="button"
+                          onClick={() => setVoteModalOpen(false)}
+                          className="flex-1 py-3 border border-stone-200 hover:bg-stone-50 rounded-xl text-xs font-semibold text-stone-700 transition"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleConfirmVote}
+                          disabled={submittingVote || voteQuantity < 1}
+                          className="flex-[2] btn-resort-primary py-3 rounded-xl text-xs font-semibold text-center disabled:opacity-40 transition shadow-md"
+                        >
+                          {submittingVote
+                            ? 'Processing…'
+                            : totalPayable > 0
+                            ? `Pay Rs. ${totalPayable.toLocaleString()} for ${voteQuantity} Votes via ConnectIPS →`
+                            : `Cast 1 Free Vote →`}
+                        </button>
+                      </div>
+                    </>
+                  );
+                })()}
               </div>
             </motion.div>
           </div>

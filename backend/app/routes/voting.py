@@ -46,8 +46,7 @@ from app.models.voting import (
     NPT_OFFSET_SECONDS,
 )
 from app.models.payment import Payment, PaymentStatus
-from app.models.user import User
-from app.auth.dependencies import get_current_user
+from app.auth.dependencies import get_current_user, get_optional_user
 from app.database.connection import get_db
 
 logger = logging.getLogger(__name__)
@@ -128,7 +127,7 @@ async def list_voting_campaigns(
 
 
 @router.get("/{slug}")
-async def get_voting_campaign(slug: str):
+async def get_voting_campaign(slug: str, user=Depends(get_optional_user)):
     """
     Get campaign details along with all contestants ranked by votes.
     Also returns allocation summary so the frontend can show platform stats.
@@ -172,10 +171,27 @@ async def get_voting_campaign(slug: str):
             "remaining_votes": a.remaining_votes,
         })
 
+    # Check if the current user still has their 1 complimentary vote available
+    user_has_free_vote = True
+    if user:
+        db = get_db()
+        used = await db["vote_records"].find_one({
+            "campaign_id": str(campaign.id),
+            "user_id": str(user.id),
+            "status": VoteStatus.confirmed.value,
+            "$or": [
+                {"complimentary_votes": {"$gt": 0}},
+                {"total_amount": 0.0},
+            ],
+        })
+        if used:
+            user_has_free_vote = False
+
     return {
-        "campaign":    campaign_data,
-        "contestants": [c.model_dump(by_alias=True) for c in contestants],
-        "allocations": alloc_summary,
+        "campaign":           campaign_data,
+        "contestants":        [c.model_dump(by_alias=True) for c in contestants],
+        "allocations":        alloc_summary,
+        "user_has_free_vote": user_has_free_vote,
     }
 
 
@@ -380,11 +396,30 @@ async def cast_vote(
     _audit_ctx["platform_id"]   = allocation.platform_id
     _audit_ctx["allocation_id"] = str(allocation.id)
 
-    # ── 6. Pricing & Paid Voting Flow ──────────────────────────────────────────
-    unit_price = float(getattr(campaign, "price_per_vote", 0.0) or 0.0)
-    total_amount = round(unit_price * qty, 2)
-
+    # ── 6. Pricing & Complimentary Vote Logic ──────────────────────────────────
+    unit_price = float(getattr(campaign, "price_per_vote", 10.0) or 10.0)
     db = get_db()
+
+    # Check if this user has already used their 1 complimentary vote for this campaign
+    used_free = await db["vote_records"].find_one({
+        "campaign_id": str(campaign.id),
+        "user_id": str(current_user.id),
+        "status": VoteStatus.confirmed.value,
+        "$or": [
+            {"complimentary_votes": {"$gt": 0}},
+            {"total_amount": 0.0},
+        ],
+    })
+    has_free_vote = (used_free is None)
+
+    if has_free_vote:
+        free_votes = 1
+        paid_votes = max(0, qty - 1)
+    else:
+        free_votes = 0
+        paid_votes = qty
+
+    total_amount = round(paid_votes * unit_price, 2)
 
     if total_amount > 0:
         # Create pending VoteRecord awaiting ConnectIPS payment
@@ -398,6 +433,8 @@ async def cast_vote(
             allocation_id=str(allocation.id),
             vote_date=vote_date,
             quantity=qty,
+            complimentary_votes=free_votes,
+            paid_votes=paid_votes,
             unit_price=unit_price,
             total_amount=total_amount,
             status=VoteStatus.pending_payment,
@@ -423,8 +460,14 @@ async def cast_vote(
             VoteAuditAction.VOTE_PAYMENT_INITIATED,
             "success",
             vote_id=str(vote_record.id),
-            reason=f"Payment pending: NPR {total_amount} for {qty} votes",
+            reason=f"Payment pending: NPR {total_amount} for {qty} votes ({free_votes} complimentary, {paid_votes} paid)",
             **_audit_ctx,
+        )
+
+        msg = (
+            f"1 complimentary vote included! Please complete payment of NPR {total_amount} via ConnectIPS for the remaining {paid_votes} vote(s)."
+            if free_votes > 0
+            else f"Please complete payment of NPR {total_amount} via ConnectIPS for {qty} vote(s)."
         )
 
         return {
@@ -437,21 +480,23 @@ async def cast_vote(
             "campaign_title":    campaign.title,
             "campaign_slug":     campaign.slug,
             "quantity":          qty,
+            "free_votes":        free_votes,
+            "paid_votes":        paid_votes,
             "unit_price":        unit_price,
             "total_amount":      total_amount,
-            "message":           f"Please complete payment of NPR {total_amount} via ConnectIPS to confirm your {qty} vote(s).",
+            "message":           msg,
         }
 
-    # ── 7. Free Vote Fallback (if campaign price_per_vote is 0) ────────────────
+    # ── 7. Single Complimentary Free Vote (total_amount == 0) ──────────────────
     # Atomic allocation decrement
     alloc_result = await db["vote_allocations"].find_one_and_update(
         {
             "_id":             ObjectId(str(allocation.id)),
-            "remaining_votes": {"$gte": qty},
+            "remaining_votes": {"$gte": 1},
             "status":          AllocationStatus.active.value,
         },
         {
-            "$inc": {"used_votes": qty, "remaining_votes": -qty},
+            "$inc": {"used_votes": 1, "remaining_votes": -1},
             "$set": {"updated_at": now_utc},
         },
         return_document=True,
@@ -477,8 +522,10 @@ async def cast_vote(
         platform_id=allocation.platform_id,
         allocation_id=str(allocation.id),
         vote_date=vote_date,
-        quantity=qty,
-        unit_price=0.0,
+        quantity=1,
+        complimentary_votes=1,
+        paid_votes=0,
+        unit_price=unit_price,
         total_amount=0.0,
         status=VoteStatus.confirmed,
     )
@@ -487,22 +534,22 @@ async def cast_vote(
     # Atomically increment contestant total_votes
     await db["contestants"].update_one(
         {"_id": ObjectId(str(contestant.id))},
-        {"$inc": {"total_votes": qty}, "$set": {"updated_at": now_utc}},
+        {"$inc": {"total_votes": 1}, "$set": {"updated_at": now_utc}},
     )
 
     await _write_audit(
         VoteAuditAction.VOTE_CREATED,
         "success",
         vote_id=str(vote_record.id),
-        reason=f"Complimentary vote of {qty} cast",
+        reason="1 complimentary vote cast",
         **_audit_ctx,
     )
 
     updated_contestant = await Contestant.get(contestant.id)
-    new_total = updated_contestant.total_votes if updated_contestant else contestant.total_votes + qty
+    new_total = updated_contestant.total_votes if updated_contestant else contestant.total_votes + 1
 
     return {
         "requires_payment": False,
-        "message":          f"{qty} vote(s) cast successfully!",
+        "message":          "Your 1 complimentary vote has been officially cast!",
         "new_total":        new_total,
     }

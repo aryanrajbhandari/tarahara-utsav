@@ -183,9 +183,11 @@ class VoteRecord(Document):
     platform_id:   str                    # references VotingPlatform._id
     allocation_id: str                    # references VoteAllocation._id
     vote_date:     str                    # "YYYY-MM-DD" in NPT, for reporting/filtering
-    quantity:      int = 1                # number of votes in this transaction
-    unit_price:    float = 0.0            # price per vote in NPR
-    total_amount:  float = 0.0            # total amount paid in NPR
+    quantity:            int = 1                # number of votes in this transaction
+    complimentary_votes: int = 0                # number of free/complimentary votes included
+    paid_votes:          int = 0                # number of paid votes included
+    unit_price:          float = 0.0            # price per vote in NPR
+    total_amount:        float = 0.0            # total amount paid in NPR
     payment_id:    Optional[str] = None   # references Payment._id when paid
     status:        VoteStatus = VoteStatus.confirmed
     created_at:    datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
