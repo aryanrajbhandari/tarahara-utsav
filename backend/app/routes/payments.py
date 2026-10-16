@@ -192,7 +192,7 @@ async def verify_connectips(body: ConnectIPSVerifyRequest, user: Optional[User] 
     payment = await Payment.find_one(Payment.gateway_payment_id == body.txn_id)
     if not payment:
         raise HTTPException(status_code=404, detail="Payment not found for this transaction")
-    if payment.user_id:
+    if payment.user_id and payment.user_id != "guest":
         if not user or str(payment.user_id) != str(user.id):
             raise HTTPException(status_code=403, detail="Payment not authorized for this account")
     if payment.status == PaymentStatus.completed:
@@ -211,7 +211,7 @@ async def verify_connectips(body: ConnectIPSVerifyRequest, user: Optional[User] 
         )
     except Exception as e:
         _connectips_logger.error("Verification token generation failed: %s", e, exc_info=True)
-        raise HTTPException(status_code=500, detail="Failed to generate verification token")
+        raise HTTPException(status_code=500, detail=f"Failed to generate verification token: {e}")
 
     payload = {
         "merchantId": settings.CONNECTIPS_MERCHANT_ID,

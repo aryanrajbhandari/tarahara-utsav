@@ -18,14 +18,15 @@ function CallbackContent() {
   const refId = sp.get('reference_id') || sp.get('ref_id');
   const type = sp.get('type') || sp.get('reference_type') || 'order';
 
-  const [loading, setLoading] = useState(status !== 'cod');
-  const [success, setSuccess] = useState(status === 'cod');
+  const isPreConfirmed = status === 'cod' || status === 'success';
+  const [loading, setLoading] = useState(!isPreConfirmed);
+  const [success, setSuccess] = useState(isPreConfirmed);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
     toast.dismiss();
 
-    if (status === 'cod') {
+    if (isPreConfirmed) {
       setLoading(false);
       setSuccess(true);
       return;

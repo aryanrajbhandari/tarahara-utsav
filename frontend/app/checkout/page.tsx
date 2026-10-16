@@ -92,6 +92,8 @@ function CheckoutContent() {
   }
 
   async function handlePlaceOrder() {
+    if (placing) return;
+
     if (!bookingId) {
       if (items.length === 0) return toast.error('Your shopping bag is currently empty');
       if (!address.full_name.trim() || !address.street.trim() || !address.city.trim() || !address.phone.trim()) {
