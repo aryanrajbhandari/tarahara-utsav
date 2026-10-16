@@ -48,9 +48,22 @@ class Settings(BaseSettings):
     ALLOWED_HOSTS: Union[List[str], str] = ["*"]
     TRUST_PROXY_HEADERS: bool = True
 
-    @field_validator("MONGODB_URL", "DB_NAME", mode="before")
+    @field_validator(
+        "MONGODB_URL",
+        "DB_NAME",
+        "CONNECTIPS_MERCHANT_ID",
+        "CONNECTIPS_USER_ID",
+        "CONNECTIPS_APP_NAME",
+        "CONNECTIPS_LOGIN_URL",
+        "CONNECTIPS_VALIDATION_URL",
+        "CONNECTIPS_BASIC_AUTH_USER",
+        "CONNECTIPS_BASIC_AUTH_PASS",
+        "CONNECTIPS_CERT_PASSWORD",
+        "CONNECTIPS_CERT_BASE64",
+        mode="before",
+    )
     @classmethod
-    def strip_mongo_strings(cls, v):
+    def strip_config_strings(cls, v):
         if isinstance(v, str):
             return v.strip().strip("'\"")
         return v
@@ -86,6 +99,7 @@ class Settings(BaseSettings):
     CONNECTIPS_BASIC_AUTH_PASS: str = ""
     CONNECTIPS_CERT_PATH: str = "AMAAD.pfx"
     CONNECTIPS_CERT_PASSWORD: str = ""
+    CONNECTIPS_CERT_BASE64: str = ""
 
     # ── Cloudinary (image hosting) ───────────────
     CLOUDINARY_CLOUD_NAME: str = ""
