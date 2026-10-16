@@ -19,6 +19,83 @@ interface VoteAllocation {
   remaining_votes: number;
 }
 
+function VotingCountdown({ start, end }: { start?: string; end?: string }) {
+  const [status, setStatus] = useState<'upcoming' | 'active' | 'ended'>('active');
+  const [left, setLeft] = useState({ d: 0, h: 0, m: 0, s: 0 });
+
+  useEffect(() => {
+    if (!end) return;
+    const tick = () => {
+      const now = Date.now();
+      const startTime = start ? new Date(start).getTime() : 0;
+      const endTime = new Date(end).getTime();
+
+      if (startTime > now) {
+        setStatus('upcoming');
+        const diff = startTime - now;
+        setLeft({
+          d: Math.floor(diff / 86400000),
+          h: Math.floor((diff % 86400000) / 3600000),
+          m: Math.floor((diff % 3600000) / 60000),
+          s: Math.floor((diff % 60000) / 1000),
+        });
+      } else if (endTime > now) {
+        setStatus('active');
+        const diff = endTime - now;
+        setLeft({
+          d: Math.floor(diff / 86400000),
+          h: Math.floor((diff % 86400000) / 3600000),
+          m: Math.floor((diff % 3600000) / 60000),
+          s: Math.floor((diff % 60000) / 1000),
+        });
+      } else {
+        setStatus('ended');
+        setLeft({ d: 0, h: 0, m: 0, s: 0 });
+      }
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [start, end]);
+
+  if (status === 'ended') {
+    return (
+      <div className="inline-flex items-center gap-2 bg-red-950/60 border border-red-500/40 text-red-200 text-xs px-4 py-1.5 rounded-full mt-3">
+        <span className="w-2 h-2 rounded-full bg-red-500 animate-ping" />
+        <span className="font-semibold uppercase tracking-wider">Voting Concluded</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="inline-flex flex-col items-center mt-3">
+      <span className="text-[10px] uppercase tracking-[0.2em] text-[#DFBF7A] mb-1.5 font-medium">
+        {status === 'upcoming' ? '⏳ Voting Starts In' : '⏱️ Voting Closes In'}
+      </span>
+      <div className="flex gap-1.5 sm:gap-2 text-center">
+        {[
+          ['Days', left.d],
+          ['Hours', left.h],
+          ['Mins', left.m],
+          ['Secs', left.s],
+        ].map(([label, val]) => (
+          <div
+            key={label as string}
+            className="bg-black/60 backdrop-blur border border-[#DFBF7A]/30 text-white rounded px-2.5 py-1 min-w-[46px]"
+          >
+            <p className="font-serif text-lg sm:text-xl font-light text-[#DFBF7A] leading-tight">
+              {String(val).padStart(2, '0')}
+            </p>
+            <p className="text-[8px] uppercase tracking-[0.14em] text-white/50 mt-0.5">
+              {label}
+            </p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function CampaignDetailPage() {
   const params = useParams();
   const router = useRouter();
@@ -110,6 +187,9 @@ export default function CampaignDetailPage() {
         return updated.sort((a, b) => b.total_votes - a.total_votes);
       });
 
+      // Refetch campaign to ensure quotas and contestant tallies stay in sync
+      fetchCampaign();
+
       toast.success(data.message || 'Your vote has been officially recorded!');
       setVoteModalOpen(false);
       setSelectedContestant(null);
@@ -170,10 +250,19 @@ export default function CampaignDetailPage() {
           <span className="text-[10px] sm:text-[11px] font-semibold tracking-[0.25em] uppercase text-[#DFBF7A] mb-2 block">
             Official Community Ballot
           </span>
-          <div className="inline-flex items-center gap-2 bg-[#DFBF7A]/15 border border-[#DFBF7A]/40 text-[#DFBF7A] text-xs font-semibold px-4 py-1.5 rounded-full mb-3">
-            <span>💳 Official Paid Ballot:</span>
-            <span className="font-bold text-white">Rs. {campaign.price_per_vote ?? 10} / Vote</span>
-            <span className="text-[10px] text-white/60">• ConnectIPS Bank Transfer</span>
+          <div className="flex flex-wrap items-center justify-center gap-2 mb-3">
+            {((campaign.price_per_vote ?? 10) > 0) ? (
+              <div className="inline-flex items-center gap-2 bg-[#DFBF7A]/15 border border-[#DFBF7A]/40 text-[#DFBF7A] text-xs font-semibold px-4 py-1.5 rounded-full">
+                <span>💳 Official Paid Ballot:</span>
+                <span className="font-bold text-white">Rs. {campaign.price_per_vote} / Vote</span>
+                <span className="text-[10px] text-white/60">• ConnectIPS Bank Transfer</span>
+              </div>
+            ) : (
+              <div className="inline-flex items-center gap-2 bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-semibold px-4 py-1.5 rounded-full">
+                <span>✨ Complimentary Community Ballot:</span>
+                <span className="font-bold text-white">Free Voting</span>
+              </div>
+            )}
           </div>
           {campaign.event_slug && (
             <div className="mb-3">
@@ -196,27 +285,27 @@ export default function CampaignDetailPage() {
             {campaign.description}
           </p>
 
-          {/* ── Platform Allocation Quotas ── */}
-          {allocations.length > 0 && (
+          {/* Real Campaign Countdown Timer */}
+          <VotingCountdown
+            start={campaign.start_datetime}
+            end={campaign.end_datetime}
+          />
+
+          {/* ── Partner Channel Selection (only displayed when multiple external channels exist) ── */}
+          {allocations.length > 1 && (
             <div className="mt-8 pt-6 border-t border-white/10 max-w-4xl mx-auto text-left">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
                 <span className="text-[11px] uppercase tracking-wider text-white/70 font-semibold">
-                  Multi-Platform Voting Allocations:
+                  Select Voting Channel:
                 </span>
-                {allocations.length > 1 && (
-                  <span className="text-[10px] text-white/50">
-                    Select a platform channel to cast your ballot
-                  </span>
-                )}
+                <span className="text-[10px] text-white/50">
+                  Select your preferred authorized voting channel
+                </span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                 {allocations.map((alloc) => {
                   const isSelected = alloc.id === selectedAllocationId;
-                  const pct =
-                    alloc.allocated_votes > 0
-                      ? Math.round((alloc.used_votes / alloc.allocated_votes) * 100)
-                      : 0;
                   const isDepleted = alloc.remaining_votes <= 0;
 
                   return (
@@ -233,7 +322,7 @@ export default function CampaignDetailPage() {
                           : 'bg-white/5 border-white/10 hover:border-white/25 text-white/80'
                       }`}
                     >
-                      <div className="flex items-center justify-between mb-1.5">
+                      <div className="flex items-center justify-between">
                         <span className="font-semibold text-xs tracking-wide">
                           {alloc.platform_name}
                         </span>
@@ -244,45 +333,14 @@ export default function CampaignDetailPage() {
                         )}
                         {isDepleted && (
                           <span className="text-[9px] bg-red-900/60 text-red-200 px-1.5 py-0.5 rounded">
-                            EXHAUSTED
+                            CLOSED
                           </span>
                         )}
-                      </div>
-
-                      <div className="flex justify-between text-[11px] text-white/60 mb-1.5">
-                        <span>
-                          Used: <strong className="text-white">{alloc.used_votes}</strong> /{' '}
-                          {alloc.allocated_votes}
-                        </span>
-                        <span className="font-mono text-[#DFBF7A]">
-                          {alloc.remaining_votes} left
-                        </span>
-                      </div>
-
-                      <div className="w-full bg-white/10 h-1.5 rounded-full overflow-hidden">
-                        <div
-                          className={`h-full rounded-full transition-all duration-500 ${
-                            isDepleted
-                              ? 'bg-red-500'
-                              : isSelected
-                              ? 'bg-[#DFBF7A]'
-                              : 'bg-white/40'
-                          }`}
-                          style={{ width: `${Math.min(100, pct)}%` }}
-                        />
                       </div>
                     </button>
                   );
                 })}
               </div>
-
-              {activeAllocation && (
-                <p className="text-[11px] text-white/60 mt-3 text-center">
-                  Casting ballot via{' '}
-                  <strong className="text-[#DFBF7A]">{activeAllocation.platform_name}</strong>{' '}
-                  channel ({activeAllocation.remaining_votes} votes capacity remaining).
-                </p>
-              )}
             </div>
           )}
         </div>
@@ -367,7 +425,7 @@ export default function CampaignDetailPage() {
                         </span>
                       </span>
                       <span className="text-[10px] text-amber-700 font-medium block">
-                        Rs. {campaign?.price_per_vote ?? 10} / vote
+                        {(campaign?.price_per_vote ?? 10) > 0 ? `Rs. ${campaign?.price_per_vote ?? 10} / vote` : 'Free Vote'}
                       </span>
                     </div>
 
@@ -437,7 +495,9 @@ export default function CampaignDetailPage() {
                       Candidate #{selectedContestant.contestant_number} • Current Tally: {selectedContestant.total_votes || 0} votes
                     </p>
                     <p className="text-xs text-[#8A1F2D] font-medium mt-0.5">
-                      Price: Rs. {campaign?.price_per_vote ?? 10} per vote
+                      {(campaign?.price_per_vote ?? 10) > 0
+                        ? `Price: Rs. ${campaign?.price_per_vote ?? 10} per vote`
+                        : 'Complimentary Community Vote (Free)'}
                     </p>
                   </div>
                 </div>
@@ -489,31 +549,43 @@ export default function CampaignDetailPage() {
                 </div>
 
                 {/* Pricing & ConnectIPS Summary */}
-                <div className="bg-[#FAF8F5] border border-[#E6E1D8] p-4 rounded-xl space-y-2">
-                  <div className="flex justify-between text-xs text-stone-600">
-                    <span>Vote Calculation ({voteQuantity} × Rs. {campaign?.price_per_vote ?? 10})</span>
-                    <span className="font-mono">Rs. {((campaign?.price_per_vote ?? 10) * voteQuantity).toLocaleString()}</span>
-                  </div>
-                  <div className="flex justify-between items-baseline pt-2 border-t border-[#E6E1D8]">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-stone-900">
-                      Total Payable
-                    </span>
-                    <span className="font-serif text-2xl font-bold text-[#8A1F2D]">
-                      Rs. {((campaign?.price_per_vote ?? 10) * voteQuantity).toLocaleString()}
-                    </span>
-                  </div>
-                </div>
+                {((campaign?.price_per_vote ?? 10) > 0) ? (
+                  <>
+                    <div className="bg-[#FAF8F5] border border-[#E6E1D8] p-4 rounded-xl space-y-2">
+                      <div className="flex justify-between text-xs text-stone-600">
+                        <span>Vote Calculation ({voteQuantity} × Rs. {campaign?.price_per_vote ?? 10})</span>
+                        <span className="font-mono">Rs. {((campaign?.price_per_vote ?? 10) * voteQuantity).toLocaleString()}</span>
+                      </div>
+                      <div className="flex justify-between items-baseline pt-2 border-t border-[#E6E1D8]">
+                        <span className="text-xs font-semibold uppercase tracking-wider text-stone-900">
+                          Total Payable
+                        </span>
+                        <span className="font-serif text-2xl font-bold text-[#8A1F2D]">
+                          Rs. {((campaign?.price_per_vote ?? 10) * voteQuantity).toLocaleString()}
+                        </span>
+                      </div>
+                    </div>
 
-                {/* Gateway Assurance Note */}
-                <div className="flex items-start gap-3 p-3 bg-amber-50/70 border border-amber-200/60 rounded-xl text-xs text-amber-900">
-                  <span className="text-lg">🏛️</span>
-                  <div>
-                    <p className="font-semibold text-stone-900">Direct Bank Settlement via ConnectIPS</p>
-                    <p className="text-[11px] text-stone-600 leading-relaxed mt-0.5">
-                      Payment processed securely through authorized Nepali banking accounts via ConnectIPS.
-                    </p>
+                    {/* Gateway Assurance Note */}
+                    <div className="flex items-start gap-3 p-3 bg-amber-50/70 border border-amber-200/60 rounded-xl text-xs text-amber-900">
+                      <span className="text-lg">🏛️</span>
+                      <div>
+                        <p className="font-semibold text-stone-900">Direct Bank Settlement via ConnectIPS</p>
+                        <p className="text-[11px] text-stone-600 leading-relaxed mt-0.5">
+                          Payment processed securely through authorized Nepali banking accounts via ConnectIPS.
+                        </p>
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <div className="p-4 bg-emerald-50 border border-emerald-200/80 rounded-xl flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2 text-emerald-800">
+                      <span className="text-base">✨</span>
+                      <span>Complimentary Community Vote ({voteQuantity} {voteQuantity === 1 ? 'vote' : 'votes'})</span>
+                    </div>
+                    <span className="font-semibold text-emerald-700 uppercase tracking-wider font-mono">Free</span>
                   </div>
-                </div>
+                )}
 
                 {/* Modal Footer Actions */}
                 <div className="flex gap-3 pt-2">
@@ -530,7 +602,11 @@ export default function CampaignDetailPage() {
                     disabled={submittingVote || voteQuantity < 1}
                     className="flex-[2] btn-resort-primary py-3 rounded-xl text-xs font-semibold text-center disabled:opacity-40 transition shadow-md"
                   >
-                    {submittingVote ? 'Processing…' : `Pay Rs. ${((campaign?.price_per_vote ?? 10) * voteQuantity).toLocaleString()} via ConnectIPS →`}
+                    {submittingVote
+                      ? 'Processing…'
+                      : (campaign?.price_per_vote ?? 10) > 0
+                      ? `Pay Rs. ${((campaign?.price_per_vote ?? 10) * voteQuantity).toLocaleString()} via ConnectIPS →`
+                      : `Cast ${voteQuantity} Free ${voteQuantity === 1 ? 'Vote' : 'Votes'} →`}
                   </button>
                 </div>
               </div>

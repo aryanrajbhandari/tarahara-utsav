@@ -84,7 +84,7 @@ export default function VotingCampaignsPage() {
                           Active Ballot
                         </div>
                         <div className="bg-[#0E0F12]/85 backdrop-blur-sm text-[#DFBF7A] border border-[#DFBF7A]/40 text-[9px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded-[1px]">
-                          Rs. {c.price_per_vote ?? 10} / vote
+                          {(c.price_per_vote ?? 10) > 0 ? `Rs. ${c.price_per_vote ?? 10} / vote` : 'Free Vote'}
                         </div>
                       </div>
                     </div>
