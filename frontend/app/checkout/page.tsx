@@ -99,6 +99,20 @@ function CheckoutContent() {
       let refType = type;
 
       if (!bookingId) {
+        if (type === 'ticket') {
+          toast.error('Ticket reservation reference is missing. Please select your tickets from the event page.');
+          router.push('/events');
+          setPlacing(false);
+          return;
+        }
+
+        if (!isAuthenticated) {
+          toast.error('Please sign in to complete your shop order.');
+          router.push('/login');
+          setPlacing(false);
+          return;
+        }
+
         const orderRes = await ordersApi.create({
           items: items.map((i) => ({ product_id: i.id || (i as any)._id, quantity: i.quantity })),
           shipping_address: address,
