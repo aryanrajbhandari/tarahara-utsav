@@ -4,8 +4,9 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
-import { bannersApi, adminApi } from '@/lib/api';
-import type { HeroBanner } from '@/types';
+import { bannersApi, adminApi, eventsApi } from '@/lib/api';
+import type { HeroBanner, Event } from '@/types';
+import EventBannerCountdown from '@/components/events/EventBannerCountdown';
 import {
   Sparkles,
   Plus,
@@ -26,6 +27,7 @@ import EmptyState from '@/components/shared/EmptyState';
 
 export default function AdminBannersPage() {
   const [banners, setBanners] = useState<HeroBanner[]>([]);
+  const [availableEvents, setAvailableEvents] = useState<Event[]>([]);
   const [intervalSec, setIntervalSec] = useState<number>(5);
   const [intervalInput, setIntervalInput] = useState<number>(5);
   const [savingInterval, setSavingInterval] = useState(false);
@@ -46,6 +48,9 @@ export default function AdminBannersPage() {
   const [ctaLink, setCtaLink] = useState('');
   const [priority, setPriority] = useState(1);
   const [isActive, setIsActive] = useState(true);
+  const [selectedEventId, setSelectedEventId] = useState('');
+  const [eventId, setEventId] = useState<string | null>(null);
+  const [eventDate, setEventDate] = useState<string | null>(null);
 
   // Deletion Dialog
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -58,10 +63,14 @@ export default function AdminBannersPage() {
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await bannersApi.adminList();
+      const [res, eventsRes] = await Promise.all([
+        bannersApi.adminList(),
+        eventsApi.list({ limit: 50 }).catch(() => ({ data: { data: [] } })),
+      ]);
       const list: HeroBanner[] = res.data?.banners || [];
       const intervalVal: number = res.data?.interval || 5;
       setBanners(list);
+      setAvailableEvents(eventsRes.data?.data || []);
       setIntervalSec(intervalVal);
       setIntervalInput(intervalVal);
     } catch (err: any) {
@@ -114,6 +123,9 @@ export default function AdminBannersPage() {
     setCtaLink('');
     setPriority(banners.length + 1);
     setIsActive(true);
+    setSelectedEventId('');
+    setEventId(null);
+    setEventDate(null);
     setModalOpen(true);
   };
 
@@ -127,7 +139,33 @@ export default function AdminBannersPage() {
     setCtaLink(b.cta_link || '');
     setPriority(b.priority ?? 1);
     setIsActive(b.is_active ?? true);
+    setSelectedEventId(b.event_id || '');
+    setEventId(b.event_id || null);
+    setEventDate(b.event_date || null);
     setModalOpen(true);
+  };
+
+  const handleEventSelect = (selectedId: string) => {
+    setSelectedEventId(selectedId);
+    if (!selectedId) {
+      setEventId(null);
+      setEventDate(null);
+      return;
+    }
+    const ev = availableEvents.find((e) => (e.id || (e as any)._id) === selectedId);
+    if (ev) {
+      setTitle(ev.title);
+      setEyebrow(`Upcoming Event • ${ev.category || 'Celebration'}`);
+      setSubtitle(ev.description || '');
+      if (ev.cover_image || (ev.images && ev.images[0])) {
+        setImageUrl(ev.cover_image || ev.images[0]);
+      }
+      setCtaText('Book Tickets Now');
+      setCtaLink(`/events/${ev.slug || ev.id}`);
+      setEventId(ev.id || (ev as any)._id);
+      setEventDate(ev.start_datetime);
+      toast.success(`Banner auto-filled from: "${ev.title}"`);
+    }
   };
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -164,6 +202,8 @@ export default function AdminBannersPage() {
         cta_link: ctaLink.trim() || null,
         priority: Number(priority) || 1,
         is_active: isActive,
+        event_id: eventId || null,
+        event_date: eventDate || null,
       };
 
       if (editingBanner) {
@@ -357,6 +397,15 @@ export default function AdminBannersPage() {
               {currentPreviewBanner?.subtitle ||
                 'Everything happening across Nepal — from events and party palaces to local products and community voting.'}
             </p>
+
+            {currentPreviewBanner?.event_date && (
+              <div className="py-1 flex justify-center">
+                <EventBannerCountdown
+                  targetDate={currentPreviewBanner.event_date}
+                  variant="compact"
+                />
+              </div>
+            )}
 
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <span className="px-4 py-2 bg-[#C5A059] text-white text-xs font-medium tracking-wide uppercase rounded-[2px]">
@@ -561,6 +610,41 @@ export default function AdminBannersPage() {
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-5">
+                {/* Optional Auto-fill from Listed Event */}
+                {availableEvents.length > 0 && (
+                  <div className="bg-[#FAF8F5] border border-[#E6E1D8] p-3.5 rounded-[2px]">
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="block text-xs font-semibold uppercase tracking-wider text-[#A07840]">
+                        Link to Listed Event (Optional)
+                      </label>
+                      {selectedEventId && (
+                        <button
+                          type="button"
+                          onClick={() => handleEventSelect('')}
+                          className="text-[10px] text-stone-500 hover:text-rose-600 underline"
+                        >
+                          Clear Selection
+                        </button>
+                      )}
+                    </div>
+                    <select
+                      value={selectedEventId}
+                      onChange={(e) => handleEventSelect(e.target.value)}
+                      className="w-full px-3 py-2 border border-[#E6E1D8] bg-white rounded-[2px] text-xs text-[#181716] focus:outline-none focus:border-[#C5A059]"
+                    >
+                      <option value="">-- Custom Banner (No Event Linked) --</option>
+                      {availableEvents.map((ev) => (
+                        <option key={ev.id || (ev as any)._id} value={ev.id || (ev as any)._id}>
+                          {ev.title} ({ev.category}) - {new Date(ev.start_datetime).toLocaleDateString()}
+                        </option>
+                      ))}
+                    </select>
+                    <p className="text-[10px] text-stone-500 mt-1">
+                      Selecting an event auto-fills the poster image, title, category, ticket booking link, and adds a live countdown timer.
+                    </p>
+                  </div>
+                )}
+
                 {/* Image Upload / URL Field */}
                 <div className="space-y-2">
                   <label className="block text-xs font-semibold uppercase tracking-wider text-stone-700">

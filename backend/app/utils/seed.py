@@ -163,10 +163,20 @@ async def seed_hotels():
 async def seed_events():
     for e in EVENTS:
         slug = slugify(e["title"])
-        if await Event.find_one(Event.slug == slug):
-            print(f"  [skip] Event exists: {e['title']}")
-            continue
         start = datetime.now(timezone.utc) + timedelta(days=e["days_from_now"])
+        end = start + timedelta(hours=3)
+        existing = await Event.find_one(Event.slug == slug)
+        if existing:
+            # If the event exists but is in the past, refresh its dates into the future
+            if existing.start_datetime < datetime.now(timezone.utc):
+                existing.start_datetime = start
+                existing.end_datetime = end
+                existing.is_active = True
+                await existing.save()
+                print(f"  [updated] Refreshed past dates for event: {existing.title}")
+            else:
+                print(f"  [skip] Event exists and upcoming: {e['title']}")
+            continue
         event = Event(
             title=e["title"], slug=slug,
             description=e["description"],
@@ -174,7 +184,7 @@ async def seed_events():
             venue=e["venue"],
             address=dict(street="Main Road", city="Kathmandu", state="Bagmati", country="Nepal", zip_code="44600"),
             start_datetime=start,
-            end_datetime=start + timedelta(hours=3),
+            end_datetime=end,
             ticket_categories=[
                 dict(name="General",  price=e["price"],     total_quantity=e["qty"],     available_quantity=e["qty"]),
                 dict(name="VIP",      price=e["price"] * 2, total_quantity=e["qty"]//5,  available_quantity=e["qty"]//5),

@@ -1,15 +1,16 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { palacesApi, eventsApi, productsApi, votingApi, bannersApi } from '@/lib/api';
-import type { PartyPalace, Event, Product, HeroBanner } from '@/types';
+import type { PartyPalace, Event, Product, HeroBanner, CarouselSlide } from '@/types';
 import { PartyPalaceCard } from '@/components/hotels/HotelCard';
 import EventCard from '@/components/events/EventCard';
 import ProductCard from '@/components/shop/ProductCard';
 import SearchBox from '@/components/shared/SearchBox';
 import SectionSkeleton from '@/components/shared/SectionSkeleton';
+import EventBannerCountdown from '@/components/events/EventBannerCountdown';
 
 const DEFAULT_BANNERS: HeroBanner[] = [
   {
@@ -71,17 +72,30 @@ export default function HomePage() {
   const [isBannerHovered, setIsBannerHovered] = useState<boolean>(false);
 
   useEffect(() => {
+    const fetchEvents = async () => {
+      try {
+        const res = await eventsApi.list({ upcoming: true, limit: 6 });
+        const list = res.data.data ?? [];
+        if (list.length > 0) return list;
+        // Fallback to latest events if no future events are scheduled yet
+        const allRes = await eventsApi.list({ limit: 6, upcoming: false });
+        return allRes.data.data ?? [];
+      } catch {
+        return [];
+      }
+    };
+
     Promise.all([
       productsApi.list({ featured: true, limit: 4 }),
       votingApi.list({ is_active: true }),
-      eventsApi.list({ upcoming: true, limit: 3 }),
+      fetchEvents(),
       palacesApi.list({ featured: true, limit: 4 }),
       bannersApi.list().catch(() => null),
     ])
-      .then(([p, v, e, h, b]) => {
+      .then(([p, v, eList, h, b]) => {
         setProducts(p.data.data ?? []);
         setCampaigns((v.data ?? []).slice(0, 3));
-        setEvents(e.data.data ?? []);
+        setEvents(eList);
         setVenues(h.data.data ?? []);
         if (b?.data?.banners && b.data.banners.length > 0) {
           setHeroBanners(b.data.banners);
@@ -96,11 +110,106 @@ export default function HomePage() {
       .finally(() => setLoading(false));
   }, []);
 
-  // Determine active slide banners
-  const bannerList = heroBanners.length > 0 ? heroBanners : DEFAULT_BANNERS;
-  const currentBanner = bannerList[currentBannerIndex % bannerList.length];
+  // Build composite banner list combining hero banners & listed events
+  const bannerList: CarouselSlide[] = useMemo(() => {
+    // Convert listed events into slides
+    const eventSlides: CarouselSlide[] = events
+      .filter((e) => e.is_active !== false)
+      .map((e) => ({
+        id: `event-${e.id || (e as any)._id}`,
+        _id: e.id || (e as any)._id,
+        title: e.title,
+        subtitle: e.description
+          ? (e.description.length > 140 ? `${e.description.slice(0, 140).trim()}...` : e.description)
+          : undefined,
+        eyebrow: `Upcoming Event • ${e.category || 'Celebration'}${e.venue ? ` • ${e.venue}` : ''}`,
+        image_url:
+          e.cover_image ||
+          (e.images && e.images[0]) ||
+          'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=2400&q=80',
+        cta_text: 'Book Tickets Now',
+        cta_link: `/events/${e.slug || e.id}`,
+        is_event: true,
+        event_id: e.id || (e as any)._id,
+        event_slug: e.slug,
+        event_start_datetime: e.start_datetime,
+        event_end_datetime: e.end_datetime,
+        event_venue: e.venue,
+        event_category: e.category,
+      }));
 
-  // Automatic slide rotation
+    if (heroBanners.length > 0) {
+      // Map custom hero banners, checking if any link to an event
+      const customSlides: CarouselSlide[] = heroBanners.map((hb) => {
+        const matched = events.find(
+          (ev) =>
+            (hb.event_id && (ev.id === hb.event_id || (ev as any)._id === hb.event_id)) ||
+            (hb.cta_link && ev.slug && hb.cta_link.includes(ev.slug))
+        );
+        return {
+          id: hb.id || hb._id || `banner-${Math.random()}`,
+          _id: hb.id || hb._id,
+          title: hb.title || matched?.title || 'Discover. Shop. Celebrate.',
+          subtitle: hb.subtitle || matched?.description,
+          eyebrow: hb.eyebrow || (matched ? `Upcoming Event • ${matched.category}` : undefined),
+          image_url: hb.image_url,
+          cta_text: hb.cta_text || (matched ? 'Book Tickets Now' : undefined),
+          cta_link: hb.cta_link || (matched ? `/events/${matched.slug}` : undefined),
+          priority: hb.priority,
+          is_active: hb.is_active,
+          is_event: Boolean(hb.event_id || hb.event_date || matched),
+          event_id: hb.event_id || matched?.id,
+          event_slug: hb.event_slug || matched?.slug,
+          event_start_datetime: hb.event_date || matched?.start_datetime,
+          event_end_datetime: matched?.end_datetime,
+          event_venue: matched?.venue,
+          event_category: matched?.category,
+        };
+      });
+
+      // Append any listed events not already represented in custom banners
+      const existingEventKeys = new Set<string>();
+      customSlides.forEach((s) => {
+        if (s.event_id) existingEventKeys.add(s.event_id);
+        if (s.event_slug) existingEventKeys.add(s.event_slug);
+      });
+      const remainingEvents = eventSlides.filter(
+        (es) =>
+          (!es.event_slug || !existingEventKeys.has(es.event_slug)) &&
+          (!es.event_id || !existingEventKeys.has(es.event_id))
+      );
+
+      return [...customSlides, ...remainingEvents];
+    }
+
+    // Default banners fallback: Brand banner first, then listed events
+    if (eventSlides.length > 0) {
+      return [
+        {
+          id: DEFAULT_BANNERS[0].id || 'default-1',
+          title: DEFAULT_BANNERS[0].title || 'Discover. Shop. Celebrate.',
+          eyebrow: DEFAULT_BANNERS[0].eyebrow,
+          subtitle: DEFAULT_BANNERS[0].subtitle,
+          image_url: DEFAULT_BANNERS[0].image_url,
+          priority: 1,
+          is_active: true,
+          is_event: false,
+        },
+        ...eventSlides,
+      ];
+    }
+
+    return DEFAULT_BANNERS.map((b) => ({
+      ...b,
+      id: b.id || 'default',
+      title: b.title || 'Discover. Shop. Celebrate.',
+      is_event: false,
+    }));
+  }, [heroBanners, events]);
+
+  const currentBanner = bannerList[currentBannerIndex % Math.max(1, bannerList.length)] || bannerList[0];
+
+  // Automatic slide rotation (pauses on hover)
   useEffect(() => {
     if (isBannerHovered || bannerList.length <= 1) return;
     const intervalMs = Math.max(2, bannerInterval) * 1000;
@@ -116,13 +225,13 @@ export default function HomePage() {
       <section
         onMouseEnter={() => setIsBannerHovered(true)}
         onMouseLeave={() => setIsBannerHovered(false)}
-        className="relative min-h-[85vh] flex flex-col justify-between bg-[#0E0F12] pt-32 pb-16 overflow-hidden"
+        className="group relative min-h-[85vh] flex flex-col justify-between bg-[#0E0F12] pt-32 pb-16 overflow-hidden"
       >
         {/* Sliding Celebration / Event Backdrop */}
         <div className="absolute inset-0 z-0">
           <AnimatePresence mode="sync">
             <motion.div
-              key={currentBanner?.id || currentBanner?._id || currentBannerIndex}
+              key={currentBanner?.id || currentBannerIndex}
               initial={{ opacity: 0, scale: 1.05 }}
               animate={{ opacity: 0.38, scale: 1 }}
               exit={{ opacity: 0 }}
@@ -139,60 +248,134 @@ export default function HomePage() {
           <div className="absolute inset-0 bg-gradient-to-b from-[#0E0F12]/80 via-[#0E0F12]/50 to-[#0E0F12]" />
         </div>
 
+        {/* Previous / Next Slide Chevron Arrows */}
+        {bannerList.length > 1 && (
+          <>
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                setCurrentBannerIndex((prev) => (prev - 1 + bannerList.length) % bannerList.length);
+              }}
+              className="hidden sm:flex absolute left-4 md:left-8 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-black/40 hover:bg-black/80 border border-white/10 hover:border-[#DFBF7A]/60 text-white/70 hover:text-[#DFBF7A] items-center justify-center backdrop-blur-md transition-all duration-300 opacity-0 group-hover:opacity-100 focus:opacity-100 shadow-xl"
+              aria-label="Previous slide"
+            >
+              <span className="text-xl font-light leading-none -ml-0.5">‹</span>
+            </button>
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                setCurrentBannerIndex((prev) => (prev + 1) % bannerList.length);
+              }}
+              className="hidden sm:flex absolute right-4 md:right-8 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-black/40 hover:bg-black/80 border border-white/10 hover:border-[#DFBF7A]/60 text-white/70 hover:text-[#DFBF7A] items-center justify-center backdrop-blur-md transition-all duration-300 opacity-0 group-hover:opacity-100 focus:opacity-100 shadow-xl"
+              aria-label="Next slide"
+            >
+              <span className="text-xl font-light leading-none -mr-0.5">›</span>
+            </button>
+          </>
+        )}
+
         <div className="relative z-10 max-w-5xl mx-auto px-6 text-center my-auto w-full">
           <motion.div
+            key={`eyebrow-${currentBanner?.id || currentBannerIndex}`}
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
           >
-            <span className="text-[10px] sm:text-xs font-semibold tracking-[0.28em] uppercase text-[#DFBF7A] mb-3 inline-block">
-              {currentBanner?.eyebrow || "Nepal's Digital Marketplace & Experience Hub"}
-            </span>
+            {currentBanner?.is_event ? (
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#8A1F2D]/85 border border-[#DFBF7A]/40 text-white mb-3 shadow-md">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#DFBF7A] animate-ping" />
+                <span className="text-[10px] sm:text-xs font-semibold tracking-[0.22em] uppercase text-white">
+                  {currentBanner.eyebrow || "Featured Upcoming Event"}
+                </span>
+              </div>
+            ) : (
+              <span className="text-[10px] sm:text-xs font-semibold tracking-[0.28em] uppercase text-[#DFBF7A] mb-3 inline-block">
+                {currentBanner?.eyebrow || "Nepal's Digital Marketplace & Experience Hub"}
+              </span>
+            )}
           </motion.div>
 
           <motion.h1
-            key={`title-${currentBanner?.id || currentBanner?._id || currentBannerIndex}`}
+            key={`title-${currentBanner?.id || currentBannerIndex}`}
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7 }}
-            className="font-serif text-4xl sm:text-6xl md:text-7xl font-light text-white tracking-tight leading-[1.08] mb-5 max-w-4xl mx-auto"
+            className="font-serif text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-light text-white tracking-tight leading-[1.08] mb-4 max-w-4xl mx-auto"
           >
             {currentBanner?.title || "Discover. Shop. Celebrate."}
           </motion.h1>
 
           <motion.p
-            key={`subtitle-${currentBanner?.id || currentBanner?._id || currentBannerIndex}`}
+            key={`subtitle-${currentBanner?.id || currentBannerIndex}`}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.7 }}
-            className="text-white/75 text-sm sm:text-base md:text-lg max-w-2xl mx-auto mb-8 font-light leading-relaxed"
+            className="text-white/80 text-xs sm:text-base md:text-lg max-w-2xl mx-auto mb-6 font-light leading-relaxed"
           >
             {currentBanner?.subtitle ||
               "Everything happening across Nepal — from events and party palaces to local products and community voting."}
           </motion.p>
 
-          {/* Direct Category Action Buttons */}
+          {/* Real-time Countdown Timer for Event Banners */}
+          {currentBanner?.is_event && currentBanner?.event_start_datetime && (
+            <motion.div
+              key={`countdown-${currentBanner?.id || currentBannerIndex}`}
+              initial={{ opacity: 0, y: 15, scale: 0.95 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ delay: 0.15, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+              className="mb-8"
+            >
+              <EventBannerCountdown
+                targetDate={currentBanner.event_start_datetime}
+                endDate={currentBanner.event_end_datetime}
+                venue={currentBanner.event_venue}
+              />
+            </motion.div>
+          )}
+
+          {/* Action Buttons */}
           <motion.div
+            key={`cta-${currentBanner?.id || currentBannerIndex}`}
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2, duration: 0.6 }}
-            className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 mb-10"
+            className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 mb-8"
           >
-            {currentBanner?.cta_text && currentBanner?.cta_link ? (
-              <Link href={currentBanner.cta_link} className="btn-resort-primary shadow-lg shadow-amber-900/20">
-                {currentBanner.cta_text}
-              </Link>
+            {currentBanner?.is_event ? (
+              <>
+                <Link
+                  href={currentBanner.cta_link || `/events/${currentBanner.event_slug}`}
+                  className="btn-resort-primary shadow-lg shadow-amber-900/30 flex items-center gap-2 text-xs sm:text-sm"
+                >
+                  <span>{currentBanner.cta_text || 'Book Tickets Now'}</span>
+                  <span>→</span>
+                </Link>
+                <Link href="/events" className="btn-resort-outline-white text-xs sm:text-sm">
+                  Explore All Events
+                </Link>
+                <Link href="/hotels" className="btn-resort-gold text-xs sm:text-sm">
+                  Find a Party Palace
+                </Link>
+              </>
             ) : (
-              <Link href="/events" className="btn-resort-primary">
-                Explore Events →
-              </Link>
+              <>
+                {currentBanner?.cta_text && currentBanner?.cta_link ? (
+                  <Link href={currentBanner.cta_link} className="btn-resort-primary shadow-lg shadow-amber-900/20 text-xs sm:text-sm">
+                    {currentBanner.cta_text}
+                  </Link>
+                ) : (
+                  <Link href="/events" className="btn-resort-primary text-xs sm:text-sm">
+                    Explore Events →
+                  </Link>
+                )}
+                <Link href="/hotels" className="btn-resort-outline-white text-xs sm:text-sm">
+                  Find a Party Palace
+                </Link>
+                <Link href="/voting" className="btn-resort-gold text-xs sm:text-sm">
+                  Vote in Contests
+                </Link>
+              </>
             )}
-            <Link href="/hotels" className="btn-resort-outline-white">
-              Find a Party Palace
-            </Link>
-            <Link href="/voting" className="btn-resort-gold">
-              Vote in Contests
-            </Link>
           </motion.div>
 
           {/* Search Console */}
@@ -207,18 +390,26 @@ export default function HomePage() {
           {/* Slide Indicator Dots */}
           {bannerList.length > 1 && (
             <div className="flex items-center justify-center gap-2 mt-8">
-              {bannerList.map((_, i) => (
-                <button
-                  key={i}
-                  onClick={() => setCurrentBannerIndex(i)}
-                  className={`h-1.5 rounded-full transition-all duration-300 ${
-                    i === (currentBannerIndex % bannerList.length)
-                      ? 'w-7 bg-[#DFBF7A]'
-                      : 'w-2 bg-white/30 hover:bg-white/60'
-                  }`}
-                  aria-label={`Slide ${i + 1}`}
-                />
-              ))}
+              {bannerList.map((slide, i) => {
+                const isActive = i === (currentBannerIndex % bannerList.length);
+                return (
+                  <button
+                    key={slide.id || i}
+                    onClick={() => setCurrentBannerIndex(i)}
+                    className={`h-2 rounded-full transition-all duration-300 relative flex items-center justify-center ${
+                      isActive
+                        ? 'w-8 bg-[#DFBF7A]'
+                        : 'w-2.5 bg-white/30 hover:bg-white/60'
+                    }`}
+                    aria-label={`Slide ${i + 1}: ${slide.title}`}
+                    title={slide.is_event ? `Event: ${slide.title}` : slide.title}
+                  >
+                    {slide.is_event && !isActive && (
+                      <span className="w-1 h-1 rounded-full bg-[#DFBF7A]" />
+                    )}
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>

@@ -353,7 +353,7 @@ function CheckoutContent() {
               {bookingId && (
                 <div className="bg-[#FAF8F5] border border-[#E6E1D8] p-3 text-xs rounded-[2px]">
                   <p className="font-medium text-[#181716] capitalize">
-                    {type === 'ticket' ? 'Event Admission Pass' : type === 'vote' ? 'Official Voting Ballot' : 'Suite Reservation'}
+                    {type === 'ticket' ? 'Event Admission Pass' : type === 'vote' ? 'Official Voting Ballot' : 'Celebration Venue Booking'}
                   </p>
                   <p className="text-stone-400 font-mono text-[10px] mt-0.5">
                     Reference ID: {String(bookingId).slice(0, 16)}…

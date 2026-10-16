@@ -10,10 +10,10 @@ export default function AboutPage() {
             Heritage &amp; Vision
           </span>
           <h1 className="font-serif text-4xl sm:text-6xl font-light text-white leading-tight">
-            The Art of Nepalese Hospitality
+            The Art of Nepalese Celebrations
           </h1>
           <p className="text-white/60 text-sm sm:text-base font-light mt-3 max-w-xl mx-auto leading-relaxed">
-            Inspired by the timeless editorial grace of international resort icons, Krazy Nepal unifies world-class accommodations, vibrant cultural festivals, and bespoke regional treasures.
+            Krazy Nepal unifies grand party palaces and banquet venues, vibrant cultural festivals, transparent public voting, and handcrafted regional treasures.
           </p>
         </div>
       </div>
@@ -24,14 +24,14 @@ export default function AboutPage() {
         <div className="border-b border-[#E6E1D8] pb-12">
           <span className="editorial-pretitle">Our Purpose</span>
           <h2 className="editorial-title mb-6">
-            Curating Nepal's finest sanctuaries and cultural moments.
+            Curating Nepal's finest celebration venues and cultural moments.
           </h2>
           <div className="space-y-4 text-stone-600 font-light leading-relaxed text-base">
             <p>
-              Krazy Nepal was created to answer a fundamental aspiration: that travelers seeking the supreme cultural spirit of Nepal should experience it with absolute refinement, transparency, and hospitality.
+              Krazy Nepal was created to answer a fundamental aspiration: that families, couples, and celebration hosts seeking premier event venues and cultural festivals should experience complete transparency, direct bookings, and genuine hospitality.
             </p>
             <p>
-              From the serene high ridges of Pokhara to the historic courtyards of Patan, we carefully vet every residence in our portfolio. We partner with celebrated artists to host headline festivals, and collaborate with regional master artisans to make genuine handcrafted treasures accessible to discerning patrons worldwide.
+              From grand party palaces and wedding banquet halls to headline music festivals and community voting contests across Nepal, we carefully vet every venue and event on our platform. We collaborate directly with venue managers, event organizers, and regional artisans to make ticketing, venue booking, and handcrafted treasures accessible to everyone.
             </p>
           </div>
         </div>
@@ -39,26 +39,26 @@ export default function AboutPage() {
         {/* Pillars Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pb-12 border-b border-[#E6E1D8]">
           <div className="bg-white border border-[#E6E1D8] p-6 rounded-[2px]">
-            <span className="text-2xl text-[#C5A059] block mb-3">🏨</span>
-            <h3 className="font-serif text-xl font-normal text-[#181716] mb-2">Verified Suites</h3>
+            <span className="text-2xl text-[#C5A059] block mb-3">🏰</span>
+            <h3 className="font-serif text-xl font-normal text-[#181716] mb-2">Party Palaces &amp; Venues</h3>
             <p className="text-xs text-stone-500 font-light leading-relaxed">
-              Transparent rate entitlements, flexible arrival terms, and strict quality verification for every partner property.
+              Grand banquet halls, wedding lawns, and celebration palaces with transparent pricing, verified amenities, and direct host booking.
             </p>
           </div>
 
           <div className="bg-white border border-[#E6E1D8] p-6 rounded-[2px]">
             <span className="text-2xl text-[#C5A059] block mb-3">🎟</span>
-            <h3 className="font-serif text-xl font-normal text-[#181716] mb-2">Cultural Access</h3>
+            <h3 className="font-serif text-xl font-normal text-[#181716] mb-2">Festivals &amp; Events</h3>
             <p className="text-xs text-stone-500 font-light leading-relaxed">
-              Frictionless QR digital ticketing for headline musical galas, traditional arts, and community celebrations.
+              Direct digital QR ticketing for headline musical concerts, cultural festivals, and community celebrations.
             </p>
           </div>
 
           <div className="bg-white border border-[#E6E1D8] p-6 rounded-[2px]">
             <span className="text-2xl text-[#C5A059] block mb-3">🛍️</span>
-            <h3 className="font-serif text-xl font-normal text-[#181716] mb-2">Curated Boutique</h3>
+            <h3 className="font-serif text-xl font-normal text-[#181716] mb-2">Artisan Boutique</h3>
             <p className="text-xs text-stone-500 font-light leading-relaxed">
-              Rare highland teas, handcrafted ceramics, and bespoke regional textiles delivered with insured nationwide care.
+              Authentic regional crafts, celebration gifts, and bespoke Nepalese treasures delivered with insured nationwide care.
             </p>
           </div>
         </div>
@@ -72,14 +72,14 @@ export default function AboutPage() {
             Uncompromising integrity, honest rates, and 24/7 concierge support.
           </h3>
           <p className="text-stone-500 text-sm font-light max-w-lg mx-auto mb-8 leading-relaxed">
-            Proudly conceived and built in Nepal for travelers, patrons, and culture enthusiasts worldwide.
+            Proudly conceived and built in Nepal for celebration hosts, festival-goers, and culture enthusiasts worldwide.
           </p>
           <div className="flex justify-center gap-4">
             <Link href="/hotels" className="btn-resort-primary">
-              Explore Accommodations →
+              Explore Celebration Venues →
             </Link>
             <Link href="/contact" className="btn-resort-outline">
-              Contact Concierge
+              Contact Desk
             </Link>
           </div>
         </div>

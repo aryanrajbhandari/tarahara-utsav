@@ -71,7 +71,7 @@ export default function LoginPage() {
             Guest Sign In
           </h1>
           <p className="text-xs text-stone-500 font-light leading-relaxed">
-            Access your confirmed suite stays, digital passes, and boutique privileges.
+            Access your confirmed venue reservations, digital passes, and boutique privileges.
           </p>
         </div>
 

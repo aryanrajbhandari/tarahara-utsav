@@ -13,7 +13,7 @@ export default function ContactPage() {
             The Concierge Desk
           </h1>
           <p className="text-white/60 text-sm sm:text-base font-light mt-3 max-w-xl mx-auto leading-relaxed">
-            Whether arranging bespoke suite transfers, coordinating private festival access, or tracking an artisanal parcel, our team is at your command.
+            Whether arranging venue bookings, coordinating festival tickets, or tracking an artisanal order, our team is at your command.
           </p>
         </div>
       </div>
@@ -92,7 +92,7 @@ export default function ContactPage() {
 
         {/* Account dashboard note */}
         <div className="p-6 bg-[#FAF8F5] border border-[#E6E1D8] rounded-[2px] text-center text-xs text-stone-600 font-light">
-          Manage and review confirmed suite bookings and digital passes anytime directly inside your{' '}
+          Manage and review confirmed venue reservations and digital passes anytime directly inside your{' '}
           <Link href="/account/bookings" className="text-[#8A1F2D] font-semibold hover:underline">
             Guest Account Dashboard →
           </Link>

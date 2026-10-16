@@ -68,7 +68,7 @@ export default function ShopPage() {
         </div>
         <div className="relative z-10 max-w-7xl mx-auto">
           <span className="text-[10px] sm:text-[11px] font-semibold tracking-[0.25em] uppercase text-[#DFBF7A] mb-3 block">
-            The Resort Boutique
+            The Artisan Boutique
           </span>
           <h1 className="font-serif text-4xl sm:text-6xl font-light text-white leading-tight">
             Artisanal Goods &amp; Curated Treasures
