@@ -165,7 +165,7 @@ async def initiate_connectips(body: ConnectIPSInitiateRequest, user: Optional[Us
         )
     except Exception as e:
         _connectips_logger.error("Token generation failed: %s", e, exc_info=True)
-        raise HTTPException(status_code=500, detail="Failed to generate payment token")
+        raise HTTPException(status_code=500, detail=f"Failed to generate payment token: {e}")
 
     return {
         "gateway_url": settings.CONNECTIPS_LOGIN_URL,

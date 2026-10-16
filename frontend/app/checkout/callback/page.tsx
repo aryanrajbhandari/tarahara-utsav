@@ -4,6 +4,7 @@ import { useEffect, useState, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
+import { toast } from 'sonner';
 import { paymentsApi } from '@/lib/api';
 import { useAuthStore } from '@/lib/stores';
 
@@ -22,15 +23,23 @@ function CallbackContent() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
+    toast.dismiss();
+
     if (status === 'cod') {
       setLoading(false);
       setSuccess(true);
       return;
     }
 
+    if (status === 'cancel' || status === 'cancelled' || status === 'failure') {
+      setLoading(false);
+      setErrorMsg('Payment was cancelled or closed on the gateway. No funds were debited.');
+      return;
+    }
+
     if (!txnId) {
       setLoading(false);
-      setErrorMsg('No transaction ID found in payment callback');
+      setErrorMsg('Payment was cancelled or closed before completion.');
       return;
     }
 
@@ -138,11 +147,13 @@ function CallbackContent() {
           </div>
         ) : (
           <div className="py-6 space-y-5">
-            <div className="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto text-3xl">
-              ✕
+            <div className={`w-16 h-16 ${status === 'cancel' || status === 'cancelled' || status === 'failure' || !txnId ? 'bg-amber-100 text-amber-600' : 'bg-red-100 text-red-600'} rounded-full flex items-center justify-center mx-auto text-3xl`}>
+              {status === 'cancel' || status === 'cancelled' || status === 'failure' || !txnId ? '↺' : '✕'}
             </div>
             <div>
-              <h2 className="font-serif text-2xl font-light text-stone-900">Payment Verification Failed</h2>
+              <h2 className="font-serif text-2xl font-light text-stone-900">
+                {status === 'cancel' || status === 'cancelled' || status === 'failure' || !txnId ? 'Payment Cancelled' : 'Payment Verification Failed'}
+              </h2>
               <p className="text-sm text-stone-500 mt-1">{errorMsg || 'We could not verify this transaction with the payment gateway.'}</p>
             </div>
 

@@ -20,10 +20,15 @@ logger = logging.getLogger(__name__)
 
 
 def _resolve_cert_path() -> Path:
-    """Resolve the certificate file path relative to backend directory or absolute."""
+    """Resolve the certificate file path relative to backend directory, Render secrets, or absolute."""
     path = Path(settings.CONNECTIPS_CERT_PATH)
     if path.is_absolute() and path.exists():
         return path
+
+    # Check Render Secret Files directory (/etc/secrets/...)
+    render_secret = Path("/etc/secrets") / path.name
+    if render_secret.exists():
+        return render_secret
 
     # Check relative to backend dir (parent of app/utils/)
     base_dir = Path(__file__).resolve().parent.parent.parent
@@ -36,23 +41,42 @@ def _resolve_cert_path() -> Path:
         return path.resolve()
 
     raise FileNotFoundError(
-        f"ConnectIPS certificate file not found at "
-        f"'{settings.CONNECTIPS_CERT_PATH}' or '{candidate}'"
+        f"ConnectIPS certificate file not found at '{settings.CONNECTIPS_CERT_PATH}', "
+        f"'{candidate}', or '{render_secret}'. "
+        f"For cloud deployments like Render, provide the base64-encoded certificate via the "
+        f"CONNECTIPS_CERT_BASE64 environment variable or upload to Render Secret Files."
     )
 
 
 @lru_cache(maxsize=1)
 def _load_private_key():
-    """Load and cache private key from .pfx/.p12 certificate file.
+    """Load and cache private key from base64 env or .pfx/.p12 certificate file.
 
     The key is parsed once on first call and kept in memory for subsequent
     signing operations, avoiding repeated disk I/O and PKCS12 parsing.
     """
+    password = settings.CONNECTIPS_CERT_PASSWORD.encode("utf-8")
+
+    # 1. First priority: Load directly from CONNECTIPS_CERT_BASE64 environment variable
+    if settings.CONNECTIPS_CERT_BASE64 and settings.CONNECTIPS_CERT_BASE64.strip():
+        try:
+            cert_data = base64.b64decode(settings.CONNECTIPS_CERT_BASE64.strip())
+            private_key, _cert, _additional_certs = pkcs12.load_key_and_certificates(
+                cert_data, password
+            )
+            if not private_key:
+                raise ValueError("Could not extract private key from CONNECTIPS_CERT_BASE64")
+            logger.info("ConnectIPS private key successfully loaded from CONNECTIPS_CERT_BASE64 environment variable")
+            return private_key
+        except Exception as e:
+            logger.error("Failed to load ConnectIPS certificate from CONNECTIPS_CERT_BASE64: %s", e, exc_info=True)
+            raise
+
+    # 2. Second priority: Load from certificate file on disk
     cert_path = _resolve_cert_path()
     with open(cert_path, "rb") as f:
         cert_data = f.read()
 
-    password = settings.CONNECTIPS_CERT_PASSWORD.encode("utf-8")
     private_key, _cert, _additional_certs = pkcs12.load_key_and_certificates(
         cert_data, password
     )
@@ -61,6 +85,7 @@ def _load_private_key():
 
     logger.info("ConnectIPS private key loaded from %s", cert_path)
     return private_key
+
 
 
 def generate_connectips_token(

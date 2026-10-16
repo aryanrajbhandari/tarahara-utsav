@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, Suspense } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
@@ -52,6 +52,12 @@ function CheckoutContent() {
     zip_code: '',
     phone: '',
   });
+
+  useEffect(() => {
+    return () => {
+      toast.dismiss();
+    };
+  }, []);
 
   if (!isAuthenticated && type !== 'ticket') {
     if (typeof window !== 'undefined') {
@@ -130,8 +136,10 @@ function CheckoutContent() {
         return;
       }
 
+      let toastId: string | number | undefined;
+
       if (method === 'connectips') {
-        toast.loading('Transferring to ConnectIPS gateway…', { duration: 10000 });
+        toastId = toast.loading('Transferring to ConnectIPS gateway…');
         const res = await paymentsApi.initiateConnectIPS({
           amount: total,
           reference_id: refId,
@@ -155,7 +163,9 @@ function CheckoutContent() {
           REMARKS: data.remarks,
           PARTICULARS: data.particulars,
           TOKEN: data.token,
-          RU: data.ru || data.return_url || `${window.location.origin}/checkout/callback`,
+          RU: (typeof window !== 'undefined' && window.location.origin)
+            ? `${window.location.origin}/checkout/callback`
+            : (data.ru || data.return_url || '/checkout/callback'),
         };
 
         for (const [key, value] of Object.entries(fields)) {
@@ -170,22 +180,24 @@ function CheckoutContent() {
         form.submit();
         return;
       } else if (method === 'cod') {
-        toast.loading('Confirming reservation on arrival…', { duration: 4000 });
+        toastId = toast.loading('Confirming reservation on arrival…');
         const res = await paymentsApi.confirmCOD({
           amount: total,
           reference_id: refId,
           reference_type: refType,
         });
+        if (toastId) toast.dismiss(toastId);
         toast.success(res.data.message || 'Settlement Confirmed on Arrival!');
         router.push(`/checkout/callback?status=cod&type=${refType}&reference_id=${refId}`);
         return;
       } else if (method === 'demo') {
-        toast.loading('Processing sandbox payment…', { duration: 4000 });
+        toastId = toast.loading('Processing sandbox payment…');
         const res = await paymentsApi.confirmDemo({
           amount: total,
           reference_id: refId,
           reference_type: refType,
         });
+        if (toastId) toast.dismiss(toastId);
         toast.success('Payment Verified Successfully!');
         router.push(`/checkout/callback?status=success&type=${refType}&reference_id=${refId}&TXNID=${res.data.payment_id}`);
         return;
@@ -194,11 +206,13 @@ function CheckoutContent() {
         setPlacing(false);
       }
     } catch (e: any) {
+      toast.dismiss();
       const detail = e?.response?.data?.detail;
       const msg = typeof detail === 'string' ? detail : 'Checkout failed';
       toast.error(msg);
       setPlacing(false);
     }
+
   }
 
   const af = (field: string, val: string) => setAddress((a) => ({ ...a, [field]: val }));
