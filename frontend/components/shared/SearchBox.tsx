@@ -36,7 +36,7 @@ export default function SearchBox({ className = '' }: { className?: string }) {
   return (
     <div className={`bg-[#0E0F12]/90 backdrop-blur-md border border-white/20 p-2 sm:p-2.5 rounded-xl shadow-2xl transition-all duration-300 hover:border-[#DFBF7A]/50 ${className}`}>
       {/* Category Tabs */}
-      <div className="flex items-center gap-1 sm:gap-2 mb-2 px-1 sm:px-2 border-b border-white/10 pb-2 overflow-x-auto scrollbar-none">
+      <div className="flex items-center gap-1 sm:gap-2 mb-2 px-1 sm:px-2 border-b border-white/10 pb-2 overflow-x-auto whitespace-nowrap [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
         <button
           type="button"
           onClick={() => setSearchType('all')}

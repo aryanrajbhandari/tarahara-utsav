@@ -225,8 +225,16 @@ export const reviewsApi = {
 
 export const usersApi = {
   me: () => api.get('/users/me'),
-  updateMe: (data: { first_name?: string; last_name?: string; phone?: string }) =>
-    api.patch('/users/me', data),
+  updateMe: (data: {
+    first_name?: string;
+    last_name?: string;
+    phone?: string;
+    street?: string;
+    city?: string;
+    state?: string;
+    country?: string;
+    zip_code?: string;
+  }) => api.patch('/users/me', data),
   changePassword: (data: unknown) =>
     api.patch('/users/me/password', data),
   updateAvatar: (avatar_url: string) =>

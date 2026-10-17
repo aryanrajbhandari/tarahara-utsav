@@ -18,6 +18,12 @@ class User(Document):
     last_name: str
     phone: Optional[str] = None
     avatar: Optional[str] = None
+    # Saved delivery & contact address
+    street: Optional[str] = None
+    city: Optional[str] = None
+    state: Optional[str] = None
+    country: Optional[str] = "Nepal"
+    zip_code: Optional[str] = None
     role: UserRole = UserRole.customer
     is_active: bool = True
     is_verified: bool = False

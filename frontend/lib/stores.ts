@@ -17,6 +17,11 @@ export interface AuthUser {
   role: 'customer' | 'admin' | 'palace_owner' | 'hotel_owner';
   avatar?: string;
   phone?: string;
+  street?: string;
+  city?: string;
+  state?: string;
+  country?: string;
+  zip_code?: string;
 }
 
 interface AuthState {

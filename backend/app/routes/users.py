@@ -22,6 +22,11 @@ class ProfileUpdate(BaseModel):
     first_name: Optional[str] = None
     last_name:  Optional[str] = None
     phone:      Optional[str] = None
+    street:     Optional[str] = None
+    city:       Optional[str] = None
+    state:      Optional[str] = None
+    country:    Optional[str] = None
+    zip_code:   Optional[str] = None
 
 class PasswordChange(BaseModel):
     current_password: str
@@ -48,7 +53,10 @@ async def update_me(body: ProfileUpdate, user=Depends(get_current_user)):
         setattr(user, k, v)
     user.updated_at = datetime.now(timezone.utc)
     await user.save()
-    return {"message": "Profile updated"}
+    d = user.model_dump(by_alias=True)
+    d.pop("hashed_password", None)
+    d.pop("refresh_token",   None)
+    return {"message": "Profile updated", "user": d}
 
 
 @router.patch("/me/password", summary="Change password")

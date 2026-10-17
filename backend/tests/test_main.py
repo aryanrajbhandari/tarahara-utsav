@@ -298,8 +298,27 @@ async def test_get_me(client: AsyncClient, auth_headers):
 
 @pytest.mark.asyncio
 async def test_update_profile(client: AsyncClient, auth_headers):
-    r = await client.patch("/api/v1/users/me", headers=auth_headers, json={"first_name": "Updated"})
+    payload = {
+        "first_name": "Updated",
+        "phone": "+977 9801234567",
+        "street": "Ward 4, Itahari Road",
+        "city": "Tarahara",
+        "state": "Koshi",
+        "country": "Nepal",
+        "zip_code": "56700",
+    }
+    r = await client.patch("/api/v1/users/me", headers=auth_headers, json=payload)
     assert r.status_code == 200
+    assert r.json()["message"] == "Profile updated"
+    assert r.json()["user"]["street"] == "Ward 4, Itahari Road"
+    assert r.json()["user"]["city"] == "Tarahara"
+
+    # Verify GET /users/me returns persisted address
+    r_me = await client.get("/api/v1/users/me", headers=auth_headers)
+    assert r_me.status_code == 200
+    assert r_me.json()["street"] == "Ward 4, Itahari Road"
+    assert r_me.json()["city"] == "Tarahara"
+    assert r_me.json()["phone"] == "+977 9801234567"
 
 
 # ── Admin ──────────────────────────────────────────────────────────────────────

@@ -87,24 +87,24 @@ export default function Navbar() {
               exit={{ height: 0, opacity: 0 }}
               className="bg-[#121316] text-[#E6E1D8] border-b border-white/10 text-[11px] py-1.5 px-4 overflow-hidden"
             >
-              <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
-                <div className="flex items-center gap-2.5 truncate">
+              <div className="max-w-7xl mx-auto flex items-center justify-between gap-3 sm:gap-4 min-w-0">
+                <div className="flex items-center gap-2 sm:gap-2.5 truncate min-w-0">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#8A1F2D] shrink-0" />
                   <span className="tracking-[0.12em] uppercase text-[9px] font-semibold text-[#C5A059] shrink-0">
                     Krazy Nepal
                   </span>
-                  <span className="truncate text-white/80 font-light">
+                  <span className="truncate text-white/80 font-light text-[10px] sm:text-[11px]">
                     The local marketplace for community voting, festivals, party palaces &amp; curated products.
                   </span>
                 </div>
-                <div className="flex items-center gap-3 shrink-0 text-white/50 text-[10px]">
-                  <Link href="/about" className="hover:text-[#C5A059] transition-colors underline underline-offset-2">
+                <div className="flex items-center gap-2.5 sm:gap-3 shrink-0 text-white/50 text-[10px]">
+                  <Link href="/about" className="hover:text-[#C5A059] transition-colors underline underline-offset-2 hidden sm:inline">
                     About Platform
                   </Link>
                   <button
                     onClick={() => setShowNotice(false)}
                     aria-label="Dismiss notice"
-                    className="hover:text-white transition-colors text-xs ml-1"
+                    className="hover:text-white transition-colors text-xs ml-0.5"
                   >
                     ✕
                   </button>
@@ -118,23 +118,23 @@ export default function Navbar() {
         <div
           className={`transition-all duration-300 border-b ${
             scrolled
-              ? 'bg-[#0E0F12]/95 backdrop-blur-md border-white/10 shadow-lg py-3'
-              : 'bg-[#0E0F12] border-white/5 py-4'
+              ? 'bg-[#0E0F12]/95 backdrop-blur-md border-white/10 shadow-lg py-2.5 sm:py-3'
+              : 'bg-[#0E0F12] border-white/5 py-3 sm:py-4'
           }`}
         >
-          <div className="max-w-7xl mx-auto px-5 sm:px-8 flex items-center justify-between gap-6">
+          <div className="max-w-7xl mx-auto px-3.5 sm:px-8 flex items-center justify-between gap-2 sm:gap-6">
             {/* Brand Logo */}
-            <Link href="/" className="group flex items-center gap-2.5 sm:gap-3 shrink-0">
+            <Link href="/" className="group flex items-center gap-2 sm:gap-3 shrink-0 min-w-0">
               <img
                 src="/images/logo.png"
                 alt="Krazy Nepal Logo"
-                className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl object-contain border border-white/10 group-hover:border-[#C5A059]/60 transition-all duration-300 shadow-md"
+                className="w-7 h-7 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl object-contain border border-white/10 group-hover:border-[#C5A059]/60 transition-all duration-300 shadow-md shrink-0"
               />
-              <div className="flex flex-col">
-                <span className="font-serif text-lg sm:text-2xl font-light text-white tracking-[0.08em] group-hover:text-[#C5A059] transition-colors duration-300 leading-tight">
+              <div className="flex flex-col min-w-0">
+                <span className="font-serif text-base sm:text-2xl font-light text-white tracking-[0.06em] sm:tracking-[0.08em] group-hover:text-[#C5A059] transition-colors duration-300 leading-tight whitespace-nowrap">
                   KRAZY NEPAL
                 </span>
-                <span className="text-[8px] sm:text-[9px] tracking-[0.24em] uppercase text-[#C5A059] font-medium -mt-0.5">
+                <span className="hidden sm:block text-[8px] sm:text-[9px] tracking-[0.24em] uppercase text-[#C5A059] font-medium -mt-0.5 whitespace-nowrap">
                   Events · Voting · Venues · Shop
                 </span>
               </div>
@@ -176,7 +176,7 @@ export default function Navbar() {
             </nav>
 
             {/* Right Action Suite: Search, Cart, Account */}
-            <div className="flex items-center gap-3 sm:gap-4">
+            <div className="flex items-center gap-1.5 sm:gap-3 md:gap-4 shrink-0">
               {/* Quick Search */}
               <button
                 onClick={() => setSearchOpen(!searchOpen)}
@@ -211,8 +211,8 @@ export default function Navbar() {
               {/* User Account / Profile */}
               {effectiveAuth ? (
                 <div className="relative group">
-                  <button className="flex items-center gap-2 text-[12px] uppercase tracking-wider text-white/90 hover:text-[#C5A059] px-3 py-1.5 border border-white/20 hover:border-[#C5A059]/50 transition-all rounded-[2px]">
-                    <span className="w-5 h-5 rounded-full bg-[#C5A059] text-[#0E0F12] font-serif font-bold text-[11px] flex items-center justify-center">
+                  <button className="flex items-center gap-1.5 sm:gap-2 text-[12px] uppercase tracking-wider text-white/90 hover:text-[#C5A059] p-1 sm:px-3 sm:py-1.5 sm:border border-white/20 hover:border-[#C5A059]/50 transition-all rounded-[2px]">
+                    <span className="w-6 h-6 sm:w-5 sm:h-5 rounded-full bg-[#C5A059] text-[#0E0F12] font-serif font-bold text-[11px] flex items-center justify-center shrink-0">
                       {effectiveUser?.first_name?.[0] || 'U'}
                     </span>
                     <span className="hidden sm:inline font-sans text-xs">{effectiveUser?.first_name}</span>
@@ -263,13 +263,13 @@ export default function Navbar() {
               <button
                 onClick={() => setMobileOpen(true)}
                 aria-label="Open mobile menu"
-                className="lg:hidden text-white hover:text-[#C5A059] p-2 transition-colors flex items-center gap-1.5"
+                className="lg:hidden text-white hover:text-[#C5A059] p-1.5 sm:p-2 transition-colors flex items-center gap-1.5"
               >
-                <span className="text-[10px] uppercase tracking-widest text-white/70 font-medium">Menu</span>
-                <div className="space-y-1.5 w-5">
-                  <span className="block w-5 h-0.5 bg-current" />
-                  <span className="block w-5 h-0.5 bg-current" />
-                  <span className="block w-3 h-0.5 bg-current ml-auto" />
+                <span className="hidden sm:inline text-[10px] uppercase tracking-widest text-white/70 font-medium">Menu</span>
+                <div className="space-y-1 w-4 sm:w-5">
+                  <span className="block w-full h-0.5 bg-current rounded-full" />
+                  <span className="block w-full h-0.5 bg-current rounded-full" />
+                  <span className="block w-2/3 h-0.5 bg-current ml-auto rounded-full" />
                 </div>
               </button>
             </div>

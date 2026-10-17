@@ -138,6 +138,12 @@ async def login(body: LoginRequest, request: Request):
             "last_name": user.last_name,
             "role": user.role.value,
             "avatar": user.avatar,
+            "phone": user.phone,
+            "street": user.street,
+            "city": user.city,
+            "state": user.state,
+            "country": user.country,
+            "zip_code": user.zip_code,
         },
     }
 

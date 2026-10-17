@@ -16,6 +16,11 @@ export default function ProfilePage() {
   const [firstName, setFirstName] = useState(user?.first_name || '');
   const [lastName, setLastName] = useState(user?.last_name || '');
   const [phone, setPhone] = useState(user?.phone || '');
+  const [street, setStreet] = useState(user?.street || '');
+  const [city, setCity] = useState(user?.city || '');
+  const [state, setState] = useState(user?.state || '');
+  const [country, setCountry] = useState(user?.country || 'Nepal');
+  const [zipCode, setZipCode] = useState(user?.zip_code || '');
   const [updatingProfile, setUpdatingProfile] = useState(false);
 
   // Password state
@@ -32,6 +37,24 @@ export default function ProfilePage() {
   const [confirmDeactivate, setConfirmDeactivate] = useState(false);
 
   useEffect(() => {
+    // Sync with fresh profile from backend
+    usersApi.me()
+      .then((r) => {
+        const u = r.data;
+        if (u) {
+          updateUser(u);
+          if (u.first_name) setFirstName(u.first_name);
+          if (u.last_name) setLastName(u.last_name);
+          if (u.phone) setPhone(u.phone);
+          if (u.street) setStreet(u.street);
+          if (u.city) setCity(u.city);
+          if (u.state) setState(u.state);
+          if (u.country) setCountry(u.country);
+          if (u.zip_code) setZipCode(u.zip_code);
+        }
+      })
+      .catch(() => {});
+
     usersApi.activitySummary()
       .then((r) => setStats(r.data))
       .catch((err) => console.error('Failed to load activity summary', err))
@@ -45,9 +68,23 @@ export default function ProfilePage() {
     }
     setUpdatingProfile(true);
     try {
-      await usersApi.updateMe({ first_name: firstName, last_name: lastName, phone });
-      updateUser({ first_name: firstName, last_name: lastName, phone });
-      toast.success('Profile updated successfully!');
+      const payload = {
+        first_name: firstName.trim(),
+        last_name: lastName.trim(),
+        phone: phone.trim(),
+        street: street.trim(),
+        city: city.trim(),
+        state: state.trim(),
+        country: country.trim() || 'Nepal',
+        zip_code: zipCode.trim(),
+      };
+      const res = await usersApi.updateMe(payload);
+      if (res.data?.user) {
+        updateUser(res.data.user);
+      } else {
+        updateUser(payload);
+      }
+      toast.success('Profile and saved delivery address updated successfully!');
     } catch (err: any) {
       toast.error(err?.response?.data?.detail || 'Failed to update profile.');
     } finally {
@@ -125,7 +162,17 @@ export default function ProfilePage() {
             <div className="w-full text-left space-y-3 text-xs">
               <div>
                 <span className="text-[9px] font-semibold uppercase tracking-wider text-stone-400 block mb-0.5">Phone Number</span>
-                <span className="font-medium text-[#181716]">{user?.phone || 'Not provided'}</span>
+                <span className="font-medium text-[#181716]">{phone || user?.phone || 'Not provided'}</span>
+              </div>
+              <div>
+                <span className="text-[9px] font-semibold uppercase tracking-wider text-stone-400 block mb-0.5">Saved Delivery Address</span>
+                <span className="font-medium text-[#181716] leading-relaxed block">
+                  {street || user?.street ? (
+                    `${street || user?.street}, ${city || user?.city || ''}${state || user?.state ? `, ${state || user?.state}` : ''} ${zipCode || user?.zip_code ? `(${zipCode || user?.zip_code})` : ''}`
+                  ) : (
+                    <span className="text-stone-400 italic font-light">No saved address yet</span>
+                  )}
+                </span>
               </div>
               <div>
                 <span className="text-[9px] font-semibold uppercase tracking-wider text-stone-400 block mb-0.5">Account Status</span>
@@ -170,47 +217,128 @@ export default function ProfilePage() {
 
         {/* Grid: Forms */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* Form 1: Edit profile */}
-          <div className="bg-white border border-[#E6E1D8] rounded-[2px] p-6 sm:p-8 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
-            <span className="editorial-pretitle">Contact Particulars</span>
-            <h3 className="font-serif text-xl sm:text-2xl font-light text-[#181716] mb-6">Profile Settings</h3>
-            <form onSubmit={handleUpdateProfile} className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="text-[10px] font-semibold uppercase tracking-wider text-[#726D64] block mb-1.5">First Name</label>
-                  <input
-                    type="text"
-                    value={firstName}
-                    onChange={(e) => setFirstName(e.target.value)}
-                    className="w-full border border-[#E6E1D8] rounded-[2px] px-3.5 py-2.5 text-xs text-[#181716] outline-none focus:border-[#C5A059] transition bg-[#FAF8F5]/50"
-                  />
+          {/* Form 1: Edit profile & Saved Address */}
+          <div className="bg-white border border-[#E6E1D8] rounded-[2px] p-6 sm:p-8 shadow-[0_2px_12px_rgba(0,0,0,0.02)] space-y-6">
+            <div>
+              <span className="editorial-pretitle">Personal &amp; Delivery Details</span>
+              <h3 className="font-serif text-xl sm:text-2xl font-light text-[#181716]">Profile &amp; Saved Address</h3>
+              <p className="text-stone-500 text-xs mt-1 font-light">
+                Save your contact and delivery address so you won&apos;t have to re-enter them during checkout or ticket reservations.
+              </p>
+            </div>
+            <form onSubmit={handleUpdateProfile} className="space-y-5">
+              {/* Personal Details */}
+              <div className="space-y-3">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-[#A07840] block">
+                  Personal Particulars
+                </span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-[10px] font-semibold uppercase tracking-wider text-[#726D64] block mb-1.5">First Name</label>
+                    <input
+                      type="text"
+                      value={firstName}
+                      onChange={(e) => setFirstName(e.target.value)}
+                      className="w-full border border-[#E6E1D8] rounded-[2px] px-3.5 py-2.5 text-xs text-[#181716] outline-none focus:border-[#C5A059] transition bg-[#FAF8F5]/50"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-semibold uppercase tracking-wider text-[#726D64] block mb-1.5">Last Name</label>
+                    <input
+                      type="text"
+                      value={lastName}
+                      onChange={(e) => setLastName(e.target.value)}
+                      className="w-full border border-[#E6E1D8] rounded-[2px] px-3.5 py-2.5 text-xs text-[#181716] outline-none focus:border-[#C5A059] transition bg-[#FAF8F5]/50"
+                      required
+                    />
+                  </div>
                 </div>
                 <div>
-                  <label className="text-[10px] font-semibold uppercase tracking-wider text-[#726D64] block mb-1.5">Last Name</label>
+                  <label className="text-[10px] font-semibold uppercase tracking-wider text-[#726D64] block mb-1.5">Phone Number</label>
                   <input
                     type="text"
-                    value={lastName}
-                    onChange={(e) => setLastName(e.target.value)}
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="e.g. +977 9800000000"
                     className="w-full border border-[#E6E1D8] rounded-[2px] px-3.5 py-2.5 text-xs text-[#181716] outline-none focus:border-[#C5A059] transition bg-[#FAF8F5]/50"
                   />
                 </div>
               </div>
-              <div>
-                <label className="text-[10px] font-semibold uppercase tracking-wider text-[#726D64] block mb-1.5">Phone Number</label>
-                <input
-                  type="text"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="e.g. +977 9800000000"
-                  className="w-full border border-[#E6E1D8] rounded-[2px] px-3.5 py-2.5 text-xs text-[#181716] outline-none focus:border-[#C5A059] transition bg-[#FAF8F5]/50"
-                />
+
+              {/* Delivery Address Section */}
+              <div className="pt-4 border-t border-[#F0ECE4] space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[#A07840] block">
+                    Saved Delivery Address
+                  </span>
+                  <span className="text-[10px] text-stone-400 font-mono">Auto-fills at checkout</span>
+                </div>
+
+                <div>
+                  <label className="text-[10px] font-semibold uppercase tracking-wider text-[#726D64] block mb-1.5">Street Address / Residence</label>
+                  <input
+                    type="text"
+                    value={street}
+                    onChange={(e) => setStreet(e.target.value)}
+                    placeholder="e.g. Ward 4, Itahari Road, Tarahara"
+                    className="w-full border border-[#E6E1D8] rounded-[2px] px-3.5 py-2.5 text-xs text-[#181716] outline-none focus:border-[#C5A059] transition bg-[#FAF8F5]/50"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-[10px] font-semibold uppercase tracking-wider text-[#726D64] block mb-1.5">City</label>
+                    <input
+                      type="text"
+                      value={city}
+                      onChange={(e) => setCity(e.target.value)}
+                      placeholder="e.g. Dharan / Itahari"
+                      className="w-full border border-[#E6E1D8] rounded-[2px] px-3.5 py-2.5 text-xs text-[#181716] outline-none focus:border-[#C5A059] transition bg-[#FAF8F5]/50"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-semibold uppercase tracking-wider text-[#726D64] block mb-1.5">State / Province</label>
+                    <input
+                      type="text"
+                      value={state}
+                      onChange={(e) => setState(e.target.value)}
+                      placeholder="e.g. Koshi Province"
+                      className="w-full border border-[#E6E1D8] rounded-[2px] px-3.5 py-2.5 text-xs text-[#181716] outline-none focus:border-[#C5A059] transition bg-[#FAF8F5]/50"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-[10px] font-semibold uppercase tracking-wider text-[#726D64] block mb-1.5">Country</label>
+                    <input
+                      type="text"
+                      value={country}
+                      onChange={(e) => setCountry(e.target.value)}
+                      placeholder="Nepal"
+                      className="w-full border border-[#E6E1D8] rounded-[2px] px-3.5 py-2.5 text-xs text-[#181716] outline-none focus:border-[#C5A059] transition bg-[#FAF8F5]/50"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-semibold uppercase tracking-wider text-[#726D64] block mb-1.5">Postal / Zip Code</label>
+                    <input
+                      type="text"
+                      value={zipCode}
+                      onChange={(e) => setZipCode(e.target.value)}
+                      placeholder="e.g. 56700"
+                      className="w-full border border-[#E6E1D8] rounded-[2px] px-3.5 py-2.5 text-xs text-[#181716] outline-none focus:border-[#C5A059] transition bg-[#FAF8F5]/50"
+                    />
+                  </div>
+                </div>
               </div>
+
               <button
                 type="submit"
                 disabled={updatingProfile}
                 className="btn-resort-primary py-2.5 px-6 text-xs disabled:opacity-40"
               >
-                {updatingProfile ? 'Saving…' : 'Save Changes'}
+                {updatingProfile ? 'Saving…' : 'Save Profile & Address'}
               </button>
             </form>
           </div>

@@ -1,9 +1,15 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { Toaster } from 'sonner';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import PromotionalModal from '@/components/shared/PromotionalModal';
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 5,
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://krazynepal.com'),
@@ -39,10 +45,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className="font-sans antialiased bg-[#FAF8F5] text-[#181716]">
+    <html lang="en" suppressHydrationWarning className="overflow-x-hidden">
+      <body className="font-sans antialiased bg-[#FAF8F5] text-[#181716] overflow-x-hidden w-full max-w-full">
         <Navbar />
-        <main className="min-h-screen">{children}</main>
+        <main className="min-h-screen w-full max-w-full overflow-x-hidden">{children}</main>
         <Footer />
         <PromotionalModal />
         <Toaster richColors position="bottom-right" />

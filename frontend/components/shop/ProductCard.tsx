@@ -81,41 +81,39 @@ export default function ProductCard({ product }: { product: Product; index?: num
         </div>
 
         {/* Product Info */}
-        <div className="p-3.5 sm:p-4 flex flex-col justify-between flex-1 bg-white">
+        <div className="p-2.5 sm:p-4 flex flex-col justify-between flex-1 bg-white">
           <div>
-            <span className="text-[9px] sm:text-[10px] tracking-[0.2em] uppercase text-[#A07840] font-medium block mb-1">
+            <span className="text-[8px] sm:text-[10px] tracking-[0.18em] sm:tracking-[0.2em] uppercase text-[#A07840] font-medium block mb-0.5 sm:mb-1">
               {product.category}
             </span>
-            <h3 className="font-serif text-sm sm:text-base font-normal text-[#181716] group-hover:text-[#8A1F2D] transition-colors duration-200 line-clamp-1 mb-1">
+            <h3 className="font-serif text-xs sm:text-base font-normal text-[#181716] group-hover:text-[#8A1F2D] transition-colors duration-200 line-clamp-1 mb-1">
               {product.name}
             </h3>
 
             {product.avg_rating > 0 && (
-              <div className="flex items-center gap-1 text-[10px] sm:text-[11px] text-stone-400 mb-2">
+              <div className="flex items-center gap-1 text-[9px] sm:text-[11px] text-stone-400 mb-1.5 sm:mb-2">
                 <span className="text-[#C5A059]">{'★'.repeat(Math.round(product.avg_rating))}</span>
                 <span>({product.review_count})</span>
               </div>
             )}
           </div>
 
-          <div className="pt-2.5 border-t border-[#F0ECE4] flex items-center justify-between mt-auto">
-            <div>
-              <div className="flex items-baseline gap-1.5">
-                <span className="font-serif text-sm sm:text-base font-medium text-[#181716]">
-                  NPR {product.price.toLocaleString()}
+          <div className="pt-2 sm:pt-2.5 border-t border-[#F0ECE4] flex items-center justify-between gap-1.5 mt-auto">
+            <div className="flex flex-col min-w-0">
+              <span className="font-serif text-xs sm:text-base font-medium text-[#181716] whitespace-nowrap">
+                NPR {product.price.toLocaleString()}
+              </span>
+              {hasDiscount && (
+                <span className="text-[9px] sm:text-[11px] text-stone-400 line-through whitespace-nowrap -mt-0.5 sm:mt-0">
+                  NPR {product.compare_price?.toLocaleString()}
                 </span>
-                {hasDiscount && (
-                  <span className="text-[10px] sm:text-[11px] text-stone-400 line-through">
-                    NPR {product.compare_price?.toLocaleString()}
-                  </span>
-                )}
-              </div>
+              )}
             </div>
 
             <button
               onClick={handleAddToCart}
               disabled={product.stock === 0}
-              className="text-[9px] sm:text-[10px] font-semibold tracking-[0.12em] uppercase bg-[#0E0F12] text-[#C5A059] hover:bg-[#8A1F2D] hover:text-white px-2.5 py-1.5 rounded-[2px] transition-colors duration-200 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="text-[9px] sm:text-[10px] font-semibold tracking-[0.1em] sm:tracking-[0.12em] uppercase bg-[#0E0F12] text-[#C5A059] hover:bg-[#8A1F2D] hover:text-white px-2 py-1.5 sm:px-2.5 sm:py-1.5 rounded-[2px] transition-colors duration-200 disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
             >
               + Cart
             </button>

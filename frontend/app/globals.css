@@ -23,10 +23,14 @@
     scroll-behavior: smooth;
     background-color: var(--background);
     color: var(--text);
+    overflow-x: hidden;
+    max-width: 100vw;
   }
 
   body {
     @apply antialiased bg-[#FAF8F5] text-[#181716] font-sans selection:bg-[#8A1F2D]/20 selection:text-[#8A1F2D];
+    overflow-x: hidden;
+    max-width: 100vw;
   }
 
   /* Refined minimal scrollbar */

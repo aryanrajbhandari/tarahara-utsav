@@ -1,25 +1,39 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { inquiriesApi } from '@/lib/api';
+import { useAuthStore } from '@/lib/stores';
 
 export default function ContactPage() {
+  const { user } = useAuthStore();
   const [activeTab, setActiveTab] = useState<'partner' | 'concierge'>('partner');
 
   // Form State
   const [listingType, setListingType] = useState<'party_palace' | 'event' | 'both'>('party_palace');
   const [form, setForm] = useState({
-    name: '',
-    email: '',
-    phone: '',
+    name: user ? `${user.first_name || ''} ${user.last_name || ''}`.trim() : '',
+    email: user?.email || '',
+    phone: user?.phone || '',
     business_name: '',
-    city: '',
+    city: user?.city || '',
     capacity: '300 - 800 Guests',
     message: '',
   });
+
+  useEffect(() => {
+    if (user) {
+      setForm((prev) => ({
+        ...prev,
+        name: prev.name || `${user.first_name || ''} ${user.last_name || ''}`.trim(),
+        email: prev.email || user.email || '',
+        phone: prev.phone || user.phone || '',
+        city: prev.city || user.city || '',
+      }));
+    }
+  }, [user]);
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 

@@ -55,17 +55,30 @@ function Countdown({ target }: { target: string }) {
 export default function EventDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const router = useRouter();
-  const { isAuthenticated } = useAuthStore();
+  const { user, isAuthenticated } = useAuthStore();
 
   const [event, setEvent] = useState<Event | null>(null);
   const [loading, setLoading] = useState(true);
   const [selCat, setSelCat] = useState<TicketCategory | null>(null);
   const [qty, setQty] = useState(1);
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
+  const [name, setName] = useState(
+    user ? `${user.first_name || ''} ${user.last_name || ''}`.trim() : ''
+  );
+  const [email, setEmail] = useState(user?.email || '');
+  const [phone, setPhone] = useState(user?.phone || '');
   const [buying, setBuying] = useState(false);
   const [ticket, setTicket] = useState<any>(null);
+
+  useEffect(() => {
+    if (user) {
+      if (!name) {
+        const fullName = `${user.first_name || ''} ${user.last_name || ''}`.trim();
+        if (fullName) setName(fullName);
+      }
+      if (!email && user.email) setEmail(user.email);
+      if (!phone && user.phone) setPhone(user.phone);
+    }
+  }, [user]);
 
   useEffect(() => {
     eventsApi

@@ -148,24 +148,24 @@ export default function EventBannerCountdown({
       </div>
 
       {/* Countdown Unit Boxes */}
-      <div className="flex items-center gap-2 sm:gap-3 md:gap-4 justify-center">
+      <div className="flex items-center gap-1 sm:gap-3 md:gap-4 justify-center">
         {units.map((unit, idx) => (
           <div key={unit.label} className="flex items-center">
-            <div className="group relative flex flex-col items-center justify-center bg-black/60 backdrop-blur-md border border-[#DFBF7A]/40 hover:border-[#DFBF7A] transition-colors duration-300 rounded-[2px] px-2.5 py-2 sm:px-4 sm:py-3 min-w-[62px] sm:min-w-[80px] md:min-w-[92px] shadow-[0_8px_30px_rgba(0,0,0,0.5)]">
+            <div className="group relative flex flex-col items-center justify-center bg-black/60 backdrop-blur-md border border-[#DFBF7A]/40 hover:border-[#DFBF7A] transition-colors duration-300 rounded-[2px] px-1.5 py-1.5 sm:px-4 sm:py-3 min-w-[48px] sm:min-w-[76px] md:min-w-[92px] shadow-[0_8px_30px_rgba(0,0,0,0.5)]">
               {/* Subtle gold corner accent */}
-              <div className="absolute top-0 right-0 w-2 h-2 border-t border-r border-[#DFBF7A]/70" />
-              <div className="absolute bottom-0 left-0 w-2 h-2 border-b border-l border-[#DFBF7A]/70" />
+              <div className="absolute top-0 right-0 w-1.5 h-1.5 sm:w-2 sm:h-2 border-t border-r border-[#DFBF7A]/70" />
+              <div className="absolute bottom-0 left-0 w-1.5 h-1.5 sm:w-2 sm:h-2 border-b border-l border-[#DFBF7A]/70" />
 
-              <span className="font-serif text-2xl sm:text-4xl md:text-5xl font-light text-[#DFBF7A] tracking-tight tabular-nums leading-none">
+              <span className="font-serif text-xl sm:text-4xl md:text-5xl font-light text-[#DFBF7A] tracking-tight tabular-nums leading-none">
                 {String(unit.value).padStart(2, '0')}
               </span>
-              <span className="text-[8px] sm:text-[9px] md:text-[10px] tracking-[0.2em] uppercase text-white/70 mt-1 sm:mt-1.5 font-medium">
+              <span className="text-[7px] sm:text-[9px] md:text-[10px] tracking-[0.14em] sm:tracking-[0.2em] uppercase text-white/70 mt-1 sm:mt-1.5 font-medium">
                 {unit.label}
               </span>
             </div>
 
             {idx < units.length - 1 && (
-              <span className="text-[#DFBF7A]/50 font-serif text-lg sm:text-2xl md:text-3xl ml-2 sm:ml-3 md:ml-4 select-none animate-pulse">
+              <span className="text-[#DFBF7A]/50 font-serif text-sm sm:text-2xl md:text-3xl ml-1 sm:ml-3 md:ml-4 select-none animate-pulse">
                 :
               </span>
             )}

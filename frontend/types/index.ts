@@ -8,6 +8,11 @@ export interface User {
   last_name: string;
   phone?: string;
   avatar?: string;
+  street?: string;
+  city?: string;
+  state?: string;
+  country?: string;
+  zip_code?: string;
   role: 'customer' | 'admin' | 'palace_owner' | 'hotel_owner';
   is_active: boolean;
   is_verified: boolean;

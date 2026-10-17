@@ -364,13 +364,13 @@ export default function HomePage() {
             </motion.div>
           )}
 
-          {/* Action Buttons */}
+          {/* Action Buttons: Deactivated on mobile per user request */}
           <motion.div
             key={`cta-${currentBanner?.id || currentBannerIndex}`}
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2, duration: 0.6 }}
-            className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 mb-8"
+            className="hidden sm:flex flex-wrap items-center justify-center gap-3 sm:gap-4 mb-8"
           >
             {currentBanner?.is_event ? (
               <>
@@ -436,9 +436,9 @@ export default function HomePage() {
           )}
         </div>
 
-        {/* Milestone Stats Divider */}
-        <div className="relative z-10 mt-12 border-t border-white/10 pt-8">
-          <div className="max-w-7xl mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-0 md:divide-x divide-white/10">
+        {/* Milestone Stats Divider: Single line across all viewports */}
+        <div className="relative z-10 mt-8 sm:mt-12 border-t border-white/10 pt-6 sm:pt-8">
+          <div className="max-w-7xl mx-auto px-2 sm:px-6 grid grid-cols-4 divide-x divide-white/10">
             {stats.map((s, i) => (
               <motion.div
                 key={s.label}
@@ -446,12 +446,12 @@ export default function HomePage() {
                 variants={fadeUp}
                 initial="hidden"
                 animate="visible"
-                className="text-center px-4"
+                className="text-center px-1 sm:px-4"
               >
-                <p className="font-serif text-2xl sm:text-3xl lg:text-4xl font-light text-[#C5A059] tracking-tight">
+                <p className="font-serif text-base sm:text-3xl lg:text-4xl font-light text-[#C5A059] tracking-tight whitespace-nowrap">
                   {s.value}
                 </p>
-                <p className="text-white/50 text-[10px] sm:text-xs tracking-[0.16em] uppercase mt-1 font-light">
+                <p className="text-white/50 text-[8px] sm:text-[10px] md:text-xs tracking-[0.1em] sm:tracking-[0.16em] uppercase mt-0.5 sm:mt-1 font-light line-clamp-1">
                   {s.label}
                 </p>
               </motion.div>
@@ -461,7 +461,7 @@ export default function HomePage() {
       </section>
 
       {/* ── 2. Featured / Shop: Local Products (4-column grid) ───────────── */}
-      <section className="py-20 sm:py-28 max-w-7xl mx-auto px-6 sm:px-8">
+      <section className="py-12 sm:py-20 lg:py-28 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 pb-6 border-b border-[#E6E1D8]">
           <div className="max-w-xl">
             <span className="editorial-pretitle">The Local Marketplace</span>
@@ -484,7 +484,7 @@ export default function HomePage() {
         {loading ? (
           <SectionSkeleton count={4} />
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 lg:gap-8">
             {products.map((p, i) => (
               <motion.div
                 key={p.id}
@@ -502,8 +502,8 @@ export default function HomePage() {
       </section>
 
       {/* ── 3. Community Voting Campaigns ───────────────────────────────── */}
-      <section className="bg-[#FAF8F5] py-20 sm:py-28 border-y border-[#E6E1D8]">
-        <div className="max-w-7xl mx-auto px-6 sm:px-8">
+      <section className="bg-[#FAF8F5] py-12 sm:py-20 lg:py-28 border-y border-[#E6E1D8]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 pb-6 border-b border-[#E6E1D8]">
             <div className="max-w-xl">
               <span className="editorial-pretitle">Community Awards &amp; Honors</span>
@@ -598,7 +598,7 @@ export default function HomePage() {
       </section>
 
       {/* ── 4. Upcoming Events ───────────────────────────────────────────── */}
-      <section className="py-20 sm:py-28 max-w-7xl mx-auto px-6 sm:px-8">
+      <section className="py-12 sm:py-20 lg:py-28 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 pb-6 border-b border-[#E6E1D8]">
           <div className="max-w-xl">
             <span className="editorial-pretitle">Festivals &amp; Celebrations</span>
@@ -639,8 +639,8 @@ export default function HomePage() {
       </section>
 
       {/* ── 5. Party Palaces & Event Venues ──────────────────────────────── */}
-      <section className="bg-white py-20 sm:py-28 border-t border-[#E6E1D8]">
-        <div className="max-w-7xl mx-auto px-6 sm:px-8">
+      <section className="bg-white py-12 sm:py-20 lg:py-28 border-t border-[#E6E1D8]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 pb-6 border-b border-[#E6E1D8]">
             <div className="max-w-xl">
               <span className="editorial-pretitle">Celebration Spaces</span>
@@ -682,7 +682,7 @@ export default function HomePage() {
       </section>
 
       {/* ── 6. Business Partnership Call to Action ──────────────────────── */}
-      <section className="bg-[#0E0F12] py-20 sm:py-28 text-center px-6 relative overflow-hidden">
+      <section className="bg-[#0E0F12] py-12 sm:py-20 lg:py-28 text-center px-4 sm:px-6 relative overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(197,160,89,0.12)_0%,transparent_60%)] pointer-events-none" />
 
         <div className="relative z-10 max-w-3xl mx-auto">

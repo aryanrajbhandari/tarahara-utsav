@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { useCartStore, useAuthStore } from '@/lib/stores';
-import { ordersApi, paymentsApi } from '@/lib/api';
+import { ordersApi, paymentsApi, usersApi } from '@/lib/api';
 
 const PAYMENT_METHODS = [
   {
@@ -31,7 +31,7 @@ const PAYMENT_METHODS = [
 function CheckoutContent() {
   const router = useRouter();
   const sp = useSearchParams();
-  const { isAuthenticated } = useAuthStore();
+  const { user, isAuthenticated, updateUser } = useAuthStore();
   const { items, subtotal, clearCart } = useCartStore();
 
   const bookingId = sp.get('booking_id');
@@ -43,15 +43,32 @@ function CheckoutContent() {
   const [couponOk, setCouponOk] = useState(false);
   const [method, setMethod] = useState('connectips');
   const [placing, setPlacing] = useState(false);
+  const [saveAddressToProfile, setSaveAddressToProfile] = useState(true);
   const [address, setAddress] = useState({
-    full_name: '',
-    street: '',
-    city: '',
-    state: '',
-    country: 'Nepal',
-    zip_code: '',
-    phone: '',
+    full_name: user ? `${user.first_name || ''} ${user.last_name || ''}`.trim() : '',
+    street: user?.street || '',
+    city: user?.city || '',
+    state: user?.state || '',
+    country: user?.country || 'Nepal',
+    zip_code: user?.zip_code || '',
+    phone: user?.phone || '',
   });
+
+  const hasSavedAddress = Boolean(user?.street || user?.city);
+
+  useEffect(() => {
+    if (user) {
+      setAddress((prev) => ({
+        full_name: prev.full_name || `${user.first_name || ''} ${user.last_name || ''}`.trim(),
+        street: prev.street || user.street || '',
+        city: prev.city || user.city || '',
+        state: prev.state || user.state || '',
+        country: prev.country || user.country || 'Nepal',
+        zip_code: prev.zip_code || user.zip_code || '',
+        phone: prev.phone || user.phone || '',
+      }));
+    }
+  }, [user]);
 
   useEffect(() => {
     return () => {
@@ -130,6 +147,24 @@ function CheckoutContent() {
         refId = orderData.id || orderData._id;
         refType = 'order';
         clearCart();
+
+        // Save delivery address to user's profile if opted-in
+        if (isAuthenticated && saveAddressToProfile) {
+          const profilePatch = {
+            street: address.street.trim(),
+            city: address.city.trim(),
+            state: address.state.trim(),
+            country: address.country.trim() || 'Nepal',
+            zip_code: address.zip_code.trim(),
+            phone: address.phone.trim(),
+          };
+          usersApi.updateMe(profilePatch)
+            .then((res) => {
+              if (res.data?.user) updateUser(res.data.user);
+              else updateUser(profilePatch);
+            })
+            .catch((err) => console.error('Failed to sync address to profile:', err));
+        }
       }
 
       if (!refId || refId === 'undefined') {
@@ -233,12 +268,21 @@ function CheckoutContent() {
             {/* Delivery address (if boutique order) */}
             {!bookingId && (
               <div className="bg-white border border-[#E6E1D8] p-5 sm:p-8 rounded-xl shadow-sm">
-                <span className="text-[10px] uppercase tracking-[0.2em] font-semibold text-[#A07840] block mb-1">
-                  Recipient Details
-                </span>
-                <h3 className="font-serif text-xl sm:text-2xl font-light text-[#181716] mb-5 sm:mb-6">
-                  Delivery Destination
-                </h3>
+                <div className="flex items-start justify-between gap-2 mb-5 sm:mb-6">
+                  <div>
+                    <span className="text-[10px] uppercase tracking-[0.2em] font-semibold text-[#A07840] block mb-1">
+                      Recipient Details
+                    </span>
+                    <h3 className="font-serif text-xl sm:text-2xl font-light text-[#181716]">
+                      Delivery Destination
+                    </h3>
+                  </div>
+                  {hasSavedAddress && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                      <span>✓</span> Saved Address Auto-filled
+                    </span>
+                  )}
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
                   {[
                     ['full_name', 'Full Guest Name', 'col-span-1 sm:col-span-2'],
@@ -261,6 +305,20 @@ function CheckoutContent() {
                     </div>
                   ))}
                 </div>
+
+                {isAuthenticated && (
+                  <label className="mt-4 pt-4 border-t border-[#F0ECE4] flex items-center gap-2.5 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={saveAddressToProfile}
+                      onChange={(e) => setSaveAddressToProfile(e.target.checked)}
+                      className="w-4 h-4 rounded border-[#E6E1D8] text-[#8A1F2D] focus:ring-[#8A1F2D]/20 accent-[#8A1F2D]"
+                    />
+                    <span className="text-xs text-stone-600 font-light">
+                      Save this delivery address to my profile for faster checkout next time
+                    </span>
+                  </label>
+                )}
               </div>
             )}
 
