@@ -47,7 +47,7 @@ function CallbackContent() {
       return;
     }
 
-    async function verify() {
+    async function verify(retryCount = 0) {
       try {
         const res = await paymentsApi.verifyConnectIPS({
           txn_id: txnId as string,
@@ -57,10 +57,14 @@ function CallbackContent() {
         if (res.data?.reference_id) setResolvedRefId(res.data.reference_id);
         if (res.data?.reference_type) setResolvedType(res.data.reference_type);
         setSuccess(true);
+        setLoading(false);
       } catch (e: any) {
+        if (e?.response?.status === 409 && retryCount < 2) {
+          setTimeout(() => verify(retryCount + 1), 2000);
+          return;
+        }
         const detail = e?.response?.data?.detail;
         setErrorMsg(typeof detail === 'string' ? detail : 'Payment verification could not be completed');
-      } finally {
         setLoading(false);
       }
     }

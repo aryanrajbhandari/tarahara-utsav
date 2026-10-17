@@ -63,15 +63,23 @@ except Exception as log_err:
 
 
 async def _inventory_expiry_loop():
-    """Periodically release inventory held by stale pending orders, bookings, and tickets.
+    """Periodically reconcile pending ConnectIPS payments and release inventory
+    held by stale pending orders, bookings, and tickets.
     Note: On cPanel shared hosting, Passenger worker processes may be terminated when idle.
     It is recommended to run periodic cleanups via cPanel Cron Jobs instead.
     """
     from app.routes.orders import expire_stale_pending_orders
     from app.routes.bookings import expire_stale_pending_bookings
     from app.routes.tickets import expire_stale_pending_tickets
+    from app.routes.payments import reconcile_stale_pending_payments
     while True:
         try:
+            # 1. First reconcile pending ConnectIPS payments so paid users get their tickets/orders
+            reconciled = await reconcile_stale_pending_payments(max_age_minutes=5)
+            if reconciled:
+                logger.info("Background reconciled %s pending ConnectIPS payment(s)", reconciled)
+
+            # 2. Then release genuine unpaid reservations
             order_count = await expire_stale_pending_orders()
             booking_count = await expire_stale_pending_bookings()
             ticket_count = await expire_stale_pending_tickets()
@@ -81,7 +89,7 @@ async def _inventory_expiry_loop():
                     f"{order_count} order(s), {booking_count} booking(s), {ticket_count} ticket(s)"
                 )
         except Exception:
-            logger.exception("Inventory expiry loop failed")
+            logger.exception("Inventory expiry & payment reconciliation loop failed")
         await asyncio.sleep(300)
 
 

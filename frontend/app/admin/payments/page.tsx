@@ -37,6 +37,19 @@ export default function AdminPaymentsPage() {
     }
   }
 
+  async function handleReconcile(id: string) {
+    setProcessingId(id);
+    try {
+      const res = await paymentsApi.reconcile(id);
+      toast.success(res?.data?.message ?? 'Payment status checked against ConnectIPS');
+      fetchPayments();
+    } catch (e: any) {
+      toast.error(e?.response?.data?.detail ?? 'Failed to reconcile payment status');
+    } finally {
+      setProcessingId(null);
+    }
+  }
+
   async function handleRefund(id: string) {
     if (!confirm('Are you sure you want to refund this payment? This will also cancel the linked booking, order, or ticket.')) return;
     setProcessingId(id);
@@ -107,6 +120,7 @@ export default function AdminPaymentsPage() {
                           <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full capitalize ${
                             row.status === 'completed' ? 'bg-green-100 text-green-700' :
                             row.status === 'pending' ? 'bg-amber-100 text-amber-700' :
+                            row.status === 'verifying' ? 'bg-purple-100 text-purple-700' :
                             row.status === 'refunded' ? 'bg-blue-100 text-blue-700' :
                             'bg-red-100 text-red-700'
                           }`}>
@@ -122,6 +136,16 @@ export default function AdminPaymentsPage() {
                       </td>
                       <td className="text-right">
                         <div className="flex items-center justify-end gap-2">
+                          {row.status === 'pending' && row.gateway === 'connectips' && (
+                            <button
+                              onClick={() => handleReconcile(paymentId)}
+                              disabled={isProcessing}
+                              title="Query ConnectIPS live to check if user paid"
+                              className="px-2.5 py-1 text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 rounded-lg hover:bg-amber-100 transition disabled:opacity-50"
+                            >
+                              Reconcile
+                            </button>
+                          )}
                           {row.status === 'pending' && (
                             <button
                               onClick={() => handleMarkPaid(paymentId)}

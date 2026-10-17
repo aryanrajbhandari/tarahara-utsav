@@ -207,15 +207,103 @@ async def initiate_connectips(body: ConnectIPSInitiateRequest, user: Optional[Us
     }
 
 
+# ── ConnectIPS Live Reconciliation Engine ─────────────────────────────────────
+
+async def reconcile_pending_connectips_payment(payment: Payment, source: str = "callback") -> bool:
+    """Validate a pending ConnectIPS payment with the live gateway and fulfill if settled.
+    Returns True if payment was successfully verified and fulfilled, False otherwise."""
+    if payment.status == PaymentStatus.completed:
+        return True
+
+    txn_id = payment.gateway_payment_id
+    if not txn_id:
+        return False
+
+    amt_paisa = int(round(payment.amount * 100))
+
+    try:
+        token = generate_connectips_validation_token(
+            merchant_id=settings.CONNECTIPS_MERCHANT_ID,
+            app_id=settings.CONNECTIPS_USER_ID,
+            txn_id=txn_id,
+            txn_amt=str(amt_paisa),
+        )
+    except Exception as e:
+        _connectips_logger.error("Token generation failed during reconciliation for %s: %s", txn_id, e)
+        return False
+
+    payload = {
+        "merchantId": settings.CONNECTIPS_MERCHANT_ID,
+        "appId": settings.CONNECTIPS_USER_ID,
+        "referenceId": txn_id,
+        "txnAmt": amt_paisa,
+        "token": token,
+    }
+
+    try:
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            resp = await client.post(
+                settings.CONNECTIPS_VALIDATION_URL,
+                json=payload,
+                auth=(settings.CONNECTIPS_BASIC_AUTH_USER, settings.CONNECTIPS_BASIC_AUTH_PASS),
+                timeout=15.0,
+            )
+            if resp.status_code != 200:
+                _connectips_logger.warning("Reconciliation HTTP %s for %s: %s", resp.status_code, txn_id, resp.text)
+                return False
+
+            data = resp.json()
+            status_resp = str(data.get("status", "")).upper()
+            if status_resp == "SUCCESS":
+                payment.gateway_response = data
+                payment.status = PaymentStatus.completed
+                payment.verified_at = datetime.now(timezone.utc)
+                payment.reconciled_by = source
+                payment.updated_at = datetime.now(timezone.utc)
+                await payment.save()
+                await _fulfill_payment(txn_id, payment.reference_id, payment.reference_type, payment.amount)
+                _connectips_logger.info("Successfully reconciled payment %s via %s", txn_id, source)
+                return True
+            elif status_resp in ("FAILURE", "FAILED"):
+                payment.gateway_response = data
+                payment.status = PaymentStatus.failed
+                payment.error_detail = "ConnectIPS returned FAILURE during verification"
+                payment.updated_at = datetime.now(timezone.utc)
+                await payment.save()
+                return False
+    except Exception as exc:
+        _connectips_logger.warning("Reconciliation check failed for %s: %s", txn_id, exc)
+
+    return False
+
+
+async def reconcile_stale_pending_payments(max_age_minutes: int = 5, batch_size: int = 25) -> int:
+    """Periodic task: finds ConnectIPS payments pending for > max_age_minutes and queries ConnectIPS."""
+    cutoff = datetime.now(timezone.utc) - timedelta(minutes=max_age_minutes)
+    pending_list = await Payment.find(
+        Payment.gateway == PaymentGateway.connectips,
+        Payment.status == PaymentStatus.pending,
+        Payment.created_at < cutoff,
+    ).limit(batch_size).to_list()
+
+    recovered = 0
+    for p in pending_list:
+        success = await reconcile_pending_connectips_payment(p, source="background_worker")
+        if success:
+            recovered += 1
+    return recovered
+
+
 @router.post("/connectips/verify")
 async def verify_connectips(body: ConnectIPSVerifyRequest, user: Optional[User] = Depends(get_optional_user)):
-    # Look up the payment record by txn_id instead of trusting client-supplied amount
+    # 1. Look up payment by gateway_payment_id using indexed query
     payment = await Payment.find_one(Payment.gateway_payment_id == body.txn_id)
     if not payment:
         raise HTTPException(status_code=404, detail="Payment not found for this transaction")
     if user and payment.user_id and payment.user_id != "guest":
         if str(payment.user_id) != str(user.id):
             raise HTTPException(status_code=403, detail="Payment not authorized for this account")
+
     if payment.status == PaymentStatus.completed:
         return {
             "message": "Payment already verified",
@@ -224,68 +312,68 @@ async def verify_connectips(body: ConnectIPSVerifyRequest, user: Optional[User] 
             "reference_type": payment.reference_type,
         }
 
-    # Use the server-stored amount (not client-supplied) to prevent manipulation
-    amt_paisa = int(round(payment.amount * 100))
-
-    # Generate verification token
-    try:
-        token = generate_connectips_validation_token(
-            merchant_id=settings.CONNECTIPS_MERCHANT_ID,
-            app_id=settings.CONNECTIPS_USER_ID,
-            txn_id=body.txn_id,
-            txn_amt=str(amt_paisa),
+    # 2. Concurrency Claim Lock: Atomically claim payment for verification
+    claimed = await Payment.get_motor_collection().find_one_and_update(
+        {"_id": payment.id, "status": {"$in": [PaymentStatus.pending, PaymentStatus.verifying]}},
+        {"$set": {"status": PaymentStatus.verifying, "updated_at": datetime.now(timezone.utc)}},
+        return_document=True,
+    )
+    if not claimed:
+        refreshed = await Payment.get(payment.id)
+        if refreshed and refreshed.status == PaymentStatus.completed:
+            return {
+                "message": "Payment already verified",
+                "payment_id": str(payment.id),
+                "reference_id": payment.reference_id,
+                "reference_type": payment.reference_type,
+            }
+        raise HTTPException(
+            status_code=409,
+            detail="Payment verification is already in progress. Please check again in a few seconds."
         )
-    except Exception as e:
-        _connectips_logger.error("Verification token generation failed: %s", e, exc_info=True)
-        raise HTTPException(status_code=500, detail=f"Failed to generate verification token: {e}")
 
-    payload = {
-        "merchantId": settings.CONNECTIPS_MERCHANT_ID,
-        "appId": settings.CONNECTIPS_USER_ID,
-        "referenceId": body.txn_id,
-        "txnAmt": amt_paisa,
-        "token": token,
-    }
+    # 3. Perform live verification via reconcile function
+    success = await reconcile_pending_connectips_payment(payment, source="callback")
+    if not success:
+        refreshed = await Payment.get(payment.id)
+        if refreshed and refreshed.status == PaymentStatus.verifying:
+            refreshed.status = PaymentStatus.pending
+            await refreshed.save()
+        raise HTTPException(status_code=400, detail="ConnectIPS payment verification failed or is not yet settled by the bank")
 
-    async with httpx.AsyncClient(timeout=15.0) as client:
-        try:
-            resp = await client.post(
-                settings.CONNECTIPS_VALIDATION_URL,
-                json=payload,
-                auth=(settings.CONNECTIPS_BASIC_AUTH_USER, settings.CONNECTIPS_BASIC_AUTH_PASS),
-                timeout=15.0,
-            )
-        except httpx.HTTPError as e:
-            _connectips_logger.error("ConnectIPS API unreachable: %s", e, exc_info=True)
-            raise HTTPException(status_code=502, detail="ConnectIPS gateway is unreachable")
-
-    if resp.status_code != 200:
-        _connectips_logger.warning("ConnectIPS returned HTTP %s: %s", resp.status_code, resp.text)
-        raise HTTPException(status_code=400, detail="ConnectIPS verification failed")
-
-    try:
-        data = resp.json()
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid response from ConnectIPS")
-
-    # ConnectIPS validatetxn returns {"status": "SUCCESS"} or {"status": "FAILURE"}
-    status_resp = str(data.get("status", "")).upper()
-    if status_resp != "SUCCESS":
-        _connectips_logger.warning("ConnectIPS verification failed for %s: %s", body.txn_id, data)
-        raise HTTPException(status_code=400, detail="ConnectIPS payment verification failed")
-
-    payment.gateway_response = data
-    payment.status = PaymentStatus.completed
-    payment.updated_at = datetime.now(timezone.utc)
-    await payment.save()
-
-    await _fulfill_payment(body.txn_id, payment.reference_id, payment.reference_type, payment.amount)
+    refreshed = await Payment.get(payment.id)
     return {
         "message": "ConnectIPS payment verified successfully",
-        "payment_id": str(payment.id),
-        "reference_id": payment.reference_id,
-        "reference_type": payment.reference_type,
+        "payment_id": str(refreshed.id),
+        "reference_id": refreshed.reference_id,
+        "reference_type": refreshed.reference_type,
     }
+
+
+@router.post("/{payment_id}/reconcile", summary="Manually trigger gateway status reconciliation for a payment")
+async def manual_reconcile_payment(payment_id: str, admin=Depends(get_admin_user)):
+    payment = await Payment.get(payment_id)
+    if not payment:
+        raise HTTPException(status_code=404, detail="Payment not found")
+    if payment.status == PaymentStatus.completed:
+        return {"message": "Payment is already completed", "status": payment.status, "payment_id": payment_id}
+    if payment.gateway != PaymentGateway.connectips:
+        raise HTTPException(status_code=400, detail="Reconciliation is only applicable to online gateways like ConnectIPS")
+
+    success = await reconcile_pending_connectips_payment(payment, source="admin_manual")
+    if success:
+        return {
+            "message": "Payment successfully verified and fulfilled from ConnectIPS gateway",
+            "status": "completed",
+            "payment_id": payment_id
+        }
+    else:
+        refreshed = await Payment.get(payment_id)
+        return {
+            "message": "ConnectIPS reports transaction not completed or settled yet",
+            "status": refreshed.status if refreshed else "pending",
+            "payment_id": payment_id
+        }
 
 
 # ── Internal fulfillment ──────────────────────────────────────────────────────
@@ -296,8 +384,21 @@ async def _fulfill_payment(gateway_id: str, reference_id: str, reference_type: s
     payment_internal_id = str(payment.id) if payment else gateway_id
     if payment and payment.gateway != PaymentGateway.cod:
         payment.status = PaymentStatus.completed
+        payment.verified_at = payment.verified_at or datetime.now(timezone.utc)
         payment.updated_at = datetime.now(timezone.utc)
         await payment.save()
+
+    # Populate commission & organizer payout if missing
+    if payment and payment.platform_id and not payment.commission_amount:
+        from app.models.event import Platform
+        try:
+            platform = await Platform.get(payment.platform_id)
+            rate = platform.commission_rate if platform else 0.05
+            payment.commission_amount = round(payment.amount * rate, 2)
+            payment.organizer_payout = round(payment.amount - payment.commission_amount, 2)
+            await payment.save()
+        except Exception:
+            pass
 
     if reference_type == "booking":
         booking = await Booking.get(reference_id)
@@ -331,20 +432,40 @@ async def _fulfill_payment(gateway_id: str, reference_id: str, reference_type: s
     elif reference_type == "ticket":
         ticket = await Ticket.get(reference_id)
         if ticket:
-            ticket.status = TicketStatus.active
-            ticket.payment_id = payment_internal_id
-            ticket.created_at = datetime.now(timezone.utc)
-            await ticket.save()
-            try:
+            if ticket.status == TicketStatus.cancelled:
+                # Ticket was cancelled by timeout while user was paying at the bank!
                 from app.models.event import Event
                 event = await Event.get(ticket.event_id)
-                ticket_dict = ticket.model_dump()
-                ticket_dict["event_name"] = event.title if event else "Special Event"
-                ticket_dict["event_date"] = str(event.start_datetime) if event else ""
-                ticket_dict["venue"] = event.venue if event else ""
-                await send_ticket_confirmation(ticket.attendee_email, ticket.attendee_name, ticket_dict)
-            except Exception as e:
-                _connectips_logger.warning("Failed to send ticket confirmation email: %s", e)
+                cat = next((c for c in (event.ticket_categories if event else []) if c.name == ticket.category_name), None)
+                if cat and cat.available_quantity >= ticket.quantity:
+                    await Event.get_motor_collection().find_one_and_update(
+                        {"_id": event.id, "ticket_categories.name": ticket.category_name},
+                        {"$inc": {"ticket_categories.$.available_quantity": -ticket.quantity}}
+                    )
+                    ticket.status = TicketStatus.active
+                    ticket.payment_id = payment_internal_id
+                    ticket.updated_at = datetime.now(timezone.utc)
+                    await ticket.save()
+                else:
+                    if payment:
+                        payment.error_detail = "Paid after ticket expired; category sold out. Requires admin refund or seat allocation."
+                        await payment.save()
+                    _connectips_logger.error("Ticket %s paid after timeout but category is sold out!", reference_id)
+            elif ticket.status != TicketStatus.active:
+                ticket.status = TicketStatus.active
+                ticket.payment_id = payment_internal_id
+                ticket.updated_at = datetime.now(timezone.utc)
+                await ticket.save()
+                try:
+                    from app.models.event import Event
+                    event = await Event.get(ticket.event_id)
+                    ticket_dict = ticket.model_dump()
+                    ticket_dict["event_name"] = event.title if event else "Special Event"
+                    ticket_dict["event_date"] = str(event.start_datetime) if event else ""
+                    ticket_dict["venue"] = event.venue if event else ""
+                    await send_ticket_confirmation(ticket.attendee_email, ticket.attendee_name, ticket_dict)
+                except Exception as e:
+                    _connectips_logger.warning("Failed to send ticket confirmation email: %s", e)
 
     elif reference_type == "vote":
         from app.models.voting import VoteRecord, VoteStatus, Contestant, VoteAllocation, VoteAuditLog, VoteAuditAction

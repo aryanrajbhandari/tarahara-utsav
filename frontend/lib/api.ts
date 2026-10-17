@@ -209,6 +209,8 @@ export const paymentsApi = {
     api.post('/payments/demo/confirm', data),
   markPaid: (paymentId: string) =>
     api.patch(`/payments/${paymentId}/mark-paid`),
+  reconcile: (paymentId: string) =>
+    api.post(`/payments/${paymentId}/reconcile`),
   refund: (paymentId: string) =>
     api.post(`/payments/${paymentId}/refund`),
 };
