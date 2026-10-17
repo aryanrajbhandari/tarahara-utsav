@@ -87,40 +87,62 @@ async def get_active_ads(
         criteria.append(AdCampaign.vendor_category == category)
 
     ads = await AdCampaign.find(*criteria).sort("-priority", "-created_at").limit(limit).to_list()
-    return {"ads": ads}
+    serialized_ads = []
+    for a in ads:
+        d = a.model_dump(by_alias=True)
+        d["id"] = str(a.id)
+        d["_id"] = str(a.id)
+        serialized_ads.append(d)
+    return {"ads": serialized_ads}
 
 
 @router.post("/{ad_id}/impression", summary="Record ad impression view")
 async def record_impression(ad_id: str):
-    ad = await AdCampaign.get(ad_id)
-    if ad:
-        ad.impressions_count += 1
-        await ad.save()
+    from bson import ObjectId
+    from bson.errors import InvalidId
+    try:
+        oid = ObjectId(ad_id)
+    except (InvalidId, ValueError, TypeError):
+        return {"status": "ignored"}
+
+    await AdCampaign.find_one(AdCampaign.id == oid).inc({AdCampaign.impressions_count: 1})
     return {"status": "ok"}
 
 
 @router.post("/{ad_id}/click", summary="Record ad click-through")
 async def record_click(ad_id: str):
-    ad = await AdCampaign.get(ad_id)
+    from bson import ObjectId
+    from bson.errors import InvalidId
+    try:
+        oid = ObjectId(ad_id)
+    except (InvalidId, ValueError, TypeError):
+        return {"status": "ignored", "target_url": None}
+
+    ad = await AdCampaign.find_one(AdCampaign.id == oid)
     if ad:
-        ad.clicks_count += 1
-        await ad.save()
+        await ad.inc({AdCampaign.clicks_count: 1})
         return {"status": "ok", "target_url": ad.target_url}
-    return {"status": "ok", "target_url": None}
+    return {"status": "ignored", "target_url": None}
 
 
 @router.post("/{ad_id}/lead", summary="Record direct contact lead (WhatsApp/call)")
 async def record_lead(ad_id: str):
-    ad = await AdCampaign.get(ad_id)
+    from bson import ObjectId
+    from bson.errors import InvalidId
+    try:
+        oid = ObjectId(ad_id)
+    except (InvalidId, ValueError, TypeError):
+        return {"status": "ignored"}
+
+    ad = await AdCampaign.find_one(AdCampaign.id == oid)
     if ad:
-        ad.leads_count += 1
-        await ad.save()
+        await ad.inc({AdCampaign.leads_count: 1})
         return {
             "status": "ok",
             "whatsapp_number": ad.whatsapp_number,
             "phone_number": ad.phone_number,
         }
-    return {"status": "ok"}
+    return {"status": "ignored"}
 
 
 # ── Admin Endpoints ───────────────────────────────────────────────────────────

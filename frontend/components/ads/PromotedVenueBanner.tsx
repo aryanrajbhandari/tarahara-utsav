@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { adsApi } from '@/lib/api';
 import type { AdCampaign } from '@/types';
 import { Sparkles, ArrowRight } from '@/lib/icons';
@@ -8,6 +8,7 @@ import Link from 'next/link';
 
 export default function PromotedVenueBanner() {
   const [promotedAd, setPromotedAd] = useState<AdCampaign | null>(null);
+  const impressionRecordedRef = useRef(false);
 
   useEffect(() => {
     adsApi.list({ placement: 'palace_boost', limit: 1 })
@@ -17,7 +18,8 @@ export default function PromotedVenueBanner() {
           const ad = list[0];
           setPromotedAd(ad);
           const adId = ad.id ?? ad._id;
-          if (adId) {
+          if (adId && !impressionRecordedRef.current) {
+            impressionRecordedRef.current = true;
             adsApi.recordImpression(adId).catch(() => {});
           }
         }

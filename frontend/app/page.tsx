@@ -212,14 +212,36 @@ export default function HomePage() {
 
   const currentBanner = bannerList[currentBannerIndex % Math.max(1, bannerList.length)] || bannerList[0];
 
-  // Automatic slide rotation (pauses on hover)
+  // Automatic slide rotation (pauses on hover and when tab is in background)
   useEffect(() => {
     if (isBannerHovered || bannerList.length <= 1) return;
     const intervalMs = Math.max(2, bannerInterval) * 1000;
-    const timer = setInterval(() => {
-      setCurrentBannerIndex((prev) => (prev + 1) % bannerList.length);
-    }, intervalMs);
-    return () => clearInterval(timer);
+    let timer: NodeJS.Timeout;
+
+    const startTimer = () => {
+      clearInterval(timer);
+      if (!document.hidden) {
+        timer = setInterval(() => {
+          setCurrentBannerIndex((prev) => (prev + 1) % bannerList.length);
+        }, intervalMs);
+      }
+    };
+
+    startTimer();
+
+    const handleVisibility = () => {
+      if (document.hidden) {
+        clearInterval(timer);
+      } else {
+        startTimer();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
   }, [isBannerHovered, bannerList.length, bannerInterval]);
 
   return (

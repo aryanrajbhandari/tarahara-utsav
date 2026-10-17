@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { adsApi } from '@/lib/api';
 import type { AdCampaign } from '@/types';
 import { MessageCircle, Phone, ExternalLink, Sparkles, Tag } from '@/lib/icons';
@@ -22,6 +22,7 @@ export default function PartyPalaceVendors({ venueName = 'this venue' }: Props) 
   const [vendors, setVendors] = useState<AdCampaign[]>([]);
   const [activeCategory, setActiveCategory] = useState('all');
   const [loading, setLoading] = useState(true);
+  const seenImpressionsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     setLoading(true);
@@ -29,10 +30,11 @@ export default function PartyPalaceVendors({ venueName = 'this venue' }: Props) 
       .then((res) => {
         const list = res.data.ads || [];
         setVendors(list);
-        // Record impressions
+        // Record unique impressions only once per session
         list.forEach((ad: AdCampaign) => {
           const adId = ad.id ?? ad._id;
-          if (adId) {
+          if (adId && !seenImpressionsRef.current.has(adId)) {
+            seenImpressionsRef.current.add(adId);
             adsApi.recordImpression(adId).catch(() => {});
           }
         });
