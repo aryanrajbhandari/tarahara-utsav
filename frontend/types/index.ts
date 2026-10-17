@@ -406,3 +406,20 @@ export interface CarouselSlide {
   event_category?: string;
 }
 
+export interface PartnerInquiry {
+  id: string;
+  _id?: string;
+  name: string;
+  email: string;
+  phone: string;
+  listing_type: 'party_palace' | 'event' | 'both';
+  business_name: string;
+  city: string;
+  capacity?: string;
+  message?: string;
+  status: 'pending' | 'contacted' | 'approved' | 'archived';
+  notes?: string;
+  created_at: string;
+  updated_at: string;
+}
+

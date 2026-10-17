@@ -15,6 +15,7 @@ from app.models.core import AuditLog, AppConfig
 from app.models.advertising import AdCampaign
 from app.models.ticket_allocation import Platform, TicketAllocation
 from app.models.banner import HeroBanner
+from app.models.inquiry import PartnerInquiry
 
 logger = logging.getLogger(__name__)
 
@@ -58,6 +59,7 @@ async def connect_db():
                 VotingPlatform, VoteAllocation, VoteAuditLog,
                 Platform, TicketAllocation,
                 AuditLog, AppConfig, AdCampaign, HeroBanner,
+                PartnerInquiry,
             ],
         )
         # Drop legacy unique voting constraint if it exists so multiple votes can be placed

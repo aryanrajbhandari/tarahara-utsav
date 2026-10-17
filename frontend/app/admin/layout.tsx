@@ -29,6 +29,7 @@ const MENU = [
       { label: 'Ads & Sponsors', href: '/admin/ads',          icon: '📢' },
       { label: 'Pop-up Modal',   href: '/admin/popup',        icon: '🪟' },
       { label: 'Hero Banners',   href: '/admin/banners',      icon: '🌄' },
+      { label: 'Partner Inquiries', href: '/admin/inquiries', icon: '📩' },
     ],
   },
   {

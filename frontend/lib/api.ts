@@ -392,4 +392,23 @@ export const bannersApi = {
   updateInterval: (interval: number) => api.patch('/banners/admin/interval', { interval }),
 };
 
+export const inquiriesApi = {
+  submitPartner: (data: {
+    name: string;
+    email: string;
+    phone: string;
+    listing_type: 'party_palace' | 'event' | 'both';
+    business_name: string;
+    city: string;
+    capacity?: string;
+    message?: string;
+  }) => api.post('/inquiries/partner', data),
+  adminList: (params?: { status?: string; listing_type?: string; page?: number; limit?: number }) =>
+    api.get('/inquiries/admin/list', { params }),
+  adminUpdate: (id: string, data: { status?: string; notes?: string }) =>
+    api.patch(`/inquiries/admin/${id}`, data),
+  adminDelete: (id: string) => api.delete(`/inquiries/admin/${id}`),
+};
+
 export default api;
+

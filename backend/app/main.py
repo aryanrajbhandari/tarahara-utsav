@@ -33,6 +33,7 @@ from app.routes.voting   import router as voting_router
 from app.routes.ads      import router as ads_router
 from app.routes.platforms import router as platforms_router
 from app.routes.banners  import router as banners_router
+from app.routes.inquiries import router as inquiries_router
 
 from pathlib import Path
 from logging.handlers import RotatingFileHandler
@@ -181,6 +182,7 @@ app.include_router(voting_router,   prefix=f"{V1}/voting",   tags=["Voting"])
 app.include_router(ads_router,      prefix=f"{V1}/ads",      tags=["Advertising"])
 app.include_router(platforms_router, prefix=V1, tags=["Platforms & Allocations"])
 app.include_router(banners_router,   prefix=f"{V1}/banners",  tags=["Hero Banners"])
+app.include_router(inquiries_router, prefix=f"{V1}/inquiries", tags=["Partner Inquiries"])
 
 
 @app.get("/", tags=["Health"])

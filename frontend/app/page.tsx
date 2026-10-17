@@ -11,6 +11,7 @@ import ProductCard from '@/components/shop/ProductCard';
 import SearchBox from '@/components/shared/SearchBox';
 import SectionSkeleton from '@/components/shared/SectionSkeleton';
 import EventBannerCountdown from '@/components/events/EventBannerCountdown';
+import PartnerInquiryModal from '@/components/shared/PartnerInquiryModal';
 
 const DEFAULT_BANNERS: HeroBanner[] = [
   {
@@ -64,6 +65,7 @@ export default function HomePage() {
   const [events, setEvents] = useState<Event[]>([]);
   const [venues, setVenues] = useState<PartyPalace[]>([]);
   const [loading, setLoading] = useState(true);
+  const [partnerModalOpen, setPartnerModalOpen] = useState(false);
 
   // Hero Banners Carousel State
   const [heroBanners, setHeroBanners] = useState<HeroBanner[]>([]);
@@ -668,22 +670,31 @@ export default function HomePage() {
             Partner With Krazy Nepal
           </span>
           <h2 className="font-serif text-3xl sm:text-5xl font-light text-white mb-6 leading-tight">
-            Host your venue, organize events, or sell your products
+            Host your celebration venue or organize cultural events
           </h2>
           <p className="text-white/60 text-sm sm:text-base font-light mb-10 max-w-xl mx-auto leading-relaxed">
-            Join the premier digital platform connecting organizers, party palaces, and artisan businesses directly with customers across Eastern Nepal.
+            Join Nepal&apos;s premier digital platform connecting party palaces and event organizers directly with guests and celebrants across Eastern Nepal.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link href="/register" className="btn-resort-primary">
               Register as Partner / Owner →
             </Link>
-            <Link href="/contact" className="btn-resort-outline-white">
+            <button
+              onClick={() => setPartnerModalOpen(true)}
+              className="btn-resort-outline-white cursor-pointer"
+            >
               Contact Platform Team
-            </Link>
+            </button>
           </div>
         </div>
       </section>
+
+      {/* Partner Listing Inquiry Modal */}
+      <PartnerInquiryModal
+        isOpen={partnerModalOpen}
+        onClose={() => setPartnerModalOpen(false)}
+      />
     </>
   );
 }
