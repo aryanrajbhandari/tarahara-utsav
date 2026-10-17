@@ -156,6 +156,7 @@ export default function HomePage() {
           subtitle: hb.subtitle || matched?.description,
           eyebrow: hb.eyebrow || (matched ? `Upcoming Event • ${matched.category}` : undefined),
           image_url: hb.image_url,
+          mobile_image_url: hb.mobile_image_url,
           cta_text: hb.cta_text || (matched ? 'Book Tickets Now' : undefined),
           cta_link: hb.cta_link || (matched ? `/events/${matched.slug}` : undefined),
           priority: hb.priority,
@@ -275,7 +276,7 @@ export default function HomePage() {
       <section
         onMouseEnter={() => setIsBannerHovered(true)}
         onMouseLeave={() => setIsBannerHovered(false)}
-        className="group relative min-h-[80vh] sm:min-h-[85vh] flex flex-col justify-between bg-[#0E0F12] pt-24 sm:pt-32 pb-8 sm:pb-14 overflow-hidden"
+        className="group relative min-h-[75vh] sm:min-h-[85vh] flex flex-col justify-between bg-[#0E0F12] pt-24 sm:pt-32 pb-8 sm:pb-14 overflow-hidden"
       >
         {/* Sliding Celebration / Event Backdrop */}
         <div className="absolute inset-0 z-0">
@@ -288,14 +289,22 @@ export default function HomePage() {
               transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
               className="absolute inset-0"
             >
+              {/* Desktop Cinematic Backdrop */}
               <img
                 src={currentBanner?.image_url}
                 alt={currentBanner?.title || 'Krazy Nepal Platform'}
-                className="w-full h-full object-cover"
+                className="hidden sm:block w-full h-full object-cover"
+              />
+              {/* Mobile Ambient Blurred Themed Backdrop (replaces 70% zoom crop with rich ambient illumination) */}
+              <img
+                src={currentBanner?.mobile_image_url || currentBanner?.image_url}
+                alt=""
+                aria-hidden="true"
+                className="block sm:hidden w-full h-full object-cover blur-2xl opacity-25 scale-125"
               />
             </motion.div>
           </AnimatePresence>
-          <div className="absolute inset-0 bg-gradient-to-b from-[#0E0F12]/80 via-[#0E0F12]/50 to-[#0E0F12]" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#0E0F12]/85 via-[#0E0F12]/50 to-[#0E0F12]" />
         </div>
 
         {/* Previous / Next Slide Chevron Arrows */}
@@ -325,17 +334,52 @@ export default function HomePage() {
         )}
 
         {/* Top Discovery Console & Billboard Ad Zone: "अनि यो चै माथि टपमा" & PAID ADVT. */}
-        <div className="relative z-20 w-full max-w-5xl mx-auto px-4 sm:px-6 mb-6 sm:mb-8 space-y-3 sm:space-y-4">
+        <div className="relative z-20 w-full max-w-5xl mx-auto px-4 sm:px-6 mb-4 sm:mb-8 space-y-3 sm:space-y-4">
           <SearchBox className="w-full" />
           <TopBillboardAd placement="homepage_billboard" />
         </div>
 
-        <div className="relative z-10 max-w-5xl mx-auto px-6 text-center my-auto w-full">
+        <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 text-center my-auto w-full">
+          {/* Mobile Dedicated Banner Poster Card (Shows 100% of the artwork & artist in natural uncropped aspect ratio) */}
+          {currentBanner?.image_url && (
+            <motion.div
+              key={`poster-${currentBanner?.id || currentBannerIndex}`}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6 }}
+              className="block sm:hidden w-full max-w-sm mx-auto mb-4 px-1"
+            >
+              <Link
+                href={currentBanner.cta_link || (currentBanner.is_event && currentBanner.event_slug ? `/events/${currentBanner.event_slug}` : '/events')}
+                className="block relative aspect-[16/9] w-full rounded-xl overflow-hidden border border-white/15 bg-black/60 shadow-2xl shadow-black/60 group/card active:scale-[0.99] transition-transform"
+              >
+                <img
+                  src={currentBanner.mobile_image_url || currentBanner.image_url}
+                  alt={currentBanner.title || 'Event Artwork'}
+                  className="w-full h-full object-cover object-center group-hover/card:scale-105 transition-transform duration-500"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20 pointer-events-none" />
+
+                {/* Event Category Pill on Poster */}
+                {currentBanner.is_event && (
+                  <div className="absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#8A1F2D]/90 backdrop-blur-md border border-[#DFBF7A]/40 text-white shadow-md">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#DFBF7A] animate-ping" />
+                    <span className="text-[9px] font-semibold tracking-wider uppercase text-white">
+                      {currentBanner.event_category || "Upcoming Event"}
+                    </span>
+                  </div>
+                )}
+              </Link>
+            </motion.div>
+          )}
+
+          {/* Eyebrow Tag (Desktop) */}
           <motion.div
             key={`eyebrow-${currentBanner?.id || currentBannerIndex}`}
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
+            className="hidden sm:block"
           >
             {currentBanner?.is_event ? (
               <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#8A1F2D]/85 border border-[#DFBF7A]/40 text-white mb-3 shadow-md">
@@ -356,7 +400,7 @@ export default function HomePage() {
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7 }}
-            className="font-serif text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-normal sm:font-light text-white tracking-tight leading-[1.14] mb-3 max-w-4xl mx-auto"
+            className="font-serif text-xl sm:text-4xl md:text-5xl lg:text-6xl font-normal sm:font-light text-white tracking-tight leading-[1.18] sm:leading-[1.14] mb-2.5 sm:mb-3 max-w-4xl mx-auto"
           >
             {currentBanner?.title || "Discover. Shop. Celebrate."}
           </motion.h1>

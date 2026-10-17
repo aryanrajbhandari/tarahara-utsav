@@ -380,6 +380,7 @@ export interface HeroBanner {
   subtitle?: string;
   eyebrow?: string;
   image_url: string;
+  mobile_image_url?: string;
   cta_text?: string;
   cta_link?: string;
   priority: number;
@@ -398,6 +399,7 @@ export interface CarouselSlide {
   subtitle?: string;
   eyebrow?: string;
   image_url: string;
+  mobile_image_url?: string;
   cta_text?: string;
   cta_link?: string;
   priority?: number;

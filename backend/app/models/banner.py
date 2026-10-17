@@ -10,6 +10,7 @@ class HeroBanner(Document):
     subtitle: Optional[str] = None
     eyebrow: Optional[str] = None
     image_url: str
+    mobile_image_url: Optional[str] = None
     cta_text: Optional[str] = None
     cta_link: Optional[str] = None
     priority: int = 1

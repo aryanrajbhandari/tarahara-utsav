@@ -16,6 +16,7 @@ class CreateBannerRequest(BaseModel):
     subtitle: Optional[str] = None
     eyebrow: Optional[str] = None
     image_url: str
+    mobile_image_url: Optional[str] = None
     cta_text: Optional[str] = None
     cta_link: Optional[str] = None
     priority: int = 1
@@ -29,6 +30,7 @@ class UpdateBannerRequest(BaseModel):
     subtitle: Optional[str] = None
     eyebrow: Optional[str] = None
     image_url: Optional[str] = None
+    mobile_image_url: Optional[str] = None
     cta_text: Optional[str] = None
     cta_link: Optional[str] = None
     priority: Optional[int] = None
@@ -102,6 +104,7 @@ async def create_banner(
         subtitle=data.subtitle.strip() if data.subtitle else None,
         eyebrow=data.eyebrow.strip() if data.eyebrow else None,
         image_url=clean_url,
+        mobile_image_url=data.mobile_image_url.strip() if data.mobile_image_url else None,
         cta_text=data.cta_text.strip() if data.cta_text else None,
         cta_link=data.cta_link.strip() if data.cta_link else None,
         priority=data.priority,

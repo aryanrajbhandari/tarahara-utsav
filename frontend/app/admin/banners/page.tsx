@@ -44,6 +44,7 @@ export default function AdminBannersPage() {
   const [eyebrow, setEyebrow] = useState('');
   const [subtitle, setSubtitle] = useState('');
   const [imageUrl, setImageUrl] = useState('');
+  const [mobileImageUrl, setMobileImageUrl] = useState('');
   const [ctaText, setCtaText] = useState('');
   const [ctaLink, setCtaLink] = useState('');
   const [priority, setPriority] = useState(1);
@@ -119,6 +120,7 @@ export default function AdminBannersPage() {
     setEyebrow('');
     setSubtitle('');
     setImageUrl('');
+    setMobileImageUrl('');
     setCtaText('');
     setCtaLink('');
     setPriority(banners.length + 1);
@@ -135,6 +137,7 @@ export default function AdminBannersPage() {
     setEyebrow(b.eyebrow || '');
     setSubtitle(b.subtitle || '');
     setImageUrl(b.image_url || '');
+    setMobileImageUrl(b.mobile_image_url || '');
     setCtaText(b.cta_text || '');
     setCtaLink(b.cta_link || '');
     setPriority(b.priority ?? 1);
@@ -198,6 +201,7 @@ export default function AdminBannersPage() {
         eyebrow: eyebrow.trim() || null,
         subtitle: subtitle.trim() || null,
         image_url: imageUrl.trim(),
+        mobile_image_url: mobileImageUrl.trim() || null,
         cta_text: ctaText.trim() || null,
         cta_link: ctaLink.trim() || null,
         priority: Number(priority) || 1,
@@ -675,6 +679,23 @@ export default function AdminBannersPage() {
                     required
                     className="w-full px-3.5 py-2 border border-[#E6E1D8] bg-white rounded-[2px] text-xs font-mono text-[#181716] focus:outline-none focus:border-[#C5A059]"
                   />
+
+                  {/* Optional Mobile-Specific Banner Image */}
+                  <div className="pt-2">
+                    <label className="block text-[11px] font-medium text-stone-600 mb-1">
+                      Mobile Optimized Creative (Optional)
+                    </label>
+                    <input
+                      type="url"
+                      placeholder="Optional 4:5 or 9:16 mobile poster URL"
+                      value={mobileImageUrl}
+                      onChange={(e) => setMobileImageUrl(e.target.value)}
+                      className="w-full px-3.5 py-1.5 border border-[#E6E1D8] bg-white rounded-[2px] text-xs font-mono text-[#181716] focus:outline-none focus:border-[#C5A059]"
+                    />
+                    <p className="text-[10px] text-stone-500 mt-0.5">
+                      If omitted, the main banner is cleanly framed in an uncropped responsive card on mobile with zero edge clipping.
+                    </p>
+                  </div>
 
                   {imageUrl && (
                     <div className="relative aspect-video w-full rounded-[2px] overflow-hidden border border-[#E6E1D8] mt-2 bg-stone-900">

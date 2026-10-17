@@ -85,45 +85,8 @@ export default function Footer() {
   }
 
   return (
-    <footer className="bg-[#0E0F12] text-[#E6E1D8] border-t border-white/10 pt-16 sm:pt-24 pb-12">
+    <footer className="bg-[#0E0F12] text-[#E6E1D8] border-t border-white/10 pt-12 sm:pt-16 pb-12">
       <div className="max-w-7xl mx-auto px-6 sm:px-8">
-        {/* Top Newsletter & Hospitality Statement */}
-        <div className="pb-16 mb-16 border-b border-white/10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-end">
-          <div className="lg:col-span-7 space-y-4">
-            <span className="text-[10px] sm:text-[11px] uppercase tracking-[0.25em] font-medium text-[#C5A059] block">
-              The Premier Celebration &amp; Cultural Standard
-            </span>
-            <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-light text-white leading-tight">
-              An unforgettable sanctuary of festivals, celebration venues, and community.
-            </h2>
-            <p className="text-white/60 text-xs sm:text-sm font-light leading-relaxed max-w-xl">
-              Krazy Nepal brings together grand party palaces and banquet halls, vibrant community festivals, transparent public voting, and handcrafted regional treasures.
-            </p>
-          </div>
-
-          <div className="lg:col-span-5 bg-white/[0.03] border border-white/10 p-6 rounded-[2px]">
-            <p className="font-serif text-lg text-white font-normal mb-1">
-              The Krazy Nepal Gazette
-            </p>
-            <p className="text-white/50 text-xs font-light mb-4">
-              Receive wedding venue promotions, festival lineups, and priority reservation notices.
-            </p>
-            <form onSubmit={(e) => e.preventDefault()} className="flex gap-2">
-              <input
-                type="email"
-                placeholder="Enter your email address"
-                className="bg-black/40 border border-white/20 focus:border-[#C5A059] text-white text-xs px-3.5 py-3 outline-none flex-1 font-light placeholder-white/30 rounded-[2px]"
-              />
-              <button
-                type="submit"
-                className="btn-resort-primary py-3 px-5 text-[10px] shrink-0"
-              >
-                Join
-              </button>
-            </form>
-          </div>
-        </div>
-
         {/* Links Grid */}
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-12 gap-8 sm:gap-10 pb-16">
           {/* Brand & Contact Column */}
