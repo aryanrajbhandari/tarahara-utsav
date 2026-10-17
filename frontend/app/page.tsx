@@ -212,6 +212,31 @@ export default function HomePage() {
 
   const currentBanner = bannerList[currentBannerIndex % Math.max(1, bannerList.length)] || bannerList[0];
 
+  const eventDateInfo = useMemo(() => {
+    if (!currentBanner?.event_start_datetime) return null;
+    try {
+      const dt = new Date(currentBanner.event_start_datetime);
+      if (isNaN(dt.getTime())) return null;
+      const dateStr = dt.toLocaleDateString('en-US', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+      });
+      const timeStr = dt.toLocaleTimeString('en-US', {
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true,
+      });
+      return {
+        date: dateStr,
+        time: `${timeStr} Onwards`,
+        venue: currentBanner.event_venue || '',
+      };
+    } catch {
+      return null;
+    }
+  }, [currentBanner?.event_start_datetime, currentBanner?.event_venue]);
+
   // Automatic slide rotation (pauses on hover and when tab is in background)
   useEffect(() => {
     if (isBannerHovered || bannerList.length <= 1) return;
@@ -250,7 +275,7 @@ export default function HomePage() {
       <section
         onMouseEnter={() => setIsBannerHovered(true)}
         onMouseLeave={() => setIsBannerHovered(false)}
-        className="group relative min-h-[85vh] flex flex-col justify-between bg-[#0E0F12] pt-32 pb-16 overflow-hidden"
+        className="group relative min-h-[80vh] sm:min-h-[85vh] flex flex-col justify-between bg-[#0E0F12] pt-24 sm:pt-32 pb-8 sm:pb-14 overflow-hidden"
       >
         {/* Sliding Celebration / Event Backdrop */}
         <div className="absolute inset-0 z-0">
@@ -331,30 +356,56 @@ export default function HomePage() {
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7 }}
-            className="font-serif text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-light text-white tracking-tight leading-[1.08] mb-4 max-w-4xl mx-auto"
+            className="font-serif text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-normal sm:font-light text-white tracking-tight leading-[1.14] mb-3 max-w-4xl mx-auto"
           >
             {currentBanner?.title || "Discover. Shop. Celebrate."}
           </motion.h1>
 
-          <motion.p
-            key={`subtitle-${currentBanner?.id || currentBannerIndex}`}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.7 }}
-            className="text-white/80 text-xs sm:text-base md:text-lg max-w-2xl mx-auto mb-6 font-light leading-relaxed"
-          >
-            {currentBanner?.subtitle ||
-              "Everything happening across Nepal — from events and party palaces to local products and community voting."}
-          </motion.p>
+          {/* Khalti-style Event Meta Details (Date, Time, Venue) */}
+          {currentBanner?.is_event && eventDateInfo ? (
+            <motion.div
+              key={`meta-${currentBanner?.id || currentBannerIndex}`}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.6 }}
+              className="flex flex-wrap items-center justify-center gap-2 sm:gap-3.5 text-xs sm:text-sm text-white/90 mb-5 sm:mb-6 font-light"
+            >
+              <span className="inline-flex items-center gap-1.5 bg-white/[0.06] backdrop-blur-sm px-2.5 py-1 rounded-md border border-white/10">
+                <span className="text-[#DFBF7A]">📅</span>
+                <span>{eventDateInfo.date}</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5 bg-white/[0.06] backdrop-blur-sm px-2.5 py-1 rounded-md border border-white/10">
+                <span className="text-[#DFBF7A]">🕒</span>
+                <span>{eventDateInfo.time}</span>
+              </span>
+              {eventDateInfo.venue && (
+                <span className="inline-flex items-center gap-1.5 bg-white/[0.06] backdrop-blur-sm px-2.5 py-1 rounded-md border border-white/10">
+                  <span className="text-[#DFBF7A]">📍</span>
+                  <span className="truncate max-w-[200px] sm:max-w-none">{eventDateInfo.venue}</span>
+                </span>
+              )}
+            </motion.div>
+          ) : (
+            <motion.p
+              key={`subtitle-${currentBanner?.id || currentBannerIndex}`}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.7 }}
+              className="text-white/80 text-xs sm:text-base md:text-lg max-w-2xl mx-auto mb-5 sm:mb-6 font-light leading-relaxed"
+            >
+              {currentBanner?.subtitle ||
+                "Everything happening across Nepal — from events and party palaces to local products and community voting."}
+            </motion.p>
+          )}
 
-          {/* Real-time Countdown Timer for Event Banners */}
+          {/* Real-time Translucent Countdown Timer for Event Banners */}
           {currentBanner?.is_event && currentBanner?.event_start_datetime && (
             <motion.div
               key={`countdown-${currentBanner?.id || currentBannerIndex}`}
-              initial={{ opacity: 0, y: 15, scale: 0.95 }}
+              initial={{ opacity: 0, y: 15, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               transition={{ delay: 0.15, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-              className="mb-8"
+              className="mb-6 sm:mb-8"
             >
               <EventBannerCountdown
                 targetDate={currentBanner.event_start_datetime}
@@ -364,46 +415,42 @@ export default function HomePage() {
             </motion.div>
           )}
 
-          {/* Action Buttons: Deactivated on mobile per user request */}
+          {/* Action Buttons: Khalti-Style 2 Buttons Side-by-Side */}
           <motion.div
             key={`cta-${currentBanner?.id || currentBannerIndex}`}
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2, duration: 0.6 }}
-            className="hidden sm:flex flex-wrap items-center justify-center gap-3 sm:gap-4 mb-8"
+            className="flex items-center justify-center gap-2.5 sm:gap-4 max-w-xs sm:max-w-sm mx-auto w-full mb-6 sm:mb-8 px-2"
           >
             {currentBanner?.is_event ? (
               <>
                 <Link
                   href={currentBanner.cta_link || `/events/${currentBanner.event_slug}`}
-                  className="btn-resort-primary shadow-lg shadow-amber-900/30 flex items-center gap-2 text-xs sm:text-sm"
+                  className="flex-1 inline-flex items-center justify-center py-2.5 sm:py-3 px-3 sm:px-4 rounded-lg border border-[#DFBF7A]/60 hover:border-[#DFBF7A] text-white hover:bg-white/10 text-xs sm:text-sm font-medium tracking-wider uppercase transition-all duration-200"
                 >
-                  <span>{currentBanner.cta_text || 'Book Tickets Now'}</span>
-                  <span>→</span>
+                  View Details
                 </Link>
-                <Link href="/events" className="btn-resort-outline-white text-xs sm:text-sm">
-                  Explore All Events
-                </Link>
-                <Link href="/hotels" className="btn-resort-gold text-xs sm:text-sm">
-                  Find a Party Palace
+                <Link
+                  href={currentBanner.cta_link || `/events/${currentBanner.event_slug}`}
+                  className="flex-1 inline-flex items-center justify-center py-2.5 sm:py-3 px-3 sm:px-4 rounded-lg bg-[#C5A059] hover:bg-[#B38D45] text-[#0E0F12] text-xs sm:text-sm font-semibold tracking-wider uppercase shadow-lg shadow-amber-900/30 transition-all duration-200"
+                >
+                  {currentBanner.cta_text || 'Buy Ticket'}
                 </Link>
               </>
             ) : (
               <>
-                {currentBanner?.cta_text && currentBanner?.cta_link ? (
-                  <Link href={currentBanner.cta_link} className="btn-resort-primary shadow-lg shadow-amber-900/20 text-xs sm:text-sm">
-                    {currentBanner.cta_text}
-                  </Link>
-                ) : (
-                  <Link href="/events" className="btn-resort-primary text-xs sm:text-sm">
-                    Explore Events →
-                  </Link>
-                )}
-                <Link href="/hotels" className="btn-resort-outline-white text-xs sm:text-sm">
-                  Find a Party Palace
+                <Link
+                  href="/events"
+                  className="flex-1 inline-flex items-center justify-center py-2.5 sm:py-3 px-3 sm:px-4 rounded-lg border border-white/30 hover:border-white text-white hover:bg-white/10 text-xs sm:text-sm font-medium tracking-wider uppercase transition-all duration-200"
+                >
+                  Explore Events
                 </Link>
-                <Link href="/voting" className="btn-resort-gold text-xs sm:text-sm">
-                  Vote in Contests
+                <Link
+                  href="/hotels"
+                  className="flex-1 inline-flex items-center justify-center py-2.5 sm:py-3 px-3 sm:px-4 rounded-lg bg-[#C5A059] hover:bg-[#B38D45] text-[#0E0F12] text-xs sm:text-sm font-semibold tracking-wider uppercase shadow-lg shadow-amber-900/30 transition-all duration-200"
+                >
+                  Find a Palace
                 </Link>
               </>
             )}
@@ -411,25 +458,21 @@ export default function HomePage() {
 
           {/* Slide Indicator Dots */}
           {bannerList.length > 1 && (
-            <div className="flex items-center justify-center gap-2 mt-2 sm:mt-4">
+            <div className="flex items-center justify-center gap-1.5 sm:gap-2 mt-2 sm:mt-3">
               {bannerList.map((slide, i) => {
                 const isActive = i === (currentBannerIndex % bannerList.length);
                 return (
                   <button
                     key={slide.id || i}
                     onClick={() => setCurrentBannerIndex(i)}
-                    className={`h-2 rounded-full transition-all duration-300 relative flex items-center justify-center ${
+                    className={`h-1.5 sm:h-2 rounded-full transition-all duration-300 relative flex items-center justify-center ${
                       isActive
-                        ? 'w-8 bg-[#DFBF7A]'
-                        : 'w-2.5 bg-white/30 hover:bg-white/60'
+                        ? 'w-6 sm:w-8 bg-[#DFBF7A]'
+                        : 'w-1.5 sm:w-2 bg-white/30 hover:bg-white/60'
                     }`}
                     aria-label={`Slide ${i + 1}: ${slide.title}`}
                     title={slide.is_event ? `Event: ${slide.title}` : slide.title}
-                  >
-                    {slide.is_event && !isActive && (
-                      <span className="w-1 h-1 rounded-full bg-[#DFBF7A]" />
-                    )}
-                  </button>
+                  />
                 );
               })}
             </div>

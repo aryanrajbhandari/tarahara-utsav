@@ -100,10 +100,10 @@ export default function EventBannerCountdown({
   }
 
   const units = [
-    { label: 'Days', value: timeLeft.days },
-    { label: 'Hours', value: timeLeft.hours },
-    { label: 'Minutes', value: timeLeft.minutes },
-    { label: 'Seconds', value: timeLeft.seconds },
+    { label: 'DAYS', value: timeLeft.days },
+    { label: 'HOURS', value: timeLeft.hours },
+    { label: 'MINS', value: timeLeft.minutes },
+    { label: 'SEC', value: timeLeft.seconds },
   ];
 
   if (variant === 'compact') {
@@ -137,38 +137,21 @@ export default function EventBannerCountdown({
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: -10, scale: 0.96 }}
       transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-      className="flex flex-col items-center"
+      className="flex flex-col items-center w-full"
     >
-      {/* Header Tag */}
-      <div className="flex items-center gap-2 mb-2 sm:mb-3">
-        <span className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs uppercase tracking-[0.25em] text-[#DFBF7A] font-medium bg-[#DFBF7A]/10 px-3 py-0.5 rounded-full border border-[#DFBF7A]/20">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#DFBF7A] animate-pulse" />
-          Event Countdown
-        </span>
-      </div>
-
-      {/* Countdown Unit Boxes */}
-      <div className="flex items-center gap-1 sm:gap-3 md:gap-4 justify-center">
-        {units.map((unit, idx) => (
-          <div key={unit.label} className="flex items-center">
-            <div className="group relative flex flex-col items-center justify-center bg-black/60 backdrop-blur-md border border-[#DFBF7A]/40 hover:border-[#DFBF7A] transition-colors duration-300 rounded-[2px] px-1.5 py-1.5 sm:px-4 sm:py-3 min-w-[48px] sm:min-w-[76px] md:min-w-[92px] shadow-[0_8px_30px_rgba(0,0,0,0.5)]">
-              {/* Subtle gold corner accent */}
-              <div className="absolute top-0 right-0 w-1.5 h-1.5 sm:w-2 sm:h-2 border-t border-r border-[#DFBF7A]/70" />
-              <div className="absolute bottom-0 left-0 w-1.5 h-1.5 sm:w-2 sm:h-2 border-b border-l border-[#DFBF7A]/70" />
-
-              <span className="font-serif text-xl sm:text-4xl md:text-5xl font-light text-[#DFBF7A] tracking-tight tabular-nums leading-none">
-                {String(unit.value).padStart(2, '0')}
-              </span>
-              <span className="text-[7px] sm:text-[9px] md:text-[10px] tracking-[0.14em] sm:tracking-[0.2em] uppercase text-white/70 mt-1 sm:mt-1.5 font-medium">
-                {unit.label}
-              </span>
-            </div>
-
-            {idx < units.length - 1 && (
-              <span className="text-[#DFBF7A]/50 font-serif text-sm sm:text-2xl md:text-3xl ml-1 sm:ml-3 md:ml-4 select-none animate-pulse">
-                :
-              </span>
-            )}
+      {/* Translucent Glassmorphism Countdown Unit Boxes (Khalti Inspired) */}
+      <div className="grid grid-cols-4 gap-2 sm:gap-3.5 max-w-[340px] sm:max-w-md mx-auto w-full px-2">
+        {units.map((unit) => (
+          <div
+            key={unit.label}
+            className="flex flex-col items-center justify-center bg-black/40 sm:bg-black/50 backdrop-blur-md border border-white/20 hover:border-[#DFBF7A]/60 transition-all duration-300 rounded-xl sm:rounded-2xl py-2.5 px-1 sm:py-3.5 sm:px-3 shadow-lg shadow-black/25"
+          >
+            <span className="font-sans sm:font-serif text-2xl sm:text-3xl md:text-4xl font-bold text-[#DFBF7A] tracking-tight tabular-nums leading-none">
+              {String(unit.value).padStart(2, '0')}
+            </span>
+            <span className="text-[8px] sm:text-[10px] md:text-[11px] tracking-[0.14em] uppercase text-white/80 sm:text-[#DFBF7A]/90 font-medium mt-1">
+              {unit.label}
+            </span>
           </div>
         ))}
       </div>
