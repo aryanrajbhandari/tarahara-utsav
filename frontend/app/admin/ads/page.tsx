@@ -26,6 +26,7 @@ import EmptyState from '@/components/shared/EmptyState';
 
 const PLACEMENTS = [
   { label: 'All Placements', value: 'all' },
+  { label: 'Homepage Top Billboard (PAID ADVT.)', value: 'homepage_billboard' },
   { label: 'Party Palace Vendor', value: 'palace_vendor' },
   { label: 'Promoted Venue Spotlight', value: 'palace_boost' },
   { label: 'Voting Sponsor Banner', value: 'voting_sponsor' },
@@ -542,6 +543,7 @@ export default function AdminAdsPage() {
                     onChange={(e) => setPlacement(e.target.value)}
                     className="w-full text-xs px-3 py-2 border border-stone-200 rounded-xl outline-none focus:border-[#C49A45] bg-white"
                   >
+                    <option value="homepage_billboard">Homepage Top Billboard (PAID ADVT.)</option>
                     <option value="palace_vendor">Party Palace Vendor (Detail Page)</option>
                     <option value="palace_boost">Promoted Venue Spotlight (Directory Page)</option>
                     <option value="voting_sponsor">Voting Campaign Title Sponsor</option>
@@ -550,6 +552,11 @@ export default function AdminAdsPage() {
                     <option value="global_topbar">Global Top Announcement Bar</option>
                     <option value="popup_modal">Website Pop-up Modal Ad</option>
                   </select>
+                  {placement === 'homepage_billboard' && (
+                    <p className="text-[11px] text-[#C49A45] mt-1.5 font-medium">
+                      ★ Displayed at the very top of the homepage under the header. Recommended graphic: 1200×220px (Desktop), 640×200px (Mobile).
+                    </p>
+                  )}
                 </div>
 
                 {placement === 'palace_vendor' && (

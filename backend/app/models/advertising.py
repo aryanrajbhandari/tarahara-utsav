@@ -5,13 +5,14 @@ from datetime import datetime, timezone
 import pymongo
 
 class AdPlacement:
-    PALACE_VENDOR   = "palace_vendor"   # Recommended vendor on Party Palace detail page
-    PALACE_BOOST    = "palace_boost"    # Promoted party palace in directory grid
-    VOTING_SPONSOR  = "voting_sponsor"  # Title sponsor banner on voting campaigns
-    EVENT_HERO      = "event_hero"      # Billboard on events page
-    TICKET_VOUCHER  = "ticket_voucher"  # Voucher on post-booking confirmation
-    GLOBAL_TOPBAR   = "global_topbar"   # Slim top announcement banner
-    POPUP_MODAL     = "popup_modal"     # Pop-up advertisement modal / promotional popup
+    PALACE_VENDOR       = "palace_vendor"       # Recommended vendor on Party Palace detail page
+    PALACE_BOOST        = "palace_boost"        # Promoted party palace in directory grid
+    VOTING_SPONSOR      = "voting_sponsor"      # Title sponsor banner on voting campaigns
+    HOMEPAGE_BILLBOARD  = "homepage_billboard"  # High-impact top billboard banner on homepage (PAID ADVT.)
+    EVENT_HERO          = "event_hero"          # Billboard on events page
+    TICKET_VOUCHER      = "ticket_voucher"      # Voucher on post-booking confirmation
+    GLOBAL_TOPBAR       = "global_topbar"       # Slim top announcement banner
+    POPUP_MODAL         = "popup_modal"         # Pop-up advertisement modal / promotional popup
 
 class VendorCategory:
     PHOTOGRAPHY     = "photography"

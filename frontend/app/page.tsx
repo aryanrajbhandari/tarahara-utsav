@@ -9,6 +9,7 @@ import { PartyPalaceCard } from '@/components/hotels/HotelCard';
 import EventCard from '@/components/events/EventCard';
 import ProductCard from '@/components/shop/ProductCard';
 import SearchBox from '@/components/shared/SearchBox';
+import TopBillboardAd from '@/components/ads/TopBillboardAd';
 import SectionSkeleton from '@/components/shared/SectionSkeleton';
 import EventBannerCountdown from '@/components/events/EventBannerCountdown';
 import PartnerInquiryModal from '@/components/shared/PartnerInquiryModal';
@@ -276,6 +277,12 @@ export default function HomePage() {
           </>
         )}
 
+        {/* Top Discovery Console & Billboard Ad Zone: "अनि यो चै माथि टपमा" & PAID ADVT. */}
+        <div className="relative z-20 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-6 sm:mb-8 space-y-4">
+          <SearchBox />
+          <TopBillboardAd placement="homepage_billboard" />
+        </div>
+
         <div className="relative z-10 max-w-5xl mx-auto px-6 text-center my-auto w-full">
           <motion.div
             key={`eyebrow-${currentBanner?.id || currentBannerIndex}`}
@@ -380,18 +387,9 @@ export default function HomePage() {
             )}
           </motion.div>
 
-          {/* Search Console */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3, duration: 0.7 }}
-          >
-            <SearchBox />
-          </motion.div>
-
           {/* Slide Indicator Dots */}
           {bannerList.length > 1 && (
-            <div className="flex items-center justify-center gap-2 mt-8">
+            <div className="flex items-center justify-center gap-2 mt-2 sm:mt-4">
               {bannerList.map((slide, i) => {
                 const isActive = i === (currentBannerIndex % bannerList.length);
                 return (

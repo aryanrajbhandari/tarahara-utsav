@@ -333,7 +333,7 @@ export interface AdCampaign {
   _id?: string;
   title: string;
   advertiser_name: string;
-  placement: 'palace_vendor' | 'palace_boost' | 'voting_sponsor' | 'event_hero' | 'ticket_voucher' | 'global_topbar' | string;
+  placement: 'homepage_billboard' | 'palace_vendor' | 'palace_boost' | 'voting_sponsor' | 'event_hero' | 'ticket_voucher' | 'global_topbar' | string;
   vendor_category?: 'photography' | 'bridal_makeup' | 'decoration' | 'music_dj' | 'catering_liquor' | 'jewelry_attire' | 'cake_bakery' | 'other' | string;
   description?: string;
   image_url: string;

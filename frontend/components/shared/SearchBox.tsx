@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-export default function SearchBox() {
+export default function SearchBox({ className = '' }: { className?: string }) {
   const router = useRouter();
   const [query, setQuery] = useState('');
   const [searchType, setSearchType] = useState<'all' | 'events' | 'venues' | 'shop'>('all');
@@ -34,7 +34,7 @@ export default function SearchBox() {
   }
 
   return (
-    <div className="bg-[#0E0F12]/85 backdrop-blur-md border border-white/20 p-2 sm:p-3 max-w-3xl mx-auto rounded-[2px] shadow-2xl">
+    <div className={`bg-[#0E0F12]/90 backdrop-blur-md border border-white/20 p-2 sm:p-3 max-w-4xl mx-auto rounded-xl shadow-2xl transition-all duration-300 hover:border-[#DFBF7A]/50 ${className}`}>
       {/* Category Tabs */}
       <div className="flex items-center gap-1 sm:gap-2 mb-2 px-2 border-b border-white/10 pb-2">
         <button
