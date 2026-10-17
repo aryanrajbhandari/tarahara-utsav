@@ -80,9 +80,9 @@ export default function CartSidebar({ open, onClose }: Props) {
             </div>
 
             {/* Bag Items */}
-            <div className="flex-1 overflow-y-auto p-6 space-y-4">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-3 sm:space-y-4">
               {items.length === 0 ? (
-                <div className="flex flex-col items-center justify-center h-full text-center py-20">
+                <div className="flex flex-col items-center justify-center h-full text-center py-16 sm:py-20">
                   <span className="text-4xl text-stone-300 font-serif mb-3">🛍️</span>
                   <p className="font-serif text-2xl text-stone-600 font-light mb-1">Your bag is empty</p>
                   <p className="text-xs text-stone-400 font-light mb-6 max-w-xs">
@@ -90,7 +90,7 @@ export default function CartSidebar({ open, onClose }: Props) {
                   </p>
                   <button
                     onClick={onClose}
-                    className="btn-resort-outline py-2.5 px-6 text-[10px]"
+                    className="btn-resort-outline py-2.5 px-6 text-[10px] rounded-lg"
                   >
                     Explore Boutique →
                   </button>
@@ -100,9 +100,9 @@ export default function CartSidebar({ open, onClose }: Props) {
                   {items.map((item) => (
                     <div
                       key={item.id}
-                      className="bg-white border border-[#E6E1D8] p-4 rounded-[2px] flex gap-4 items-center"
+                      className="bg-white border border-[#E6E1D8] p-3.5 sm:p-4 rounded-xl flex gap-3.5 sm:gap-4 items-center shadow-xs"
                     >
-                      <div className="w-16 h-16 rounded-[1px] bg-[#FAF8F5] border border-[#E6E1D8] overflow-hidden shrink-0 flex items-center justify-center">
+                      <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-lg bg-[#FAF8F5] border border-[#E6E1D8] overflow-hidden shrink-0 flex items-center justify-center">
                         {item.image ? (
                           <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
                         ) : (
@@ -111,24 +111,24 @@ export default function CartSidebar({ open, onClose }: Props) {
                       </div>
 
                       <div className="flex-1 min-w-0">
-                        <p className="font-serif text-sm font-medium text-[#181716] truncate">
+                        <p className="font-serif text-xs sm:text-sm font-medium text-[#181716] truncate">
                           {item.name}
                         </p>
                         <p className="text-[10px] text-stone-400 uppercase tracking-wider">
                           {item.category}
                         </p>
-                        <div className="flex items-center gap-3 mt-2">
-                          <div className="flex items-center border border-[#E6E1D8] rounded-[1px] bg-[#FAF8F5]">
+                        <div className="flex items-center gap-3 mt-1.5 sm:mt-2">
+                          <div className="flex items-center border border-[#E6E1D8] rounded-md bg-[#FAF8F5] overflow-hidden">
                             <button
                               onClick={() => updateQuantity(item.id, item.quantity - 1)}
-                              className="px-2 py-0.5 text-xs text-stone-600 hover:text-black"
+                              className="px-2.5 py-0.5 text-xs text-stone-600 hover:text-black hover:bg-stone-100 transition-colors"
                             >
                               −
                             </button>
-                            <span className="px-2 text-xs font-mono">{item.quantity}</span>
+                            <span className="px-2 text-xs font-mono font-medium">{item.quantity}</span>
                             <button
                               onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                              className="px-2 py-0.5 text-xs text-stone-600 hover:text-black"
+                              className="px-2.5 py-0.5 text-xs text-stone-600 hover:text-black hover:bg-stone-100 transition-colors"
                             >
                               +
                             </button>
@@ -143,7 +143,7 @@ export default function CartSidebar({ open, onClose }: Props) {
                       </div>
 
                       <div className="text-right shrink-0">
-                        <span className="font-serif font-medium text-sm text-[#181716] block">
+                        <span className="font-serif font-medium text-xs sm:text-sm text-[#181716] block">
                           Rs. {(item.price * item.quantity).toLocaleString()}
                         </span>
                       </div>
@@ -155,7 +155,7 @@ export default function CartSidebar({ open, onClose }: Props) {
 
             {/* Footer Summary & Checkout */}
             {items.length > 0 && (
-              <div className="border-t border-[#E6E1D8] p-6 bg-white space-y-4">
+              <div className="border-t border-[#E6E1D8] p-5 sm:p-6 bg-white space-y-3 sm:space-y-4">
                 <div className="space-y-2 text-xs text-stone-600 font-light">
                   <div className="flex justify-between">
                     <span>Subtotal</span>
@@ -180,7 +180,7 @@ export default function CartSidebar({ open, onClose }: Props) {
                 <Link
                   href="/checkout"
                   onClick={onClose}
-                  className="w-full btn-resort-primary py-3.5 text-xs text-center block"
+                  className="w-full btn-resort-primary py-3.5 text-xs text-center block rounded-xl shadow-md font-medium tracking-wider"
                 >
                   Proceed to Secure Checkout →
                 </Link>

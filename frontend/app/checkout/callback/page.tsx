@@ -77,7 +77,7 @@ function CallbackContent() {
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="w-full max-w-md bg-white rounded-3xl p-8 border border-stone-200 shadow-xl text-center"
+        className="w-full max-w-md bg-white rounded-2xl sm:rounded-3xl p-6 sm:p-8 border border-stone-200 shadow-xl text-center"
       >
         {loading ? (
           <div className="py-12 space-y-4">

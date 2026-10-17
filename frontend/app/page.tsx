@@ -300,8 +300,8 @@ export default function HomePage() {
         )}
 
         {/* Top Discovery Console & Billboard Ad Zone: "अनि यो चै माथि टपमा" & PAID ADVT. */}
-        <div className="relative z-20 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-6 sm:mb-8 space-y-4">
-          <SearchBox />
+        <div className="relative z-20 w-full max-w-5xl mx-auto px-4 sm:px-6 mb-6 sm:mb-8 space-y-3 sm:space-y-4">
+          <SearchBox className="w-full" />
           <TopBillboardAd placement="homepage_billboard" />
         </div>
 

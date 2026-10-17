@@ -220,34 +220,34 @@ function CheckoutContent() {
   const af = (field: string, val: string) => setAddress((a) => ({ ...a, [field]: val }));
 
   return (
-    <div className="pt-28 min-h-screen bg-[#FAF8F5]">
-      <div className="max-w-6xl mx-auto px-6 sm:px-8 py-12">
+    <div className="pt-24 sm:pt-28 min-h-screen bg-[#FAF8F5]">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
         <span className="editorial-pretitle">Guest Settlement</span>
-        <h1 className="font-serif text-3xl sm:text-5xl font-light text-[#181716] mb-8">
+        <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-light text-[#181716] mb-6 sm:mb-8">
           Complete Your Reservation
         </h1>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10">
           {/* Left: Guest & Payment Info (7 cols) */}
-          <div className="lg:col-span-7 space-y-8">
+          <div className="lg:col-span-7 space-y-6 sm:space-y-8">
             {/* Delivery address (if boutique order) */}
             {!bookingId && (
-              <div className="bg-white border border-[#E6E1D8] p-6 sm:p-8 rounded-[2px] shadow-sm">
+              <div className="bg-white border border-[#E6E1D8] p-5 sm:p-8 rounded-xl shadow-sm">
                 <span className="text-[10px] uppercase tracking-[0.2em] font-semibold text-[#A07840] block mb-1">
                   Recipient Details
                 </span>
-                <h3 className="font-serif text-xl sm:text-2xl font-light text-[#181716] mb-6">
+                <h3 className="font-serif text-xl sm:text-2xl font-light text-[#181716] mb-5 sm:mb-6">
                   Delivery Destination
                 </h3>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
                   {[
-                    ['full_name', 'Full Guest Name', 'col-span-2'],
-                    ['street', 'Street Address / Residence', 'col-span-2'],
+                    ['full_name', 'Full Guest Name', 'col-span-1 sm:col-span-2'],
+                    ['street', 'Street Address / Residence', 'col-span-1 sm:col-span-2'],
                     ['city', 'City', ''],
                     ['state', 'State / Province', ''],
                     ['country', 'Country', ''],
                     ['zip_code', 'Postal Code', ''],
-                    ['phone', 'Telephone / Mobile', 'col-span-2'],
+                    ['phone', 'Telephone / Mobile', 'col-span-1 sm:col-span-2'],
                   ].map(([f, lbl, cls]) => (
                     <div key={f} className={cls}>
                       <label className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#726D64] block mb-1.5">
@@ -256,7 +256,7 @@ function CheckoutContent() {
                       <input
                         value={(address as any)[f]}
                         onChange={(e) => af(f, e.target.value)}
-                        className="w-full border border-[#E6E1D8] rounded-[2px] px-3.5 py-2.5 text-xs text-[#181716] outline-none focus:border-[#C5A059] bg-[#FAF8F5]/50 font-light"
+                        className="w-full border border-[#E6E1D8] rounded-lg px-3.5 py-2.5 text-xs text-[#181716] outline-none focus:border-[#C5A059] bg-[#FAF8F5]/50 font-light transition-colors"
                       />
                     </div>
                   ))}
@@ -265,11 +265,11 @@ function CheckoutContent() {
             )}
 
             {/* Payment Method Selector */}
-            <div className="bg-white border border-[#E6E1D8] p-6 sm:p-8 rounded-[2px] shadow-sm">
+            <div className="bg-white border border-[#E6E1D8] p-5 sm:p-8 rounded-xl shadow-sm">
               <span className="text-[10px] uppercase tracking-[0.2em] font-semibold text-[#A07840] block mb-1">
                 Settlement
               </span>
-              <h3 className="font-serif text-xl sm:text-2xl font-light text-[#181716] mb-6">
+              <h3 className="font-serif text-xl sm:text-2xl font-light text-[#181716] mb-5 sm:mb-6">
                 Select Payment Channel
               </h3>
               <div className="space-y-3 mb-6">
@@ -279,7 +279,7 @@ function CheckoutContent() {
                     <div
                       key={pm.id}
                       onClick={() => setMethod(pm.id)}
-                      className={`flex items-start gap-4 border p-4 sm:p-5 rounded-[2px] cursor-pointer transition-all ${
+                      className={`flex items-start gap-3.5 sm:gap-4 border p-4 sm:p-5 rounded-xl cursor-pointer transition-all ${
                         isSelected
                           ? 'border-[#8A1F2D] bg-[#FAF8F5]'
                           : 'border-[#E6E1D8] hover:border-stone-400 bg-white'
@@ -287,7 +287,7 @@ function CheckoutContent() {
                     >
                       <span className="text-xl sm:text-2xl mt-0.5">{pm.icon}</span>
                       <div className="flex-1 min-w-0">
-                        <p className="font-serif text-base font-medium text-[#181716]">{pm.label}</p>
+                        <p className="font-serif text-sm sm:text-base font-medium text-[#181716]">{pm.label}</p>
                         <p className="text-xs text-stone-500 font-light leading-relaxed mt-0.5">{pm.desc}</p>
                       </div>
                       <div
@@ -303,17 +303,17 @@ function CheckoutContent() {
               </div>
 
               {method === 'connectips' && (
-                <div className="bg-[#FAF8F5] border border-[#E6E1D8] p-4 text-xs text-stone-600 font-light rounded-[2px]">
+                <div className="bg-[#FAF8F5] border border-[#E6E1D8] p-3.5 sm:p-4 text-xs text-stone-600 font-light rounded-lg">
                   You will be securely routed to the ConnectIPS inter-bank gateway to verify your credentials.
                 </div>
               )}
               {method === 'cod' && (
-                <div className="bg-[#FAF8F5] border border-[#E6E1D8] p-4 text-xs text-stone-600 font-light rounded-[2px]">
+                <div className="bg-[#FAF8F5] border border-[#E6E1D8] p-3.5 sm:p-4 text-xs text-stone-600 font-light rounded-lg">
                   Payment will be accepted in cash upon physical arrival at the venue office or upon carrier delivery.
                 </div>
               )}
               {method === 'demo' && (
-                <div className="bg-[#FAF8F5] border border-[#E6E1D8] p-4 text-xs text-stone-600 font-light rounded-[2px]">
+                <div className="bg-[#FAF8F5] border border-[#E6E1D8] p-3.5 sm:p-4 text-xs text-stone-600 font-light rounded-lg">
                   Sandbox demonstration mode: Instantly confirms the order for testing purposes.
                 </div>
               )}
@@ -322,7 +322,7 @@ function CheckoutContent() {
 
           {/* Right: Summary Rail (5 cols) */}
           <div className="lg:col-span-5">
-            <div className="bg-white border border-[#E6E1D8] p-6 sm:p-8 rounded-[2px] sticky top-28 shadow-editorial space-y-6">
+            <div className="bg-white border border-[#E6E1D8] p-5 sm:p-8 rounded-xl sticky top-28 shadow-editorial space-y-5 sm:space-y-6">
               <div className="border-b border-[#F0ECE4] pb-4">
                 <span className="text-[10px] uppercase tracking-[0.25em] font-medium text-[#A07840] block mb-1">
                   Settlement Breakdown
@@ -351,7 +351,7 @@ function CheckoutContent() {
               )}
 
               {bookingId && (
-                <div className="bg-[#FAF8F5] border border-[#E6E1D8] p-3 text-xs rounded-[2px]">
+                <div className="bg-[#FAF8F5] border border-[#E6E1D8] p-3 text-xs rounded-lg">
                   <p className="font-medium text-[#181716] capitalize">
                     {type === 'ticket' ? 'Event Admission Pass' : type === 'vote' ? 'Official Voting Ballot' : 'Celebration Venue Booking'}
                   </p>
@@ -369,12 +369,12 @@ function CheckoutContent() {
                     onChange={(e) => setCoupon(e.target.value)}
                     placeholder="Voucher or Privilege Code"
                     disabled={couponOk}
-                    className="flex-1 border border-[#E6E1D8] rounded-[2px] px-3 py-2 text-xs outline-none focus:border-[#C5A059] bg-[#FAF8F5]/50 font-light uppercase tracking-wider"
+                    className="flex-1 border border-[#E6E1D8] rounded-lg px-3.5 py-2.5 text-xs outline-none focus:border-[#C5A059] bg-[#FAF8F5]/50 font-light uppercase tracking-wider"
                   />
                   <button
                     onClick={applyCode}
                     disabled={couponOk || !coupon}
-                    className="btn-resort-dark py-2 px-4 text-[10px] disabled:opacity-40"
+                    className="btn-resort-dark py-2.5 px-4 text-[10px] rounded-lg disabled:opacity-40"
                   >
                     Apply
                   </button>
@@ -415,7 +415,7 @@ function CheckoutContent() {
               <button
                 onClick={handlePlaceOrder}
                 disabled={placing}
-                className="w-full btn-resort-primary py-4 text-xs text-center block disabled:opacity-50"
+                className="w-full btn-resort-primary py-3.5 sm:py-4 text-xs sm:text-sm text-center block disabled:opacity-50 rounded-xl shadow-md font-medium tracking-wider"
               >
                 {placing ? 'Authorizing Settlement…' : `Confirm & Settle Rs. ${total.toLocaleString()} →`}
               </button>

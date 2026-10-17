@@ -89,7 +89,7 @@ export default function TopBillboardAd({
   return (
     <aside
       aria-label="Paid Advertisement"
-      className={`w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-6 sm:mb-8 ${className}`}
+      className={`w-full ${className}`}
     >
       <div
         onClick={handleClick}
