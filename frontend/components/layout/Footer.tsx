@@ -128,13 +128,20 @@ export default function Footer() {
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-12 gap-8 sm:gap-10 pb-16">
           {/* Brand & Contact Column */}
           <div className="col-span-2 md:col-span-3 lg:col-span-3 space-y-4">
-            <Link href="/" className="inline-block">
-              <span className="font-serif text-2xl text-white tracking-[0.08em] block">
-                KRAZY NEPAL
-              </span>
-              <span className="text-[9px] tracking-[0.25em] uppercase text-[#C5A059] font-medium">
-                Celebrations &amp; Festivals
-              </span>
+            <Link href="/" className="flex items-center gap-3 group">
+              <img
+                src="/images/logo.png"
+                alt="Krazy Nepal Logo"
+                className="w-11 h-11 rounded-xl object-contain border border-white/10 group-hover:border-[#C5A059]/60 transition-all duration-300 shadow-md shrink-0"
+              />
+              <div>
+                <span className="font-serif text-2xl text-white tracking-[0.08em] block group-hover:text-[#C5A059] transition-colors leading-tight">
+                  KRAZY NEPAL
+                </span>
+                <span className="text-[9px] tracking-[0.25em] uppercase text-[#C5A059] font-medium block">
+                  Celebrations &amp; Festivals
+                </span>
+              </div>
             </Link>
             <p className="text-white/50 text-xs font-light leading-relaxed max-w-xs">
               Nepal's premier celebration and event platform. Verified banquet halls, party palaces, festival ticketing, and artisanal crafts.

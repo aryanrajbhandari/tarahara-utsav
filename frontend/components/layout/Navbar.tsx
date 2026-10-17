@@ -124,13 +124,20 @@ export default function Navbar() {
         >
           <div className="max-w-7xl mx-auto px-5 sm:px-8 flex items-center justify-between gap-6">
             {/* Brand Logo */}
-            <Link href="/" className="group flex flex-col shrink-0">
-              <span className="font-serif text-lg sm:text-2xl font-light text-white tracking-[0.08em] group-hover:text-[#C5A059] transition-colors duration-300">
-                KRAZY NEPAL
-              </span>
-              <span className="text-[8px] sm:text-[9px] tracking-[0.24em] uppercase text-[#C5A059] font-medium -mt-0.5">
-                Events · Voting · Venues · Shop
-              </span>
+            <Link href="/" className="group flex items-center gap-2.5 sm:gap-3 shrink-0">
+              <img
+                src="/images/logo.png"
+                alt="Krazy Nepal Logo"
+                className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl object-contain border border-white/10 group-hover:border-[#C5A059]/60 transition-all duration-300 shadow-md"
+              />
+              <div className="flex flex-col">
+                <span className="font-serif text-lg sm:text-2xl font-light text-white tracking-[0.08em] group-hover:text-[#C5A059] transition-colors duration-300 leading-tight">
+                  KRAZY NEPAL
+                </span>
+                <span className="text-[8px] sm:text-[9px] tracking-[0.24em] uppercase text-[#C5A059] font-medium -mt-0.5">
+                  Events · Voting · Venues · Shop
+                </span>
+              </div>
             </Link>
 
             {/* Desktop Navigation: Voting, Events, Party Palace */}
@@ -325,13 +332,20 @@ export default function Navbar() {
           >
             {/* Mobile Header Bar */}
             <div className="flex items-center justify-between border-b border-white/10 pb-5">
-              <Link href="/" onClick={() => setMobileOpen(false)} className="flex flex-col">
-                <span className="font-serif text-xl text-white tracking-[0.08em]">
-                  KRAZY NEPAL
-                </span>
-                <span className="text-[8px] tracking-[0.24em] uppercase text-[#C5A059]">
-                  Events · Venues · Shopping · Voting
-                </span>
+              <Link href="/" onClick={() => setMobileOpen(false)} className="flex items-center gap-2.5">
+                <img
+                  src="/images/logo.png"
+                  alt="Krazy Nepal"
+                  className="w-8 h-8 rounded-lg object-contain border border-white/10"
+                />
+                <div className="flex flex-col">
+                  <span className="font-serif text-xl text-white tracking-[0.08em] leading-tight">
+                    KRAZY NEPAL
+                  </span>
+                  <span className="text-[8px] tracking-[0.24em] uppercase text-[#C5A059]">
+                    Events · Venues · Shopping · Voting
+                  </span>
+                </div>
               </Link>
 
               <button

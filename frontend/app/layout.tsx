@@ -6,6 +6,7 @@ import Footer from '@/components/layout/Footer';
 import PromotionalModal from '@/components/shared/PromotionalModal';
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://krazynepal.com'),
   title: {
     default: 'KrazyNepal — Grand Party Palaces, Cultural Events & Celebrations',
     template: '%s | KrazyNepal',
@@ -13,6 +14,11 @@ export const metadata: Metadata = {
   description:
     'Experience premier party palaces, banquet halls, unforgettable celebrations, live voting contests, and curated artisanal boutique products.',
   keywords: ['party palace booking', 'banquet hall nepal', 'wedding venues', 'cultural events', 'voting contest', 'krazynepal'],
+  icons: {
+    icon: '/logo.png',
+    shortcut: '/logo.png',
+    apple: '/logo.png',
+  },
   openGraph: {
     type:     'website',
     locale:   'en_US',
@@ -20,6 +26,14 @@ export const metadata: Metadata = {
     title:    'KrazyNepal — Grand Party Palaces & Celebrations',
     description: 'Premier Party Palaces, Cultural Events & Curated Boutique',
     siteName: 'KrazyNepal',
+    images: [
+      {
+        url: '/images/logo.png',
+        width: 1024,
+        height: 1024,
+        alt: 'Krazy Nepal Official Logo',
+      },
+    ],
   },
 };
 
