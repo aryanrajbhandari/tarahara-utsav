@@ -4,6 +4,7 @@ import { Toaster } from 'sonner';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import PromotionalModal from '@/components/shared/PromotionalModal';
+import WhatsAppFloatingWidget from '@/components/shared/WhatsAppFloatingWidget';
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -51,7 +52,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main className="min-h-screen w-full max-w-full overflow-x-hidden">{children}</main>
         <Footer />
         <PromotionalModal />
-        <Toaster richColors position="bottom-right" />
+        <WhatsAppFloatingWidget />
+        <Toaster richColors position="top-right" />
       </body>
     </html>
   );
