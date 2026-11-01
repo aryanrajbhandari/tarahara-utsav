@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuthStore, useCartStore } from '@/lib/stores';
 import CartSidebar from '@/components/shared/CartSidebar';
@@ -17,12 +17,24 @@ const NAV_LINKS = [
 
 export default function Navbar() {
   const pathname = usePathname();
+  const router = useRouter();
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [showNotice, setShowNotice] = useState(true);
+  const [urgentAlert, setUrgentAlert] = useState<{
+    badge: string;
+    message: string;
+    linkText?: string;
+    linkHref?: string;
+  } | null>({
+    badge: 'URGENT ALERT',
+    message: 'Limited passes remaining for upcoming live events & festival shows. Secure your passes now!',
+    linkText: 'View Events',
+    linkHref: '/events',
+  });
 
   const { user, isAuthenticated, logout } = useAuthStore();
   const itemCount = useCartStore((s) => s.itemCount());
@@ -69,8 +81,6 @@ export default function Navbar() {
     return null;
   }
 
-  const isAdmin = user?.role === 'admin' || user?.role === 'palace_owner' || user?.role === 'hotel_owner';
-
   const visibleLinks = NAV_LINKS.filter(
     (link) => link.href !== '/hotels' || isVenuesEnabled
   );
@@ -78,33 +88,42 @@ export default function Navbar() {
   return (
     <>
       <header className="fixed top-0 left-0 right-0 z-50 transition-all duration-300">
-        {/* Platform Notice Bar */}
+        {/* Exclusive Urgent Announcement & Emergency Alert Bar (with red emergency blink) */}
         <AnimatePresence>
-          {showNotice && (
+          {showNotice && urgentAlert && (
             <motion.div
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
-              className="bg-[#121316] text-[#E6E1D8] border-b border-white/10 text-[11px] py-1.5 px-4 overflow-hidden"
+              className="bg-[#121316] text-[#E6E1D8] border-b border-red-500/20 text-[11px] py-1.5 px-4 overflow-hidden relative"
             >
               <div className="max-w-7xl mx-auto flex items-center justify-between gap-3 sm:gap-4 min-w-0">
-                <div className="flex items-center gap-2 sm:gap-2.5 truncate min-w-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#8A1F2D] shrink-0" />
-                  <span className="tracking-[0.12em] uppercase text-[9px] font-semibold text-[#C5A059] shrink-0">
-                    Krazy Nepal
+                <div className="flex items-center gap-2 sm:gap-3 truncate min-w-0">
+                  {/* Red Emergency Blink Indicator */}
+                  <span className="relative flex h-2 w-2 shrink-0">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-red-600 shadow-[0_0_8px_rgba(239,68,68,0.9)]"></span>
                   </span>
-                  <span className="truncate text-white/80 font-light text-[10px] sm:text-[11px]">
-                    The local marketplace for community voting, festivals, party palaces &amp; curated products.
+                  <span className="tracking-[0.14em] uppercase text-[9px] font-bold text-red-400 bg-red-950/70 border border-red-500/30 px-2 py-0.5 rounded-[2px] shrink-0">
+                    {urgentAlert.badge}
+                  </span>
+                  <span className="truncate text-white font-normal text-[10px] sm:text-[11px]">
+                    {urgentAlert.message}
                   </span>
                 </div>
-                <div className="flex items-center gap-2.5 sm:gap-3 shrink-0 text-white/50 text-[10px]">
-                  <Link href="/about" className="hover:text-[#C5A059] transition-colors underline underline-offset-2 hidden sm:inline">
-                    About Platform
-                  </Link>
+                <div className="flex items-center gap-2.5 sm:gap-3 shrink-0 text-white/70 text-[10px]">
+                  {urgentAlert.linkHref && (
+                    <Link
+                      href={urgentAlert.linkHref}
+                      className="text-[#DFBF7A] hover:text-[#C5A059] font-medium transition-colors underline underline-offset-2 hidden sm:inline"
+                    >
+                      {urgentAlert.linkText || 'Explore'} →
+                    </Link>
+                  )}
                   <button
                     onClick={() => setShowNotice(false)}
-                    aria-label="Dismiss notice"
-                    className="hover:text-white transition-colors text-xs ml-0.5"
+                    aria-label="Dismiss alert"
+                    className="hover:text-white transition-colors text-xs ml-0.5 p-0.5"
                   >
                     ✕
                   </button>
@@ -123,21 +142,16 @@ export default function Navbar() {
           }`}
         >
           <div className="max-w-7xl mx-auto px-3.5 sm:px-8 flex items-center justify-between gap-2 sm:gap-6">
-            {/* Brand Logo */}
-            <Link href="/" className="group flex items-center gap-2 sm:gap-3 shrink-0 min-w-0">
+            {/* Brand Logo - KRAZY NEPAL standing bold on its own */}
+            <Link href="/" className="group flex items-center gap-2 sm:gap-3.5 shrink-0 min-w-0">
               <img
                 src="/images/logo.png"
                 alt="Krazy Nepal Logo"
-                className="w-7 h-7 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl object-contain border border-white/10 group-hover:border-[#C5A059]/60 transition-all duration-300 shadow-md shrink-0"
+                className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl object-contain border border-white/10 group-hover:border-[#C5A059]/60 transition-all duration-300 shadow-md shrink-0"
               />
-              <div className="flex flex-col min-w-0">
-                <span className="font-serif text-base sm:text-2xl font-light text-white tracking-[0.06em] sm:tracking-[0.08em] group-hover:text-[#C5A059] transition-colors duration-300 leading-tight whitespace-nowrap">
-                  KRAZY NEPAL
-                </span>
-                <span className="hidden sm:block text-[8px] sm:text-[9px] tracking-[0.24em] uppercase text-[#C5A059] font-medium -mt-0.5 whitespace-nowrap">
-                  Events · Voting · Venues · Shop
-                </span>
-              </div>
+              <span className="font-serif text-lg sm:text-2xl font-normal text-white tracking-[0.08em] sm:tracking-[0.1em] group-hover:text-[#C5A059] transition-colors duration-300 leading-tight whitespace-nowrap">
+                KRAZY NEPAL
+              </span>
             </Link>
 
             {/* Desktop Navigation: Voting, Events, Party Palace */}
@@ -165,7 +179,7 @@ export default function Navbar() {
                 );
               })}
 
-              {isAdmin && (
+              {effectiveIsAdmin && (
                 <Link
                   href="/admin"
                   className="text-[11px] uppercase tracking-[0.14em] font-semibold text-[#C5A059] px-3 py-1.5 border border-[#C5A059]/40 hover:bg-[#C5A059]/10 transition-colors ml-2 rounded-[2px]"
@@ -285,37 +299,40 @@ export default function Navbar() {
               exit={{ height: 0, opacity: 0 }}
               className="bg-[#08090B] border-b border-white/10 px-6 py-4"
             >
-              <div className="max-w-4xl mx-auto flex items-center gap-4">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const trimmed = searchQuery.trim();
+                  if (trimmed) {
+                    setSearchOpen(false);
+                    router.push(`/events?q=${encodeURIComponent(trimmed)}`);
+                  }
+                }}
+                className="max-w-4xl mx-auto flex items-center gap-4"
+              >
                 <input
                   type="text"
-                  placeholder="Search events, party palaces, voting campaigns, or products…"
+                  placeholder="Search events, party palaces, products…"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && searchQuery.trim()) {
-                      window.location.href = `/events?q=${encodeURIComponent(searchQuery.trim())}`;
-                    }
-                  }}
                   className="w-full bg-transparent text-white border-b border-white/30 focus:border-[#C5A059] py-2 px-1 text-sm md:text-base outline-none font-light placeholder-white/40"
                   autoFocus
                 />
                 <button
-                  onClick={() => {
-                    if (searchQuery.trim()) {
-                      window.location.href = `/events?q=${encodeURIComponent(searchQuery.trim())}`;
-                    }
-                  }}
+                  type="submit"
                   className="btn-resort-gold py-2 px-5 text-[10px] shrink-0"
                 >
                   Search
                 </button>
                 <button
+                  type="button"
                   onClick={() => setSearchOpen(false)}
                   className="text-white/40 hover:text-white p-2 text-lg shrink-0"
+                  aria-label="Close search"
                 >
                   ✕
                 </button>
-              </div>
+              </form>
             </motion.div>
           )}
         </AnimatePresence>

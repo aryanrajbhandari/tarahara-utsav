@@ -68,6 +68,32 @@ export default function EventDetailPage() {
   const [phone, setPhone] = useState(user?.phone || '');
   const [buying, setBuying] = useState(false);
   const [ticket, setTicket] = useState<any>(null);
+  const [shareUrl, setShareUrl] = useState('');
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      setShareUrl(window.location.href);
+    }
+  }, []);
+
+  async function handleCopyLink() {
+    try {
+      const url = shareUrl || (typeof window !== 'undefined' ? window.location.href : '');
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+      } else {
+        const textarea = document.createElement('textarea');
+        textarea.value = url;
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+      }
+      toast.success('Event link copied to clipboard!');
+    } catch {
+      toast.error('Could not copy link automatically. Please copy the URL from your address bar.');
+    }
+  }
 
   useEffect(() => {
     if (user) {
@@ -160,7 +186,17 @@ export default function EventDetailPage() {
   }
 
   const dt = new Date(event.start_datetime);
-  const isUpcoming = new Date(event.start_datetime) > new Date();
+  const isUpcoming = !isNaN(dt.getTime()) ? dt > new Date() : false;
+  const doorsOpenDate = new Date(dt.getTime() - 60 * 60 * 1000);
+  const doorsOpenStr = !isNaN(doorsOpenDate.getTime())
+    ? doorsOpenDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
+    : '08:00 PM';
+  const formattedDate = !isNaN(dt.getTime())
+    ? dt.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
+    : 'Date Announced Soon';
+  const formattedTime = !isNaN(dt.getTime())
+    ? dt.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
+    : 'Time TBA';
 
   return (
     <div className="pt-24 min-h-screen bg-[#FAF8F5]">
@@ -193,8 +229,8 @@ export default function EventDetailPage() {
                   {event.title}
                 </h1>
                 <p className="text-white/80 text-xs sm:text-sm font-light flex flex-wrap items-center gap-4">
-                  <span>📅 {dt.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</span>
-                  <span>🕐 {dt.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</span>
+                  <span>📅 {formattedDate}</span>
+                  <span>🕐 {formattedTime}</span>
                   <span>📍 {event.venue}</span>
                 </p>
               </div>
@@ -229,9 +265,14 @@ export default function EventDetailPage() {
             </div>
           )}
 
-          {/* Description Section */}
+          {/* 1. Description Section */}
           <div className="bg-white border border-[#E6E1D8] p-8 sm:p-10 rounded-[2px]">
-            <span className="editorial-pretitle">The Celebration Programme</span>
+            <div className="mb-2">
+              <span className="text-xs uppercase tracking-[0.2em] font-bold text-[#8A1F2D] block mb-1">
+                Description
+              </span>
+              <span className="editorial-pretitle">The Celebration Programme</span>
+            </div>
             <h2 className="font-serif text-2xl sm:text-3xl font-light text-[#181716] mb-4">
               About This Experience
             </h2>
@@ -239,14 +280,22 @@ export default function EventDetailPage() {
               {event.description}
             </p>
 
-            {/* Venue & Organizer Details */}
-            <div className="mt-8 pt-6 border-t border-[#F0ECE4] grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs text-stone-600 font-light">
+            {/* Venue & Organizer Details with Doors Open Time */}
+            <div className="mt-8 pt-6 border-t border-[#F0ECE4] grid grid-cols-1 sm:grid-cols-3 gap-6 text-xs text-stone-600 font-light">
               <div>
                 <span className="text-[10px] uppercase tracking-[0.16em] font-semibold text-[#A07840] block mb-1">
                   Venue &amp; Location
                 </span>
                 <p className="font-medium text-stone-900">{event.venue}</p>
-                <p className="text-stone-500 mt-0.5">Kathmandu &amp; Surrounding Estates, Nepal</p>
+                <p className="text-stone-500 mt-0.5">{event.address?.city ? `${event.address.city}, Nepal` : 'Kathmandu & Surrounding Estates, Nepal'}</p>
+              </div>
+              <div className="bg-[#FAF8F5] p-2.5 sm:p-3 rounded border border-red-200/60">
+                <span className="text-[10px] uppercase tracking-[0.16em] font-bold text-[#8A1F2D] block mb-1 flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-red-600 animate-pulse"></span>
+                  Doors Open
+                </span>
+                <p className="font-medium text-stone-900 uppercase font-mono tracking-wide">{doorsOpenStr} Onwards</p>
+                <p className="text-stone-500 text-[11px] mt-0.5">Early arrival advised for security check</p>
               </div>
               <div>
                 <span className="text-[10px] uppercase tracking-[0.16em] font-semibold text-[#A07840] block mb-1">
@@ -255,6 +304,238 @@ export default function EventDetailPage() {
                 <p className="font-medium text-stone-900">{event.organizer || 'Krazy Nepal Arts Committee'}</p>
                 <p className="text-stone-500 mt-0.5">Official Cultural Partner</p>
               </div>
+            </div>
+          </div>
+
+          {/* 2. Location and Venues (Event Ko Layout & Grounds) */}
+          <div className="bg-white border border-[#E6E1D8] p-8 sm:p-10 rounded-[2px]">
+            <div className="flex items-center justify-between mb-2">
+              <span className="editorial-pretitle">Event Grounds &amp; Stage</span>
+              <span className="text-[10px] uppercase tracking-wider font-semibold text-[#A07840]">
+                Stage &amp; Gate Plan
+              </span>
+            </div>
+            <h2 className="font-serif text-2xl sm:text-3xl font-light text-[#181716] mb-3">
+              Location and Venues
+            </h2>
+            <p className="text-stone-500 text-xs sm:text-sm font-light mb-6">
+              Familiarize yourself with the seating tiers, stage proximity, emergency exits, and hospitality counters for {event.venue}.
+            </p>
+
+            {/* Schematic Diagram Card */}
+            <div className="border border-stone-200 rounded-[2px] overflow-hidden bg-stone-900 text-white shadow-sm">
+              <div className="p-6 sm:p-8 bg-gradient-to-b from-[#181716] via-[#121316] to-[#0E0F12]">
+                {/* Main Stage Banner */}
+                <div className="w-full max-w-md mx-auto mb-6 py-2.5 px-4 bg-gradient-to-r from-amber-600/30 via-[#C5A059]/40 to-amber-600/30 border border-[#C5A059]/60 rounded text-center shadow-md">
+                  <span className="text-[10px] uppercase tracking-[0.25em] font-bold text-[#E5D2A5] flex items-center justify-center gap-2">
+                    <span>⚡</span> MAIN PERFORMANCE STAGE <span>⚡</span>
+                  </span>
+                </div>
+
+                {/* Seating & Zone Layout */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-lg mx-auto mb-6 text-center text-xs">
+                  <div className="border border-red-500/40 bg-red-950/40 p-3.5 rounded">
+                    <span className="text-[9px] uppercase tracking-widest text-red-400 font-bold block mb-1">ZONE A</span>
+                    <p className="font-serif text-white font-medium">VIP Fan Pit</p>
+                    <p className="text-[10px] text-stone-400 mt-0.5">Front stage standing</p>
+                  </div>
+                  <div className="border border-[#C5A059]/40 bg-[#C5A059]/15 p-3.5 rounded">
+                    <span className="text-[9px] uppercase tracking-widest text-[#C5A059] font-bold block mb-1">ZONE B</span>
+                    <p className="font-serif text-white font-medium">Seated Tier</p>
+                    <p className="text-[10px] text-stone-400 mt-0.5">Direct sightlines</p>
+                  </div>
+                  <div className="border border-emerald-500/40 bg-emerald-950/40 p-3.5 rounded">
+                    <span className="text-[9px] uppercase tracking-widest text-emerald-400 font-bold block mb-1">ZONE C</span>
+                    <p className="font-serif text-white font-medium">General Lawn</p>
+                    <p className="text-[10px] text-stone-400 mt-0.5">Open festival zone</p>
+                  </div>
+                </div>
+
+                {/* Key Points Navigation */}
+                <div className="flex flex-wrap items-center justify-center gap-4 pt-4 border-t border-white/10 text-[10px] text-stone-300">
+                  <span className="flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400"></span> Entry Gate 1 &amp; 2
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-amber-400"></span> Beverage &amp; Food Alley
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-blue-400"></span> First Aid &amp; Help Desk
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-red-400"></span> Emergency Exits
+                  </span>
+                </div>
+              </div>
+
+              <div className="bg-[#121316] border-t border-white/10 px-6 py-2.5 flex flex-col sm:flex-row items-center justify-between text-xs text-stone-400 gap-2">
+                <span className="text-[11px]">📍 Venue configuration supervised by Krazy Nepal safety marshals.</span>
+                <span className="text-[10px] text-[#C5A059] uppercase tracking-wider font-semibold">Official Gate Map</span>
+              </div>
+            </div>
+          </div>
+
+          {/* 3. Offer (Exclusive Event Discounts & Organizer Perks) */}
+          <div className="bg-white border border-[#E6E1D8] p-8 sm:p-10 rounded-[2px]">
+            <div className="flex items-center justify-between mb-2">
+              <span className="editorial-pretitle">Guest Experience &amp; Inclusions</span>
+              <span className="text-[10px] uppercase tracking-wider font-semibold bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-0.5 rounded-[2px]">
+                ★ Exclusive Offers
+              </span>
+            </div>
+            <h2 className="font-serif text-2xl sm:text-3xl font-light text-[#181716] mb-3">
+              Special Offers &amp; Perks
+            </h2>
+            <p className="text-stone-500 text-xs sm:text-sm font-light mb-6">
+              Complimentary refreshments, special discounts (up to 50% off select festival perks), and hospitality provided by the organizer.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="flex items-start gap-3.5 p-4 bg-[#FAF8F5] border border-[#E6E1D8] rounded-[2px]">
+                <span className="text-2xl shrink-0">💧</span>
+                <div>
+                  <h4 className="text-xs font-semibold text-[#181716] uppercase tracking-wider">Free Mineral Water &amp; Refreshments</h4>
+                  <p className="text-[11px] text-stone-500 font-light mt-1">
+                    Complimentary packaged water bottles &amp; welcome drink stations available inside the venue for all ticket tiers.
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3.5 p-4 bg-[#FAF8F5] border border-[#E6E1D8] rounded-[2px]">
+                <span className="text-2xl shrink-0">🎁</span>
+                <div>
+                  <h4 className="text-xs font-semibold text-[#181716] uppercase tracking-wider">Festival Gift Hampers</h4>
+                  <p className="text-[11px] text-stone-500 font-light mt-1">
+                    Commemorative festival wristbands &amp; partner goodie bags distributed at gates for early ticket holders.
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3.5 p-4 bg-[#FAF8F5] border border-[#E6E1D8] rounded-[2px]">
+                <span className="text-2xl shrink-0">⚡</span>
+                <div>
+                  <h4 className="text-xs font-semibold text-[#181716] uppercase tracking-wider">Priority QR Fast-Track</h4>
+                  <p className="text-[11px] text-stone-500 font-light mt-1">
+                    Instant contactless verification with digital QR passes at dedicated fast-lane security checkpoints.
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3.5 p-4 bg-[#FAF8F5] border border-[#E6E1D8] rounded-[2px]">
+                <span className="text-2xl shrink-0">🍽️</span>
+                <div>
+                  <h4 className="text-xs font-semibold text-[#181716] uppercase tracking-wider">Curated Food Court Access</h4>
+                  <p className="text-[11px] text-stone-500 font-light mt-1">
+                    Special discounts on authentic food vendors and verified artisanal snack counters across grounds.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* 4. Terms & Conditions (Particularly of this event) */}
+          <div className="bg-white border border-[#E6E1D8] p-8 sm:p-10 rounded-[2px]">
+            <div className="flex items-center justify-between mb-2">
+              <span className="editorial-pretitle">Platform &amp; Event Regulations</span>
+              <span className="text-[10px] uppercase tracking-wider font-semibold text-stone-400">
+                Admission Policies
+              </span>
+            </div>
+            <h2 className="font-serif text-2xl sm:text-3xl font-light text-[#181716] mb-4">
+              Terms &amp; Conditions
+            </h2>
+            <div className="space-y-4 text-xs sm:text-sm text-stone-600 font-light leading-relaxed">
+              <div className="border-b border-[#F0ECE4] pb-3">
+                <h4 className="font-semibold text-stone-900 text-xs uppercase tracking-wider mb-1 flex items-center gap-2">
+                  <span>1.</span> Admission Pass &amp; Entry Verification
+                </h4>
+                <p className="text-[12px] text-stone-500">
+                  Each issued digital pass is valid for one (1) attendee entry only. The official encrypted QR code must be presented at the gate scanners. Re-entry after leaving the venue perimeter is strictly subject to security approval.
+                </p>
+              </div>
+              <div className="border-b border-[#F0ECE4] pb-3">
+                <h4 className="font-semibold text-stone-900 text-xs uppercase tracking-wider mb-1 flex items-center gap-2">
+                  <span>2.</span> Identification &amp; Age Policy
+                </h4>
+                <p className="text-[12px] text-stone-500">
+                  All guests must carry a valid government-issued photo ID (Citizenship, Passport, or Driving License) matching the attendee name. Events are open to all ages unless specifically labeled as 18+ on the pass tier.
+                </p>
+              </div>
+              <div className="border-b border-[#F0ECE4] pb-3">
+                <h4 className="font-semibold text-stone-900 text-xs uppercase tracking-wider mb-1 flex items-center gap-2">
+                  <span>3.</span> Security, Conduct &amp; Prohibited Items
+                </h4>
+                <p className="text-[12px] text-stone-500">
+                  Outside alcoholic beverages, sharp items, commercial video equipment without press pass, and unauthorized merchandise sales are strictly prohibited. Security staff reserves the right of admission.
+                </p>
+              </div>
+              <div>
+                <h4 className="font-semibold text-stone-900 text-xs uppercase tracking-wider mb-1 flex items-center gap-2">
+                  <span>4.</span> Refunds, Weather &amp; Event Postponement
+                </h4>
+                <p className="text-[12px] text-stone-500">
+                  All ticket bookings are non-refundable once confirmed. In the event of force majeure, natural weather disruptions, or date rescheduling, all valid passes automatically transfer to the newly announced schedule.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* 5. Share It (Facebook, Twitter, Insta) */}
+          <div className="bg-gradient-to-br from-[#121316] via-[#1a1b20] to-[#0E0F12] text-white p-8 sm:p-10 rounded-[2px] border border-white/10 shadow-editorial">
+            <div className="max-w-2xl">
+              <span className="text-[10px] uppercase tracking-[0.25em] font-semibold text-[#DFBF7A] block mb-1">
+                Community Spread
+              </span>
+              <h2 className="font-serif text-2xl sm:text-3xl font-light text-white mb-2">
+                Share It (Facebook, Twitter, Instagram)
+              </h2>
+              <p className="text-white/70 text-xs sm:text-sm font-light mb-6">
+                Tell your squad, invite friends, and share {event.title} across your favorite social channels!
+              </p>
+            </div>
+
+            {/* Social Action Buttons */}
+            <div className="flex flex-wrap items-center gap-3">
+              {/* Facebook */}
+              <a
+                href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2 bg-[#1877F2] hover:bg-[#166fe5] text-white py-2.5 px-4 rounded-[2px] text-xs font-medium transition-all shadow-md active:scale-95"
+              >
+                <span className="font-bold text-sm">f</span>
+                <span>Facebook</span>
+              </a>
+
+              {/* Twitter / X */}
+              <a
+                href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(`Check out ${event.title} on Krazy Nepal!`)}&url=${encodeURIComponent(shareUrl)}&hashtags=KrazyNepal,Events,LiveShows`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2 bg-black hover:bg-neutral-900 text-white border border-white/20 py-2.5 px-4 rounded-[2px] text-xs font-medium transition-all shadow-md active:scale-95"
+              >
+                <span className="font-bold text-sm">𝕏</span>
+                <span>Twitter</span>
+              </a>
+
+              {/* Instagram */}
+              <button
+                type="button"
+                onClick={async () => {
+                  await handleCopyLink();
+                  window.open('https://www.instagram.com/', '_blank', 'noopener,noreferrer');
+                }}
+                className="flex items-center gap-2 bg-gradient-to-r from-[#833ab4] via-[#fd1d1d] to-[#fcb045] hover:opacity-90 text-white py-2.5 px-4 rounded-[2px] text-xs font-medium transition-all shadow-md active:scale-95"
+              >
+                <span className="font-bold text-sm">📷</span>
+                <span>Instagram</span>
+              </button>
+
+              {/* Copy Direct Link */}
+              <button
+                type="button"
+                onClick={handleCopyLink}
+                className="flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white border border-white/10 py-2.5 px-4 rounded-[2px] text-xs font-medium transition-all active:scale-95"
+              >
+                <span>📋</span>
+                <span>Copy Link</span>
+              </button>
             </div>
           </div>
 
@@ -334,7 +615,12 @@ export default function EventDetailPage() {
                       <div
                         key={cat.name}
                         onClick={() => {
-                          if (!isSoldOut) setSelCat(cat);
+                          if (!isSoldOut) {
+                            setSelCat(cat);
+                            if (qty > (cat.available_quantity ?? 1)) {
+                              setQty(Math.max(1, cat.available_quantity ?? 1));
+                            }
+                          }
                         }}
                         className={`p-3.5 border rounded-[2px] transition-all ${
                           isSoldOut
