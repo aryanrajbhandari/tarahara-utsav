@@ -34,9 +34,9 @@ def configure_cloudinary():
 configure_cloudinary()
 
 
-ALLOWED_TYPES      = {"image/jpeg", "image/png", "image/webp"}
-ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
-MAX_SIZE_BYTES     = 5 * 1024 * 1024   # 5 MB
+ALLOWED_TYPES      = {"image/jpeg", "image/png", "image/webp", "image/gif"}
+ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
+MAX_SIZE_BYTES     = 10 * 1024 * 1024   # 10 MB (supports animated GIF banners)
 FOLDER_MAP         = {
     "palace":  "krazynepal/palaces",
     "hall":    "krazynepal/halls",
@@ -46,7 +46,9 @@ FOLDER_MAP         = {
     "product": "krazynepal/products",
     "avatar":  "krazynepal/avatars",
     "ad":      "krazynepal/ads",
-    "vendor":  "krazynepal/vendors",
+    "vendor":    "krazynepal/vendors",
+    "organizer": "krazynepal/organizers",
+    "banner":    "krazynepal/banners",
 }
 
 
@@ -61,6 +63,9 @@ def _is_valid_image_magic(contents: bytes) -> bool:
         return True
     # PNG: starts with \x89PNG\r\n\x1a\n
     if contents.startswith(b"\x89PNG\r\n\x1a\n"):
+        return True
+    # GIF: starts with GIF87a or GIF89a
+    if contents.startswith(b"GIF87a") or contents.startswith(b"GIF89a"):
         return True
     # WEBP: RIFF + .... + WEBP
     if contents.startswith(b"RIFF") and contents[8:12] == b"WEBP":

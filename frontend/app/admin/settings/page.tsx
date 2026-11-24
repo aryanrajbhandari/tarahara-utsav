@@ -12,6 +12,7 @@ import {
   Truck,
   Save,
 } from '@/lib/icons';
+import UrgentAlertEditor from '@/components/admin/UrgentAlertEditor';
 
 export default function AdminSettingsPage() {
   const [loading, setLoading] = useState(true);
@@ -352,6 +353,9 @@ export default function AdminSettingsPage() {
           </div>
         </form>
       </div>
+
+      {/* ── 4. Top Urgent Alert Bar Configuration ──────────────────────────── */}
+      <UrgentAlertEditor />
     </div>
   );
 }

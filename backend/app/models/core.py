@@ -28,10 +28,21 @@ class AuditLog(Document):
             ),
         ]
 
+DEFAULT_URGENT_ALERT = {
+    "is_active": True,
+    "badge": "URGENT ALERT",
+    "message": "Limited passes remaining for upcoming live events & festival shows. Secure your passes now!",
+    "link_text": "View Events",
+    "link_href": "/events",
+}
+
+
 class AppConfig(Document):
     is_party_palace_section_enabled: bool = True
     is_hotel_section_enabled: bool = True  # legacy alias
     is_ads_enabled: bool = True
+    is_top_banner_ads_enabled: bool = True
+    top_banner_ad_interval: int = 5
     is_party_palace_vendors_enabled: bool = True
     is_promoted_venues_enabled: bool = True
     is_voting_sponsors_enabled: bool = True
@@ -39,6 +50,7 @@ class AppConfig(Document):
     free_shipping_threshold: float = 2000.0
     promo_modal: Optional[dict] = None
     hero_banner_interval: int = 5
+    urgent_alert: Optional[dict] = Field(default_factory=lambda: dict(DEFAULT_URGENT_ALERT))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
     class Settings:

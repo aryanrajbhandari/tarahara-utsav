@@ -368,6 +368,10 @@ export const adminApi = {
   createAd: (data: unknown) => api.post('/ads/admin/create', data),
   updateAd: (id: string, data: unknown) => api.patch(`/ads/admin/${id}`, data),
   deleteAd: (id: string) => api.delete(`/ads/admin/${id}`),
+  listAdInquiries: (params?: { status?: string }) => api.get('/ads/admin/inquiries', { params }),
+  updateAdInquiryStatus: (id: string, status: string) => api.patch(`/ads/admin/inquiries/${id}`, { status }),
+  updateAdConfig: (data: { is_top_banner_ads_enabled?: boolean; top_banner_ad_interval?: number; is_ads_enabled?: boolean }) =>
+    api.patch('/ads/admin/config', data),
   uploadImage: (file: File, context: string = 'palace') => {
     const formData = new FormData();
     formData.append('file', file);
@@ -391,6 +395,7 @@ export const adsApi = {
   recordImpression: (id: string) => api.post(`/ads/${id}/impression`),
   recordClick: (id: string) => api.post(`/ads/${id}/click`),
   recordLead: (id: string) => api.post(`/ads/${id}/lead`),
+  submitInquiry: (data: unknown) => api.post('/ads/inquiry', data),
 };
 
 export const bannersApi = {
@@ -400,6 +405,8 @@ export const bannersApi = {
   update: (id: string, data: unknown) => api.patch(`/banners/admin/${id}`, data),
   delete: (id: string) => api.delete(`/banners/admin/${id}`),
   updateInterval: (interval: number) => api.patch('/banners/admin/interval', { interval }),
+  getUrgentAlert: () => api.get('/banners/urgent-alert'),
+  updateUrgentAlert: (data: unknown) => api.patch('/banners/admin/urgent-alert', data),
 };
 
 export const inquiriesApi = {

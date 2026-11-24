@@ -6,7 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuthStore, useCartStore } from '@/lib/stores';
 import CartSidebar from '@/components/shared/CartSidebar';
-import { palacesApi } from '@/lib/api';
+import { palacesApi, bannersApi } from '@/lib/api';
 
 // Three primary navigation categories as specified
 const NAV_LINKS = [
@@ -29,12 +29,7 @@ export default function Navbar() {
     message: string;
     linkText?: string;
     linkHref?: string;
-  } | null>({
-    badge: 'URGENT ALERT',
-    message: 'Limited passes remaining for upcoming live events & festival shows. Secure your passes now!',
-    linkText: 'View Events',
-    linkHref: '/events',
-  });
+  } | null>(null);
 
   const { user, isAuthenticated, logout } = useAuthStore();
   const itemCount = useCartStore((s) => s.itemCount());
@@ -57,6 +52,26 @@ export default function Navbar() {
       })
       .catch((err) => {
         console.error('Failed to fetch venue status:', err);
+      });
+  }, []);
+
+  useEffect(() => {
+    bannersApi.getUrgentAlert()
+      .then((res) => {
+        const alert = res.data?.urgent_alert;
+        if (alert && alert.is_active && alert.message?.trim()) {
+          setUrgentAlert({
+            badge: alert.badge || "URGENT ALERT",
+            message: alert.message,
+            linkText: alert.link_text || undefined,
+            linkHref: alert.link_href || undefined,
+          });
+        } else {
+          setUrgentAlert(null);
+        }
+      })
+      .catch((err) => {
+        console.error("Failed to fetch urgent alert:", err);
       });
   }, []);
 
@@ -113,12 +128,23 @@ export default function Navbar() {
                 </div>
                 <div className="flex items-center gap-2.5 sm:gap-3 shrink-0 text-white/70 text-[10px]">
                   {urgentAlert.linkHref && (
-                    <Link
-                      href={urgentAlert.linkHref}
-                      className="text-[#DFBF7A] hover:text-[#C5A059] font-medium transition-colors underline underline-offset-2 hidden sm:inline"
-                    >
-                      {urgentAlert.linkText || 'Explore'} →
-                    </Link>
+                    /^https?:\/\//i.test(urgentAlert.linkHref) ? (
+                      <a
+                        href={urgentAlert.linkHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[#DFBF7A] hover:text-[#C5A059] font-medium transition-colors underline underline-offset-2 hidden sm:inline"
+                      >
+                        {urgentAlert.linkText || "Explore"} →
+                      </a>
+                    ) : (
+                      <Link
+                        href={urgentAlert.linkHref}
+                        className="text-[#DFBF7A] hover:text-[#C5A059] font-medium transition-colors underline underline-offset-2 hidden sm:inline"
+                      >
+                        {urgentAlert.linkText || "Explore"} →
+                      </Link>
+                    )
                   )}
                   <button
                     onClick={() => setShowNotice(false)}

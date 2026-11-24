@@ -297,12 +297,37 @@ export default function EventDetailPage() {
                 <p className="font-medium text-stone-900 uppercase font-mono tracking-wide">{doorsOpenStr} Onwards</p>
                 <p className="text-stone-500 text-[11px] mt-0.5">Early arrival advised for security check</p>
               </div>
-              <div>
-                <span className="text-[10px] uppercase tracking-[0.16em] font-semibold text-[#A07840] block mb-1">
-                  Organizing Host
-                </span>
-                <p className="font-medium text-stone-900">{event.organizer || 'Krazy Nepal Arts Committee'}</p>
-                <p className="text-stone-500 mt-0.5">Official Cultural Partner</p>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <span className="text-[10px] uppercase tracking-[0.16em] font-semibold text-[#A07840] block mb-1">
+                    Organizing Host
+                  </span>
+                  <p className="font-medium text-stone-900 break-words">{event.organizer || 'Krazy Nepal Arts Committee'}</p>
+                  <p className="text-stone-500 mt-0.5">Official Cultural Partner</p>
+                </div>
+                {event.organizer_logo ? (
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 shrink-0 rounded-[2px] border border-[#E6E1D8] bg-white p-1 flex items-center justify-center overflow-hidden shadow-xs">
+                    <img
+                      src={event.organizer_logo}
+                      alt={event.organizer || 'Organizer Logo'}
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
+                ) : (
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 shrink-0 rounded-[2px] border border-[#E6E1D8] bg-[#FAF8F5] p-1 flex flex-col items-center justify-center text-center shadow-xs">
+                    <span className="text-[11px] font-bold text-stone-700 tracking-wider font-mono uppercase">
+                      {event.organizer
+                        ? event.organizer
+                            .split(/\s+/)
+                            .filter(Boolean)
+                            .map((w: string) => w[0])
+                            .join('')
+                            .slice(0, 4)
+                        : 'KNAC'}
+                    </span>
+                    <span className="text-[8px] text-stone-400 uppercase tracking-tight">Host</span>
+                  </div>
+                )}
               </div>
             </div>
           </div>

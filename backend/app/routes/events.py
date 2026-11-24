@@ -26,6 +26,7 @@ class EventCreate(BaseModel):
     sku: Optional[str] = None
     is_featured: bool = False
     organizer: Optional[str] = None
+    organizer_logo: Optional[str] = None
     tags: List[str] = []
 
 
@@ -44,6 +45,7 @@ class EventUpdate(BaseModel):
     is_active: Optional[bool] = None
     is_featured: Optional[bool] = None
     organizer: Optional[str] = None
+    organizer_logo: Optional[str] = None
     tags: Optional[List[str]] = None
 
 
@@ -250,6 +252,8 @@ async def update_event(event_id: str, body: EventUpdate):
         update_data["ticket_categories"] = sanitized_cats
 
     for k, v in update_data.items():
+        if k == "organizer_logo" and isinstance(v, str):
+            v = v.strip() or None
         setattr(event, k, v)
     event.updated_at = datetime.now(timezone.utc)
     await event.save()

@@ -9,7 +9,7 @@ import { PartyPalaceCard } from '@/components/hotels/HotelCard';
 import EventCard from '@/components/events/EventCard';
 import ProductCard from '@/components/shop/ProductCard';
 import SearchBox from '@/components/shared/SearchBox';
-import TopBillboardAd from '@/components/ads/TopBillboardAd';
+import TopBannerAdCarousel from '@/components/ads/TopBannerAdCarousel';
 import SectionSkeleton from '@/components/shared/SectionSkeleton';
 import EventBannerCountdown from '@/components/events/EventBannerCountdown';
 import PartnerInquiryModal from '@/components/shared/PartnerInquiryModal';
@@ -130,7 +130,7 @@ export default function HomePage() {
           e.cover_image ||
           (e.images && e.images[0]) ||
           'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=2400&q=80',
-        cta_text: 'Book Tickets Now',
+        cta_text: 'BOOK NOW',
         cta_link: `/events/${e.slug || e.id}`,
         is_event: true,
         event_id: e.id || (e as any)._id,
@@ -157,7 +157,7 @@ export default function HomePage() {
           eyebrow: hb.eyebrow || (matched ? `Upcoming Event • ${matched.category}` : undefined),
           image_url: hb.image_url,
           mobile_image_url: hb.mobile_image_url,
-          cta_text: hb.cta_text || (matched ? 'Book Tickets Now' : undefined),
+          cta_text: hb.cta_text || (matched ? 'BOOK NOW' : undefined),
           cta_link: hb.cta_link || (matched ? `/events/${matched.slug}` : undefined),
           priority: hb.priority,
           is_active: hb.is_active,
@@ -272,256 +272,209 @@ export default function HomePage() {
 
   return (
     <>
-      {/* ── 1. Hero: Discover. Shop. Celebrate. ─────────────────────────── */}
+      {/* ── 1. Top Banner Ad Carousel: Animated & Photo Ads (टप ब्यानर एड्) ─────── */}
+      <div className="pt-24 sm:pt-28 pb-3 bg-[#0E0F12]">
+        <TopBannerAdCarousel
+          placement="homepage_billboard"
+          onOpenPartnerModal={() => setPartnerModalOpen(true)}
+        />
+      </div>
+
+      {/* ── 2. Hero: Clean Artwork & Companion Details ───────────────────── */}
       <section
         onMouseEnter={() => setIsBannerHovered(true)}
         onMouseLeave={() => setIsBannerHovered(false)}
-        className="group relative min-h-[75vh] sm:min-h-[85vh] flex flex-col justify-between bg-[#0E0F12] pt-24 sm:pt-32 pb-8 sm:pb-14 overflow-hidden"
+        className="group relative bg-[#0E0F12] pt-2 pb-8 sm:pb-14 overflow-hidden"
       >
-        {/* Sliding Celebration / Event Backdrop */}
-        <div className="absolute inset-0 z-0">
-          <AnimatePresence mode="sync">
-            <motion.div
-              key={currentBanner?.id || currentBannerIndex}
-              initial={{ opacity: 0, scale: 1.05 }}
-              animate={{ opacity: 0.38, scale: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
-              className="absolute inset-0"
-            >
-              {/* Desktop Cinematic Backdrop */}
-              <img
-                src={currentBanner?.image_url}
-                alt={currentBanner?.title || 'Krazy Nepal Platform'}
-                className="hidden sm:block w-full h-full object-cover"
-              />
-              {/* Mobile Ambient Blurred Themed Backdrop (replaces 70% zoom crop with rich ambient illumination) */}
-              <img
-                src={currentBanner?.mobile_image_url || currentBanner?.image_url}
-                alt=""
-                aria-hidden="true"
-                className="block sm:hidden w-full h-full object-cover blur-2xl opacity-25 scale-125"
-              />
-            </motion.div>
-          </AnimatePresence>
-          <div className="absolute inset-0 bg-gradient-to-b from-[#0E0F12]/85 via-[#0E0F12]/50 to-[#0E0F12]" />
-        </div>
-
-        {/* Previous / Next Slide Chevron Arrows */}
-        {bannerList.length > 1 && (
-          <>
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                setCurrentBannerIndex((prev) => (prev - 1 + bannerList.length) % bannerList.length);
-              }}
-              className="hidden sm:flex absolute left-4 md:left-8 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-black/40 hover:bg-black/80 border border-white/10 hover:border-[#DFBF7A]/60 text-white/70 hover:text-[#DFBF7A] items-center justify-center backdrop-blur-md transition-all duration-300 opacity-0 group-hover:opacity-100 focus:opacity-100 shadow-xl"
-              aria-label="Previous slide"
-            >
-              <span className="text-xl font-light leading-none -ml-0.5">‹</span>
-            </button>
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                setCurrentBannerIndex((prev) => (prev + 1) % bannerList.length);
-              }}
-              className="hidden sm:flex absolute right-4 md:right-8 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-black/40 hover:bg-black/80 border border-white/10 hover:border-[#DFBF7A]/60 text-white/70 hover:text-[#DFBF7A] items-center justify-center backdrop-blur-md transition-all duration-300 opacity-0 group-hover:opacity-100 focus:opacity-100 shadow-xl"
-              aria-label="Next slide"
-            >
-              <span className="text-xl font-light leading-none -mr-0.5">›</span>
-            </button>
-          </>
-        )}
-
-        {/* Top Discovery Console & Billboard Ad Zone: "अनि यो चै माथि टपमा" & PAID ADVT. */}
-        <div className="relative z-20 w-full max-w-5xl mx-auto px-4 sm:px-6 mb-4 sm:mb-8 space-y-3 sm:space-y-4">
-          <SearchBox className="w-full" />
-          <TopBillboardAd placement="homepage_billboard" />
-        </div>
-
-        <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 text-center my-auto w-full">
-          {/* Mobile Dedicated Banner Poster Card (Shows 100% of the artwork & artist in natural uncropped aspect ratio) */}
-          {currentBanner?.image_url && (
-            <motion.div
-              key={`poster-${currentBanner?.id || currentBannerIndex}`}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6 }}
-              className="block sm:hidden w-full max-w-sm mx-auto mb-4 px-1"
-            >
-              <Link
-                href={currentBanner.cta_link || (currentBanner.is_event && currentBanner.event_slug ? `/events/${currentBanner.event_slug}` : '/events')}
-                className="block relative aspect-[16/9] w-full rounded-xl overflow-hidden border border-white/15 bg-black/60 shadow-2xl shadow-black/60 group/card active:scale-[0.99] transition-transform"
+        <div className="max-w-7xl mx-auto px-3 sm:px-6">
+          {/* Main Hero Visual Showcase: 100% Unobscured Poster / Banner */}
+          <div className="relative w-full aspect-[16/9] sm:aspect-[21/9] md:aspect-[24/9] max-h-[500px] rounded-2xl sm:rounded-3xl overflow-hidden border border-white/10 shadow-2xl bg-black">
+            <AnimatePresence mode="sync">
+              <motion.div
+                key={currentBanner?.id || currentBannerIndex}
+                initial={{ opacity: 0, scale: 1.02 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+                className="absolute inset-0"
               >
-                <img
-                  src={currentBanner.mobile_image_url || currentBanner.image_url}
-                  alt={currentBanner.title || 'Event Artwork'}
-                  className="w-full h-full object-cover object-center group-hover/card:scale-105 transition-transform duration-500"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20 pointer-events-none" />
+                <Link
+                  href={currentBanner.cta_link || (currentBanner.is_event && currentBanner.event_slug ? `/events/${currentBanner.event_slug}` : '/events')}
+                  className="block w-full h-full relative"
+                >
+                  {/* Desktop Unobscured Artwork */}
+                  <img
+                    src={currentBanner?.image_url}
+                    alt={currentBanner?.title || 'Event Artwork'}
+                    className="w-full h-full object-cover object-center hidden sm:block transition-transform duration-700 group-hover:scale-[1.01]"
+                  />
+                  {/* Mobile Unobscured Artwork */}
+                  <img
+                    src={currentBanner?.mobile_image_url || currentBanner?.image_url}
+                    alt={currentBanner?.title || 'Event Artwork'}
+                    className="w-full h-full object-cover object-center block sm:hidden"
+                  />
+                  {/* Very subtle bottom gradient strictly at bottom edge for indicator dots */}
+                  <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
+                </Link>
+              </motion.div>
+            </AnimatePresence>
 
-                {/* Event Category Pill on Poster */}
-                {currentBanner.is_event && (
-                  <div className="absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#8A1F2D]/90 backdrop-blur-md border border-[#DFBF7A]/40 text-white shadow-md">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#DFBF7A] animate-ping" />
-                    <span className="text-[9px] font-semibold tracking-wider uppercase text-white">
-                      {currentBanner.event_category || "Upcoming Event"}
+            {/* Slide Navigation Chevrons */}
+            {bannerList.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setCurrentBannerIndex((prev) => (prev - 1 + bannerList.length) % bannerList.length);
+                  }}
+                  className="absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 z-20 w-9 sm:w-11 h-9 sm:h-11 rounded-full bg-black/50 hover:bg-black/85 border border-white/20 hover:border-[#DFBF7A]/60 text-white/80 hover:text-[#DFBF7A] flex items-center justify-center backdrop-blur-md transition-all duration-300 opacity-0 group-hover:opacity-100 shadow-xl"
+                  aria-label="Previous slide"
+                >
+                  <span className="text-xl font-light leading-none -ml-0.5">‹</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setCurrentBannerIndex((prev) => (prev + 1) % bannerList.length);
+                  }}
+                  className="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 z-20 w-9 sm:w-11 h-9 sm:h-11 rounded-full bg-black/50 hover:bg-black/85 border border-white/20 hover:border-[#DFBF7A]/60 text-white/80 hover:text-[#DFBF7A] flex items-center justify-center backdrop-blur-md transition-all duration-300 opacity-0 group-hover:opacity-100 shadow-xl"
+                  aria-label="Next slide"
+                >
+                  <span className="text-xl font-light leading-none -mr-0.5">›</span>
+                </button>
+              </>
+            )}
+
+            {/* Slide Indicator Dots */}
+            {bannerList.length > 1 && (
+              <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 sm:gap-2">
+                {bannerList.map((slide, i) => {
+                  const isActive = i === (currentBannerIndex % bannerList.length);
+                  return (
+                    <button
+                      key={slide.id || i}
+                      type="button"
+                      onClick={() => setCurrentBannerIndex(i)}
+                      className={`h-1.5 sm:h-2 rounded-full transition-all duration-300 ${
+                        isActive
+                          ? 'w-6 sm:w-8 bg-[#DFBF7A]'
+                          : 'w-1.5 sm:w-2 bg-white/40 hover:bg-white/70'
+                      }`}
+                      aria-label={`Slide ${i + 1}: ${slide.title}`}
+                    />
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* ── 3. Companion Event Info Strip (Relocated below artwork) ──────── */}
+          <div className="mt-4 sm:mt-5 bg-[#141519] border border-white/10 hover:border-white/20 rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-xl transition-colors">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6">
+              {/* Left Column: Category, Title & Event Meta */}
+              <div className="flex-1 min-w-0">
+                <div className="flex flex-wrap items-center gap-2 mb-2">
+                  {currentBanner?.is_event ? (
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#8A1F2D]/90 border border-[#DFBF7A]/40 text-white text-[9px] sm:text-[10px] font-semibold tracking-wider uppercase shadow-sm">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#DFBF7A] animate-ping" />
+                      {currentBanner.event_category || currentBanner.eyebrow || 'Upcoming Event'}
                     </span>
+                  ) : (
+                    <span className="text-[10px] sm:text-xs font-semibold tracking-[0.2em] uppercase text-[#DFBF7A]">
+                      {currentBanner?.eyebrow || "Nepal's Digital Marketplace & Experience Hub"}
+                    </span>
+                  )}
+                </div>
+
+                <h2 className="font-serif text-lg sm:text-2xl md:text-3xl font-normal text-white tracking-tight leading-tight mb-2 truncate">
+                  {currentBanner?.title || 'Discover. Shop. Celebrate.'}
+                </h2>
+
+                {currentBanner?.is_event && eventDateInfo ? (
+                  <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs sm:text-sm text-white/80 font-light">
+                    <span className="inline-flex items-center gap-1.5 bg-white/[0.06] px-2.5 py-1 rounded-md border border-white/10">
+                      <span className="text-[#DFBF7A]">📅</span>
+                      <span>{eventDateInfo.date}</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 bg-white/[0.06] px-2.5 py-1 rounded-md border border-white/10">
+                      <span className="text-[#DFBF7A]">🕒</span>
+                      <span>{eventDateInfo.time}</span>
+                    </span>
+                    {eventDateInfo.venue && (
+                      <span className="inline-flex items-center gap-1.5 bg-white/[0.06] px-2.5 py-1 rounded-md border border-white/10">
+                        <span className="text-[#DFBF7A]">📍</span>
+                        <span className="truncate max-w-[220px] sm:max-w-none">{eventDateInfo.venue}</span>
+                      </span>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-white/70 text-xs sm:text-sm font-light line-clamp-2">
+                    {currentBanner?.subtitle ||
+                      'Everything happening across Nepal — from events and party palaces to local products and community voting.'}
+                  </p>
+                )}
+              </div>
+
+              {/* Right Column: Countdown Status & Dual Action Buttons */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 shrink-0">
+                {/* Real-time Countdown or Concluded Status */}
+                {currentBanner?.is_event && currentBanner?.event_start_datetime && (
+                  <div className="shrink-0 flex items-center justify-center">
+                    <EventBannerCountdown
+                      targetDate={currentBanner.event_start_datetime}
+                      endDate={currentBanner.event_end_datetime}
+                      venue={currentBanner.event_venue}
+                    />
                   </div>
                 )}
-              </Link>
-            </motion.div>
-          )}
 
-          {/* Eyebrow Tag (Desktop) */}
-          <motion.div
-            key={`eyebrow-${currentBanner?.id || currentBannerIndex}`}
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="hidden sm:block"
-          >
-            {currentBanner?.is_event ? (
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#8A1F2D]/85 border border-[#DFBF7A]/40 text-white mb-3 shadow-md">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#DFBF7A] animate-ping" />
-                <span className="text-[10px] sm:text-xs font-semibold tracking-[0.22em] uppercase text-white">
-                  {currentBanner.eyebrow || "Featured Upcoming Event"}
-                </span>
+                {/* Dual Action Buttons: Strictly 'VIEW DETAILS' & 'BOOK NOW' */}
+                <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                  {currentBanner?.is_event ? (
+                    <>
+                      <Link
+                        href={currentBanner.cta_link || `/events/${currentBanner.event_slug}`}
+                        className="flex-1 sm:flex-none inline-flex items-center justify-center py-2.5 sm:py-3 px-4 sm:px-5 rounded-lg border border-[#DFBF7A]/60 hover:border-[#DFBF7A] text-white hover:bg-white/10 text-xs sm:text-sm font-medium tracking-wider uppercase transition-all duration-200 text-center"
+                      >
+                        VIEW DETAILS
+                      </Link>
+                      <Link
+                        href={currentBanner.cta_link || `/events/${currentBanner.event_slug}`}
+                        className="flex-1 sm:flex-none inline-flex items-center justify-center py-2.5 sm:py-3 px-5 sm:px-6 rounded-lg bg-[#C5A059] hover:bg-[#B38D45] text-[#0E0F12] text-xs sm:text-sm font-semibold tracking-wider uppercase shadow-lg shadow-amber-900/30 hover:scale-[1.02] transition-all duration-200 text-center"
+                      >
+                        BOOK NOW
+                      </Link>
+                    </>
+                  ) : (
+                    <>
+                      <Link
+                        href="/events"
+                        className="flex-1 sm:flex-none inline-flex items-center justify-center py-2.5 sm:py-3 px-4 sm:px-5 rounded-lg border border-white/30 hover:border-white text-white hover:bg-white/10 text-xs sm:text-sm font-medium tracking-wider uppercase transition-all duration-200 text-center"
+                      >
+                        Explore Events
+                      </Link>
+                      <Link
+                        href="/hotels"
+                        className="flex-1 sm:flex-none inline-flex items-center justify-center py-2.5 sm:py-3 px-5 sm:px-6 rounded-lg bg-[#C5A059] hover:bg-[#B38D45] text-[#0E0F12] text-xs sm:text-sm font-semibold tracking-wider uppercase shadow-lg shadow-amber-900/30 hover:scale-[1.02] transition-all duration-200 text-center"
+                      >
+                        Find a Palace
+                      </Link>
+                    </>
+                  )}
+                </div>
               </div>
-            ) : (
-              <span className="text-[10px] sm:text-xs font-semibold tracking-[0.28em] uppercase text-[#DFBF7A] mb-3 inline-block">
-                {currentBanner?.eyebrow || "Nepal's Digital Marketplace & Experience Hub"}
-              </span>
-            )}
-          </motion.div>
-
-          <motion.h1
-            key={`title-${currentBanner?.id || currentBannerIndex}`}
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7 }}
-            className="font-serif text-xl sm:text-4xl md:text-5xl lg:text-6xl font-normal sm:font-light text-white tracking-tight leading-[1.18] sm:leading-[1.14] mb-2.5 sm:mb-3 max-w-4xl mx-auto"
-          >
-            {currentBanner?.title || "Discover. Shop. Celebrate."}
-          </motion.h1>
-
-          {/* Khalti-style Event Meta Details (Date, Time, Venue) */}
-          {currentBanner?.is_event && eventDateInfo ? (
-            <motion.div
-              key={`meta-${currentBanner?.id || currentBannerIndex}`}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.6 }}
-              className="flex flex-wrap items-center justify-center gap-2 sm:gap-3.5 text-xs sm:text-sm text-white/90 mb-5 sm:mb-6 font-light"
-            >
-              <span className="inline-flex items-center gap-1.5 bg-white/[0.06] backdrop-blur-sm px-2.5 py-1 rounded-md border border-white/10">
-                <span className="text-[#DFBF7A]">📅</span>
-                <span>{eventDateInfo.date}</span>
-              </span>
-              <span className="inline-flex items-center gap-1.5 bg-white/[0.06] backdrop-blur-sm px-2.5 py-1 rounded-md border border-white/10">
-                <span className="text-[#DFBF7A]">🕒</span>
-                <span>{eventDateInfo.time}</span>
-              </span>
-              {eventDateInfo.venue && (
-                <span className="inline-flex items-center gap-1.5 bg-white/[0.06] backdrop-blur-sm px-2.5 py-1 rounded-md border border-white/10">
-                  <span className="text-[#DFBF7A]">📍</span>
-                  <span className="truncate max-w-[200px] sm:max-w-none">{eventDateInfo.venue}</span>
-                </span>
-              )}
-            </motion.div>
-          ) : (
-            <motion.p
-              key={`subtitle-${currentBanner?.id || currentBannerIndex}`}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.7 }}
-              className="text-white/80 text-xs sm:text-base md:text-lg max-w-2xl mx-auto mb-5 sm:mb-6 font-light leading-relaxed"
-            >
-              {currentBanner?.subtitle ||
-                "Everything happening across Nepal — from events and party palaces to local products and community voting."}
-            </motion.p>
-          )}
-
-          {/* Real-time Translucent Countdown Timer for Event Banners */}
-          {currentBanner?.is_event && currentBanner?.event_start_datetime && (
-            <motion.div
-              key={`countdown-${currentBanner?.id || currentBannerIndex}`}
-              initial={{ opacity: 0, y: 15, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ delay: 0.15, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-              className="mb-6 sm:mb-8"
-            >
-              <EventBannerCountdown
-                targetDate={currentBanner.event_start_datetime}
-                endDate={currentBanner.event_end_datetime}
-                venue={currentBanner.event_venue}
-              />
-            </motion.div>
-          )}
-
-          {/* Action Buttons: Khalti-Style 2 Buttons Side-by-Side */}
-          <motion.div
-            key={`cta-${currentBanner?.id || currentBannerIndex}`}
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2, duration: 0.6 }}
-            className="flex items-center justify-center gap-2.5 sm:gap-4 max-w-xs sm:max-w-sm mx-auto w-full mb-6 sm:mb-8 px-2"
-          >
-            {currentBanner?.is_event ? (
-              <>
-                <Link
-                  href={currentBanner.cta_link || `/events/${currentBanner.event_slug}`}
-                  className="flex-1 inline-flex items-center justify-center py-2.5 sm:py-3 px-3 sm:px-4 rounded-lg border border-[#DFBF7A]/60 hover:border-[#DFBF7A] text-white hover:bg-white/10 text-xs sm:text-sm font-medium tracking-wider uppercase transition-all duration-200"
-                >
-                  View Details
-                </Link>
-                <Link
-                  href={currentBanner.cta_link || `/events/${currentBanner.event_slug}`}
-                  className="flex-1 inline-flex items-center justify-center py-2.5 sm:py-3 px-3 sm:px-4 rounded-lg bg-[#C5A059] hover:bg-[#B38D45] text-[#0E0F12] text-xs sm:text-sm font-semibold tracking-wider uppercase shadow-lg shadow-amber-900/30 transition-all duration-200"
-                >
-                  {currentBanner.cta_text || 'Buy Ticket'}
-                </Link>
-              </>
-            ) : (
-              <>
-                <Link
-                  href="/events"
-                  className="flex-1 inline-flex items-center justify-center py-2.5 sm:py-3 px-3 sm:px-4 rounded-lg border border-white/30 hover:border-white text-white hover:bg-white/10 text-xs sm:text-sm font-medium tracking-wider uppercase transition-all duration-200"
-                >
-                  Explore Events
-                </Link>
-                <Link
-                  href="/hotels"
-                  className="flex-1 inline-flex items-center justify-center py-2.5 sm:py-3 px-3 sm:px-4 rounded-lg bg-[#C5A059] hover:bg-[#B38D45] text-[#0E0F12] text-xs sm:text-sm font-semibold tracking-wider uppercase shadow-lg shadow-amber-900/30 transition-all duration-200"
-                >
-                  Find a Palace
-                </Link>
-              </>
-            )}
-          </motion.div>
-
-          {/* Slide Indicator Dots */}
-          {bannerList.length > 1 && (
-            <div className="flex items-center justify-center gap-1.5 sm:gap-2 mt-2 sm:mt-3">
-              {bannerList.map((slide, i) => {
-                const isActive = i === (currentBannerIndex % bannerList.length);
-                return (
-                  <button
-                    key={slide.id || i}
-                    onClick={() => setCurrentBannerIndex(i)}
-                    className={`h-1.5 sm:h-2 rounded-full transition-all duration-300 relative flex items-center justify-center ${
-                      isActive
-                        ? 'w-6 sm:w-8 bg-[#DFBF7A]'
-                        : 'w-1.5 sm:w-2 bg-white/30 hover:bg-white/60'
-                    }`}
-                    aria-label={`Slide ${i + 1}: ${slide.title}`}
-                    title={slide.is_event ? `Event: ${slide.title}` : slide.title}
-                  />
-                );
-              })}
             </div>
-          )}
+          </div>
+
+          {/* ── 4. Discovery Search Bar ───────────────────────────────────── */}
+          <div className="mt-4 sm:mt-5 max-w-4xl mx-auto">
+            <SearchBox className="w-full" />
+          </div>
         </div>
+
 
         {/* Milestone Stats Divider: Single line across all viewports */}
         <div className="relative z-10 mt-8 sm:mt-12 border-t border-white/10 pt-6 sm:pt-8">

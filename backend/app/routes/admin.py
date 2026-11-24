@@ -703,6 +703,7 @@ class EventAdminCreate(BaseModel):
     sku: Optional[str] = None
     ticket_categories: List[dict] = []
     organizer: Optional[str] = None
+    organizer_logo: Optional[str] = None
     tags: List[str] = []
     is_featured: bool = False
 
@@ -718,6 +719,7 @@ class EventAdminUpdate(BaseModel):
     sku: Optional[str] = None
     ticket_categories: Optional[List[dict]] = None
     organizer: Optional[str] = None
+    organizer_logo: Optional[str] = None
     tags: Optional[List[str]] = None
     is_active: Optional[bool] = None
     is_featured: Optional[bool] = None
@@ -853,6 +855,8 @@ async def admin_update_event(event_id: str, body: EventAdminUpdate, request: Req
         updates["ticket_categories"] = sanitized_cats
 
     for k, v in updates.items():
+        if k == "organizer_logo" and isinstance(v, str):
+            v = v.strip() or None
         setattr(event, k, v)
     event.updated_at = datetime.now(timezone.utc)
     await event.save()
@@ -1555,12 +1559,15 @@ class AppConfigUpdate(BaseModel):
     is_party_palace_section_enabled: Optional[bool] = None
     is_hotel_section_enabled: Optional[bool] = None
     is_ads_enabled: Optional[bool] = None
+    is_top_banner_ads_enabled: Optional[bool] = None
+    top_banner_ad_interval: Optional[int] = None
     is_party_palace_vendors_enabled: Optional[bool] = None
     is_promoted_venues_enabled: Optional[bool] = None
     is_voting_sponsors_enabled: Optional[bool] = None
     shipping_fee: Optional[float] = None
     free_shipping_threshold: Optional[float] = None
     promo_modal: Optional[dict] = None
+    urgent_alert: Optional[dict] = None
 
 
 @router.get("/config", summary="Get global application configuration (Super Admin only)")

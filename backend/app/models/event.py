@@ -28,6 +28,7 @@ class Event(Document):
     is_active: bool = True
     is_featured: bool = False
     organizer: Optional[str] = None
+    organizer_logo: Optional[str] = None
     tags: List[str] = []
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))

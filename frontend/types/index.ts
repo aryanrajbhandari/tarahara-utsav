@@ -139,6 +139,7 @@ export interface Event {
   is_active: boolean;
   is_featured: boolean;
   organizer?: string;
+  organizer_logo?: string;
   tags: string[];
 }
 
@@ -339,15 +340,19 @@ export interface AdCampaign {
   title: string;
   advertiser_name: string;
   placement: 'homepage_billboard' | 'palace_vendor' | 'palace_boost' | 'voting_sponsor' | 'event_hero' | 'ticket_voucher' | 'global_topbar' | string;
+  ad_type?: 'image' | 'animated' | 'video' | 'rich_text' | string;
   vendor_category?: 'photography' | 'bridal_makeup' | 'decoration' | 'music_dj' | 'catering_liquor' | 'jewelry_attire' | 'cake_bakery' | 'other' | string;
   description?: string;
   image_url: string;
   mobile_image_url?: string;
+  video_url?: string;
   badge_label?: string;
   target_url?: string;
   cta_text?: string;
   whatsapp_number?: string;
   phone_number?: string;
+  advertiser_email?: string;
+  advertiser_phone?: string;
   discount_code?: string;
   price_starting_from?: number;
   start_date: string;
@@ -357,6 +362,7 @@ export interface AdCampaign {
   impressions_count: number;
   clicks_count: number;
   leads_count: number;
+  ctr_pct?: number;
   created_at?: string;
   updated_at?: string;
 }
@@ -426,6 +432,30 @@ export interface PartnerInquiry {
   message?: string;
   status: 'pending' | 'contacted' | 'approved' | 'archived';
   notes?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface UrgentAlertConfig {
+  is_active: boolean;
+  badge: string;
+  message: string;
+  link_text?: string | null;
+  link_href?: string | null;
+}
+
+export interface AdInquiry {
+  id?: string;
+  _id?: string;
+  business_name: string;
+  contact_person: string;
+  email: string;
+  phone: string;
+  requested_placement: string;
+  budget_range?: string;
+  preferred_duration_days?: number;
+  message?: string;
+  status: 'pending' | 'contacted' | 'onboarded' | 'rejected' | string;
   created_at: string;
   updated_at: string;
 }

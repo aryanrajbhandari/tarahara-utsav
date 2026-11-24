@@ -285,6 +285,21 @@ async def seed_ads():
             is_active=True,
             priority=10,
         ),
+        AdCampaign(
+            title="Celebrate Live Music & Cultural Festivals in Biratnagar",
+            advertiser_name="Krazy Nepal Media",
+            placement="homepage_billboard",
+            ad_type="animated",
+            description="Official event discovery and booking portal for concerts, food carnivals, and cultural galas.",
+            image_url="https://images.unsplash.com/photo-1540039155733-5bb30b53aa14?auto=format&fit=crop&w=1920&q=80",
+            badge_label="PAID ADVT.",
+            target_url="/events",
+            cta_text="Book Passes Now →",
+            start_date=now - timedelta(days=1),
+            end_date=future,
+            is_active=True,
+            priority=10,
+        ),
     ]
     for a in sample_ads:
         await a.insert()

@@ -39,6 +39,7 @@ interface Event {
   is_active: boolean;
   is_featured: boolean;
   organizer?: string;
+  organizer_logo?: string;
   tags: string[];
 }
 
@@ -119,6 +120,7 @@ export default function AdminEventsPage() {
   const [category, setCategory] = useState('Music');
   const [venue, setVenue] = useState('');
   const [organizer, setOrganizer] = useState('');
+  const [organizerLogo, setOrganizerLogo] = useState('');
   const [startDatetime, setStartDatetime] = useState('');
   const [endDatetime, setEndDatetime] = useState('');
   
@@ -196,6 +198,7 @@ export default function AdminEventsPage() {
     setCategory('Music');
     setVenue('');
     setOrganizer('');
+    setOrganizerLogo('');
     setStartDatetime('');
     setEndDatetime('');
     setStreet('');
@@ -223,6 +226,7 @@ export default function AdminEventsPage() {
     setCategory(event.category);
     setVenue(event.venue);
     setOrganizer(event.organizer ?? '');
+    setOrganizerLogo(event.organizer_logo ?? '');
     
     // Format dates to datetime-local expected format (YYYY-MM-DDTHH:MM)
     if (event.start_datetime) {
@@ -394,16 +398,18 @@ export default function AdminEventsPage() {
     setTicketCategories(prev => prev.filter((_, i) => i !== idx));
   };
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, target: 'cover' | 'gallery') => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, target: 'cover' | 'gallery' | 'organizer_logo') => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
     setUploading(true);
     try {
       const file = files[0];
-      const res = await adminApi.uploadImage(file, 'event');
+      const res = await adminApi.uploadImage(file, target === 'organizer_logo' ? 'organizer' : 'event');
       if (res.data && res.data.url) {
         if (target === 'cover') {
           setCoverImage(res.data.url);
+        } else if (target === 'organizer_logo') {
+          setOrganizerLogo(res.data.url);
         } else {
           setImages(prev => [...prev, res.data.url]);
         }
@@ -492,6 +498,7 @@ export default function AdminEventsPage() {
       sku: sku.trim() || undefined,
       ticket_categories: ticketCategories,
       organizer: organizer.trim() || undefined,
+      organizer_logo: editingEvent ? organizerLogo.trim() : (organizerLogo.trim() || undefined),
       tags,
       is_featured: isFeatured,
       is_active: isActive
@@ -709,6 +716,47 @@ export default function AdminEventsPage() {
                       <label className="text-[10px] font-semibold uppercase tracking-wide text-stone-400 block mb-1">Organizer</label>
                       <input type="text" value={organizer} onChange={(e) => setOrganizer(e.target.value)} placeholder="e.g. Ktm Events Ltd"
                         className="w-full border border-stone-200 rounded-xl px-4 py-2 text-sm outline-none focus:border-amber-400 transition" />
+                    </div>
+                  </div>
+
+                  {/* Organizer / Host Logo */}
+                  <div className="bg-stone-50/70 border border-stone-200 rounded-2xl p-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                      <div className="flex-1 space-y-2">
+                        <label className="text-[10px] font-semibold uppercase tracking-wide text-stone-500 block">
+                          Organizer / Host Logo (Displayed under Organizing Host)
+                        </label>
+                        <input
+                          type="url"
+                          value={organizerLogo}
+                          onChange={(e) => setOrganizerLogo(e.target.value)}
+                          placeholder="Paste organizer logo URL or upload file..."
+                          className="w-full bg-white border border-stone-200 rounded-xl px-4 py-2 text-sm outline-none focus:border-amber-400 transition"
+                        />
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <label className="cursor-pointer border border-stone-200 text-xs font-semibold py-1.5 px-3.5 rounded-xl hover:bg-stone-100 transition inline-flex items-center gap-1.5 text-stone-700 bg-white">
+                            <span>🏷️</span> Upload Organizer Logo
+                            <input type="file" accept="image/*" onChange={(e) => handleFileUpload(e, "organizer_logo")} className="hidden" />
+                          </label>
+                          {organizerLogo && (
+                            <button
+                              type="button"
+                              onClick={() => setOrganizerLogo("")}
+                              className="text-xs font-medium text-red-600 hover:text-red-700 px-2.5 py-1.5 rounded-xl border border-red-200 bg-white hover:bg-red-50 transition"
+                            >
+                              Remove Logo
+                            </button>
+                          )}
+                          {uploading && <span className="text-stone-400 text-xs animate-pulse">Uploading...</span>}
+                        </div>
+                      </div>
+                      <div className="w-20 h-20 shrink-0 rounded-xl border border-stone-200 bg-white flex items-center justify-center overflow-hidden p-1.5">
+                        {organizerLogo ? (
+                          <img src={organizerLogo} alt="Organizer Logo Preview" className="w-full h-full object-contain" />
+                        ) : (
+                          <span className="text-stone-300 text-[10px] text-center leading-tight">No Host Logo</span>
+                        )}
+                      </div>
                     </div>
                   </div>
 

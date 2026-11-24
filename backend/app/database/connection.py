@@ -12,7 +12,7 @@ from app.models.review import Review
 from app.models.payment import Payment
 from app.models.voting import VotingCampaign, Contestant, VoteRecord, VotingPlatform, VoteAllocation, VoteAuditLog
 from app.models.core import AuditLog, AppConfig
-from app.models.advertising import AdCampaign
+from app.models.advertising import AdCampaign, AdInquiry
 from app.models.ticket_allocation import Platform, TicketAllocation
 from app.models.banner import HeroBanner
 from app.models.inquiry import PartnerInquiry
@@ -58,7 +58,7 @@ async def connect_db():
                 Review, Payment, VotingCampaign, Contestant, VoteRecord,
                 VotingPlatform, VoteAllocation, VoteAuditLog,
                 Platform, TicketAllocation,
-                AuditLog, AppConfig, AdCampaign, HeroBanner,
+                AuditLog, AppConfig, AdCampaign, AdInquiry, HeroBanner,
                 PartnerInquiry,
             ],
         )

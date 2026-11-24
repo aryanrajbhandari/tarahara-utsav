@@ -24,6 +24,7 @@ import {
 } from '@/lib/icons';
 import ConfirmDialog from '@/components/shared/ConfirmDialog';
 import EmptyState from '@/components/shared/EmptyState';
+import UrgentAlertEditor from '@/components/admin/UrgentAlertEditor';
 
 export default function AdminBannersPage() {
   const [banners, setBanners] = useState<HeroBanner[]>([]);
@@ -289,6 +290,9 @@ export default function AdminBannersPage() {
           </button>
         </div>
       </div>
+
+      {/* ── Top Urgent Alert Bar Configuration ─────────────────────── */}
+      <UrgentAlertEditor />
 
       {/* ── Interval & Quick Settings Card ─────────────────────────── */}
       <div className="bg-[#FAF8F5] border border-[#E6E1D8] rounded-[2px] p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6">

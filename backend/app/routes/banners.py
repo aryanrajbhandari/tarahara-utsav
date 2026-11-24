@@ -4,9 +4,10 @@ from datetime import datetime, timezone
 from pydantic import BaseModel, Field
 
 from app.models.banner import HeroBanner
-from app.models.core import AppConfig
+from app.models.core import AppConfig, DEFAULT_URGENT_ALERT
 from app.auth.dependencies import get_admin_user
 from app.models.user import User
+from app.utils.helpers import log_action
 
 router = APIRouter()
 
@@ -43,7 +44,26 @@ class UpdateIntervalRequest(BaseModel):
     interval: int = Field(5, ge=2, le=30, description="Slide interval in seconds (2 to 30)")
 
 
+class UrgentAlertUpdateRequest(BaseModel):
+    is_active: bool = True
+    badge: str = Field("URGENT ALERT", max_length=40)
+    message: str = Field("", max_length=300)
+    link_text: Optional[str] = Field(None, max_length=60)
+    link_href: Optional[str] = Field(None, max_length=300)
+
+
 # ── Public Endpoints ──────────────────────────────────────────────────────────
+
+@router.get("/urgent-alert", summary="Get top urgent alert bar configuration")
+async def get_urgent_alert():
+    """Returns the top-bar urgent announcement configuration."""
+    config = await AppConfig.find_one()
+    alert = (
+        config.urgent_alert
+        if config and config.urgent_alert is not None
+        else dict(DEFAULT_URGENT_ALERT)
+    )
+    return {"urgent_alert": alert}
 
 @router.get("", summary="Get active homepage background banners")
 async def get_active_banners():
@@ -133,6 +153,36 @@ async def update_banner_interval(
     await config.save()
 
     return {"message": "Banner rotation interval updated", "interval": config.hero_banner_interval}
+
+
+@router.patch("/admin/urgent-alert", summary="Update top urgent alert bar configuration (Admin)")
+async def update_urgent_alert(
+    data: UrgentAlertUpdateRequest,
+    request: Request,
+    admin: User = Depends(get_admin_user),
+):
+    badge = data.badge.strip() or "URGENT ALERT"
+    message = data.message.strip()
+    if data.is_active and not message:
+        raise HTTPException(400, "Alert message is required when Urgent Alert is active")
+
+    config = await AppConfig.find_one()
+    if not config:
+        config = AppConfig()
+
+    alert_payload = {
+        "is_active": data.is_active,
+        "badge": badge,
+        "message": message,
+        "link_text": data.link_text.strip() if data.link_text and data.link_text.strip() else None,
+        "link_href": data.link_href.strip() if data.link_href and data.link_href.strip() else None,
+    }
+    config.urgent_alert = alert_payload
+    config.updated_at = datetime.now(timezone.utc)
+    await config.save()
+    await log_action(str(admin.id), "update_urgent_alert", "system", "urgent_alert", request, alert_payload)
+
+    return {"message": "Urgent alert updated successfully", "urgent_alert": config.urgent_alert}
 
 
 @router.patch("/admin/{banner_id}", summary="Update hero banner (Admin)")
