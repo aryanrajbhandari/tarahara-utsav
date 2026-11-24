@@ -280,7 +280,7 @@ export default function HomePage() {
       >
         <div className="max-w-7xl mx-auto px-3 sm:px-6">
           {/* Main Hero Visual Showcase: 100% Unobscured Poster / Banner */}
-          <div className="relative w-full aspect-[16/9] sm:aspect-[21/9] md:aspect-[24/9] max-h-[500px] rounded-2xl sm:rounded-3xl overflow-hidden border border-white/10 shadow-2xl bg-black">
+          <div className="relative w-full aspect-[4/3] sm:aspect-[16/10] md:aspect-[16/9] lg:aspect-[21/10] min-h-[380px] sm:min-h-[500px] md:min-h-[580px] lg:min-h-[640px] max-h-[720px] rounded-2xl sm:rounded-3xl overflow-hidden border border-white/10 shadow-2xl bg-black">
             <AnimatePresence mode="sync">
               <motion.div
                 key={currentBanner?.id || currentBannerIndex}
