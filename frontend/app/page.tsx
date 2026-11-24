@@ -8,7 +8,6 @@ import type { PartyPalace, Event, Product, HeroBanner, CarouselSlide } from '@/t
 import { PartyPalaceCard } from '@/components/hotels/HotelCard';
 import EventCard from '@/components/events/EventCard';
 import ProductCard from '@/components/shop/ProductCard';
-import SearchBox from '@/components/shared/SearchBox';
 import TopBannerAdCarousel from '@/components/ads/TopBannerAdCarousel';
 import SectionSkeleton from '@/components/shared/SectionSkeleton';
 import EventBannerCountdown from '@/components/events/EventBannerCountdown';
@@ -460,11 +459,6 @@ export default function HomePage() {
                 </div>
               </div>
             </div>
-          </div>
-
-          {/* ── 4. Discovery Search Bar ───────────────────────────────────── */}
-          <div className="mt-4 sm:mt-5 max-w-4xl mx-auto">
-            <SearchBox className="w-full" />
           </div>
         </div>
       </section>
