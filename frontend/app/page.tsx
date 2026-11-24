@@ -44,13 +44,6 @@ const DEFAULT_BANNERS: HeroBanner[] = [
   },
 ];
 
-const stats = [
-  { value: '120+', label: 'Monthly Events' },
-  { value: '45+', label: 'Party Palaces & Venues' },
-  { value: '1,500+', label: 'Artisan Products' },
-  { value: '25,000+', label: 'Community Votes' },
-];
-
 const fadeUp = {
   hidden: { opacity: 0, y: 20 },
   visible: (i: number) => ({
@@ -472,30 +465,6 @@ export default function HomePage() {
           {/* ── 4. Discovery Search Bar ───────────────────────────────────── */}
           <div className="mt-4 sm:mt-5 max-w-4xl mx-auto">
             <SearchBox className="w-full" />
-          </div>
-        </div>
-
-
-        {/* Milestone Stats Divider: Single line across all viewports */}
-        <div className="relative z-10 mt-8 sm:mt-12 border-t border-white/10 pt-6 sm:pt-8">
-          <div className="max-w-7xl mx-auto px-2 sm:px-6 grid grid-cols-4 divide-x divide-white/10">
-            {stats.map((s, i) => (
-              <motion.div
-                key={s.label}
-                custom={i}
-                variants={fadeUp}
-                initial="hidden"
-                animate="visible"
-                className="text-center px-1 sm:px-4"
-              >
-                <p className="font-serif text-base sm:text-3xl lg:text-4xl font-light text-[#C5A059] tracking-tight whitespace-nowrap">
-                  {s.value}
-                </p>
-                <p className="text-white/50 text-[8px] sm:text-[10px] md:text-xs tracking-[0.1em] sm:tracking-[0.16em] uppercase mt-0.5 sm:mt-1 font-light line-clamp-1">
-                  {s.label}
-                </p>
-              </motion.div>
-            ))}
           </div>
         </div>
       </section>
