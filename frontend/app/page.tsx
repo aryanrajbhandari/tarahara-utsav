@@ -67,6 +67,7 @@ export default function HomePage() {
   const [venues, setVenues] = useState<PartyPalace[]>([]);
   const [loading, setLoading] = useState(true);
   const [partnerModalOpen, setPartnerModalOpen] = useState(false);
+  const [hasTopAd, setHasTopAd] = useState(false);
 
   // Hero Banners Carousel State
   const [heroBanners, setHeroBanners] = useState<HeroBanner[]>([]);
@@ -273,18 +274,17 @@ export default function HomePage() {
   return (
     <>
       {/* ── 1. Top Banner Ad Carousel: Animated & Photo Ads (टप ब्यानर एड्) ─────── */}
-      <div className="pt-24 sm:pt-28 pb-3 bg-[#0E0F12]">
-        <TopBannerAdCarousel
-          placement="homepage_billboard"
-          onOpenPartnerModal={() => setPartnerModalOpen(true)}
-        />
-      </div>
+      <TopBannerAdCarousel
+        placement="homepage_billboard"
+        onOpenPartnerModal={() => setPartnerModalOpen(true)}
+        onHasAdsChange={setHasTopAd}
+      />
 
       {/* ── 2. Hero: Clean Artwork & Companion Details ───────────────────── */}
       <section
         onMouseEnter={() => setIsBannerHovered(true)}
         onMouseLeave={() => setIsBannerHovered(false)}
-        className="group relative bg-[#0E0F12] pt-2 pb-8 sm:pb-14 overflow-hidden"
+        className={`group relative bg-[#0E0F12] ${hasTopAd ? 'pt-2' : 'pt-24 sm:pt-28'} pb-8 sm:pb-14 overflow-hidden`}
       >
         <div className="max-w-7xl mx-auto px-3 sm:px-6">
           {/* Main Hero Visual Showcase: 100% Unobscured Poster / Banner */}

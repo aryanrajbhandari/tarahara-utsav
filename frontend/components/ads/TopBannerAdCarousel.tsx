@@ -1,7 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef, useMemo } from 'react';
-import Link from 'next/link';
+import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { adsApi } from '@/lib/api';
 import type { AdCampaign } from '@/types';
@@ -10,57 +9,14 @@ interface TopBannerAdCarouselProps {
   placement?: string;
   className?: string;
   onOpenPartnerModal?: () => void;
+  onHasAdsChange?: (hasAds: boolean) => void;
 }
-
-const DEFAULT_PROMO_SLIDES: AdCampaign[] = [
-  {
-    id: 'default-promo-1',
-    _id: 'default-promo-1',
-    title: 'Advertise Your Brand, Festival or Venue Here',
-    advertiser_name: 'Krazy Nepal Ads',
-    placement: 'homepage_billboard',
-    description: 'Reach 50,000+ active event-goers, party planners, and community members across Nepal.',
-    image_url: 'https://images.unsplash.com/photo-1540039155733-5bb30b53aa14?auto=format&fit=crop&w=1920&q=80',
-    badge_label: 'SPONSORED SPOTLIGHT',
-    target_url: '',
-    cta_text: 'Partner With Us →',
-    is_active: true,
-    priority: 1,
-    start_date: new Date().toISOString(),
-    end_date: new Date().toISOString(),
-    impressions_count: 0,
-    clicks_count: 0,
-    leads_count: 0,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  },
-  {
-    id: 'default-promo-2',
-    _id: 'default-promo-2',
-    title: 'Grand Party Palaces & Luxury Event Halls',
-    advertiser_name: 'Krazy Nepal Venues',
-    placement: 'homepage_billboard',
-    description: 'Book the premier wedding resorts, banquet halls and celebration spaces with verified pricing.',
-    image_url: 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=1920&q=80',
-    badge_label: 'FEATURED VENUES',
-    target_url: '/hotels',
-    cta_text: 'Explore Palaces →',
-    is_active: true,
-    priority: 2,
-    start_date: new Date().toISOString(),
-    end_date: new Date().toISOString(),
-    impressions_count: 0,
-    clicks_count: 0,
-    leads_count: 0,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  },
-];
 
 export default function TopBannerAdCarousel({
   placement = 'homepage_billboard',
   className = '',
   onOpenPartnerModal,
+  onHasAdsChange,
 }: TopBannerAdCarouselProps) {
   const [ads, setAds] = useState<AdCampaign[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -68,7 +24,7 @@ export default function TopBannerAdCarousel({
   const [loaded, setLoaded] = useState(false);
   const recordedImpressions = useRef<Set<string>>(new Set());
 
-  // Fetch active ads from the API
+  // Fetch active ads from the API — strictly real ads, no default placeholders
   useEffect(() => {
     let isMounted = true;
 
@@ -81,6 +37,7 @@ export default function TopBannerAdCarousel({
           if (isMounted) {
             setAds(list);
             setLoaded(true);
+            onHasAdsChange?.(true);
           }
           return;
         }
@@ -92,19 +49,23 @@ export default function TopBannerAdCarousel({
           if (fallbackList.length > 0 && isMounted) {
             setAds(fallbackList);
             setLoaded(true);
+            onHasAdsChange?.(true);
             return;
           }
         }
 
+        // No active ads in database
         if (isMounted) {
-          setAds(DEFAULT_PROMO_SLIDES);
+          setAds([]);
           setLoaded(true);
+          onHasAdsChange?.(false);
         }
       } catch (err) {
         console.error('Failed to load top billboard ads:', err);
         if (isMounted) {
-          setAds(DEFAULT_PROMO_SLIDES);
+          setAds([]);
           setLoaded(true);
+          onHasAdsChange?.(false);
         }
       }
     };
@@ -114,19 +75,16 @@ export default function TopBannerAdCarousel({
     return () => {
       isMounted = false;
     };
-  }, [placement]);
+  }, [placement, onHasAdsChange]);
 
-  const activeSlides = useMemo(() => {
-    return ads.length > 0 ? ads : DEFAULT_PROMO_SLIDES;
-  }, [ads]);
-
-  const currentSlide = activeSlides[currentIndex % Math.max(1, activeSlides.length)] || activeSlides[0];
+  const currentSlide = ads.length > 0 ? ads[currentIndex % ads.length] : null;
+  const badgeText = currentSlide?.badge_label?.trim() || 'PAID ADVT.';
 
   // Record impression when slide changes
   useEffect(() => {
     if (!currentSlide) return;
     const adId = currentSlide.id ?? (currentSlide as any)._id;
-    if (adId && !adId.startsWith('default-') && !recordedImpressions.current.has(adId)) {
+    if (adId && !recordedImpressions.current.has(adId)) {
       recordedImpressions.current.add(adId);
       adsApi.recordImpression(adId).catch(() => {});
     }
@@ -134,18 +92,23 @@ export default function TopBannerAdCarousel({
 
   // Auto-rotation timer (pauses on hover)
   useEffect(() => {
-    if (isHovered || activeSlides.length <= 1) return;
+    if (isHovered || ads.length <= 1) return;
     const timer = setInterval(() => {
-      setCurrentIndex((prev) => (prev + 1) % activeSlides.length);
+      setCurrentIndex((prev) => (prev + 1) % ads.length);
     }, 6000);
 
     return () => clearInterval(timer);
-  }, [isHovered, activeSlides.length]);
+  }, [isHovered, ads.length]);
+
+  // If still loading or NO active ads exist in database, render NOTHING
+  if (!loaded || ads.length === 0 || !currentSlide) {
+    return null;
+  }
 
   const handleClick = () => {
     if (!currentSlide) return;
     const adId = currentSlide.id ?? (currentSlide as any)._id;
-    if (adId && !adId.startsWith('default-')) {
+    if (adId) {
       adsApi.recordClick(adId).catch(() => {});
     }
 
@@ -162,14 +125,12 @@ export default function TopBannerAdCarousel({
     }
   };
 
-  const badgeText = currentSlide?.badge_label?.trim() || 'PAID ADVT.';
-
   return (
     <section
       aria-label="Top Banner Advertisements"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
-      className={`relative w-full overflow-hidden ${className}`}
+      className={`relative w-full overflow-hidden pt-24 sm:pt-28 pb-3 bg-[#0E0F12] ${className}`}
     >
       <div className="max-w-7xl mx-auto px-3 sm:px-6">
         <div
@@ -245,13 +206,13 @@ export default function TopBannerAdCarousel({
           </div>
 
           {/* Previous / Next Mini Arrows (Desktop hover) */}
-          {activeSlides.length > 1 && (
+          {ads.length > 1 && (
             <>
               <button
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  setCurrentIndex((prev) => (prev - 1 + activeSlides.length) % activeSlides.length);
+                  setCurrentIndex((prev) => (prev - 1 + ads.length) % ads.length);
                 }}
                 className="hidden sm:flex absolute left-2 top-1/2 -translate-y-1/2 z-20 w-7 h-7 rounded-full bg-black/60 hover:bg-black/90 border border-white/20 text-white/80 hover:text-[#DFBF7A] items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
                 aria-label="Previous advertisement"
@@ -262,7 +223,7 @@ export default function TopBannerAdCarousel({
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  setCurrentIndex((prev) => (prev + 1) % activeSlides.length);
+                  setCurrentIndex((prev) => (prev + 1) % ads.length);
                 }}
                 className="hidden sm:flex absolute right-2 top-1/2 -translate-y-1/2 z-20 w-7 h-7 rounded-full bg-black/60 hover:bg-black/90 border border-white/20 text-white/80 hover:text-[#DFBF7A] items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
                 aria-label="Next advertisement"
@@ -272,10 +233,10 @@ export default function TopBannerAdCarousel({
             </>
           )}
 
-          {/* Slide Indicator Dots (Bottom Right) */}
-          {activeSlides.length > 1 && (
+          {/* Slide Indicator Dots (Bottom Center) */}
+          {ads.length > 1 && (
             <div className="absolute bottom-1.5 sm:bottom-2 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 sm:gap-1.5">
-              {activeSlides.map((_, i) => (
+              {ads.map((_, i) => (
                 <button
                   key={i}
                   type="button"
@@ -284,7 +245,7 @@ export default function TopBannerAdCarousel({
                     setCurrentIndex(i);
                   }}
                   className={`h-1 sm:h-1.5 rounded-full transition-all duration-300 ${
-                    i === (currentIndex % activeSlides.length)
+                    i === (currentIndex % ads.length)
                       ? 'w-4 sm:w-6 bg-[#DFBF7A]'
                       : 'w-1 sm:w-1.5 bg-white/30 hover:bg-white/60'
                   }`}

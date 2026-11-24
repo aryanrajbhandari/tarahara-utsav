@@ -29,11 +29,11 @@ class AuditLog(Document):
         ]
 
 DEFAULT_URGENT_ALERT = {
-    "is_active": True,
+    "is_active": False,
     "badge": "URGENT ALERT",
-    "message": "Limited passes remaining for upcoming live events & festival shows. Secure your passes now!",
-    "link_text": "View Events",
-    "link_href": "/events",
+    "message": "",
+    "link_text": "",
+    "link_href": "",
 }
 
 

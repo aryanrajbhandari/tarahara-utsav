@@ -10,13 +10,11 @@ export default function UrgentAlertEditor() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  const [isActive, setIsActive] = useState(true);
+  const [isActive, setIsActive] = useState(false);
   const [badge, setBadge] = useState('URGENT ALERT');
-  const [message, setMessage] = useState(
-    'Limited passes remaining for upcoming live events & festival shows. Secure your passes now!'
-  );
-  const [linkText, setLinkText] = useState('View Events');
-  const [linkHref, setLinkHref] = useState('/events');
+  const [message, setMessage] = useState('');
+  const [linkText, setLinkText] = useState('');
+  const [linkHref, setLinkHref] = useState('');
 
   useEffect(() => {
     bannersApi

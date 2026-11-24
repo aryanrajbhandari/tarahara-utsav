@@ -59,7 +59,12 @@ export default function Navbar() {
     bannersApi.getUrgentAlert()
       .then((res) => {
         const alert = res.data?.urgent_alert;
-        if (alert && alert.is_active && alert.message?.trim()) {
+        if (
+          alert &&
+          alert.is_active &&
+          alert.message?.trim() &&
+          alert.message.trim() !== "Limited passes remaining for upcoming live events & festival shows. Secure your passes now!"
+        ) {
           setUrgentAlert({
             badge: alert.badge || "URGENT ALERT",
             message: alert.message,

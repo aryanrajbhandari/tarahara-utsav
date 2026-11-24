@@ -63,6 +63,12 @@ async def get_urgent_alert():
         if config and config.urgent_alert is not None
         else dict(DEFAULT_URGENT_ALERT)
     )
+    # If the database contains the legacy default dummy text, deactivate it
+    if alert and alert.get("message") == "Limited passes remaining for upcoming live events & festival shows. Secure your passes now!":
+        alert["is_active"] = False
+        if config:
+            config.urgent_alert["is_active"] = False
+            await config.save()
     return {"urgent_alert": alert}
 
 @router.get("", summary="Get active homepage background banners")
